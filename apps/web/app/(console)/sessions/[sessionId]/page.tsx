@@ -1,11 +1,12 @@
 "use client"
 
-import { ArrowLeftIcon, DownloadSimpleIcon, LockKeyIcon, MagicWandIcon, SealCheckIcon } from "@phosphor-icons/react"
+import { ArrowLeftIcon, DownloadSimpleIcon, LockKeyIcon, MagicWandIcon, PrinterIcon, SealCheckIcon } from "@phosphor-icons/react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useParams } from "next/navigation"
 import * as React from "react"
 import { toast } from "sonner"
 
+import { ExamLinkButton } from "@/components/exam/exam-link-button"
 import { LinkButton } from "@/components/link-button"
 import { SeatMap, seatStates } from "@/components/monitor/seat-map"
 import { PageHeader, Panel } from "@/components/page-header"
@@ -145,8 +146,11 @@ function SeatsTab({ sessionId, status }: { sessionId: string; status: string }) 
   const allocated = new Set((plan.data?.rooms ?? []).map((r) => r.room_id))
   const selection = picked ?? allocated
   const [separate, setSeparate] = React.useState(true)
+  const [busyPdf, setBusyPdf] = React.useState(false)
   const [report, setReport] = React.useState<{ rooms: Record<string, unknown>[]; assigned: number; hard_constraint_violations: string[]; messages: string[] } | null>(null)
   const editable = ["DRAFT", "SCHEDULED", "CHECK_IN"].includes(status) && can("exam.plan")
+  // Ứng dụng thi (CBT/Remote): chỉ cấp khi ca đang điểm danh hoặc đang thi
+  const canIssue = ["CHECK_IN", "IN_PROGRESS"].includes(status) && can("checkin.operate")
 
   const setRooms = useMutation({
     mutationFn: () => unwrap(api.POST("/api/v1/sessions/{session_id}/rooms", { params: { path: { session_id: sessionId } }, body: { room_ids: [...selection] } })),
@@ -263,6 +267,29 @@ function SeatsTab({ sessionId, status }: { sessionId: string; status: string }) 
           </Panel>
         </div>
       )}
+      {(plan.data?.rooms ?? []).some((r) => r.seats.length > 0) && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">Bản in: mỗi phòng một trang sơ đồ để dán cửa phòng, kèm danh sách ký tên theo số báo danh.</p>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={busyPdf}
+            onClick={async () => {
+              setBusyPdf(true)
+              try {
+                await downloadFile(`/api/v1/sessions/${sessionId}/seat-plan.pdf`, `so-do-phong-thi-${sessionId.slice(0, 8)}.pdf`)
+              } catch (e) {
+                toast.error(errorMessage(e))
+              } finally {
+                setBusyPdf(false)
+              }
+            }}
+          >
+            {busyPdf ? <Spinner data-icon="inline-start" /> : <PrinterIcon data-icon="inline-start" />}
+            Tải sơ đồ phòng (PDF)
+          </Button>
+        </div>
+      )}
       <div className="grid gap-6 lg:grid-cols-2">
         {(plan.data?.rooms ?? []).map((room) => {
           const states = seatStates(room.seats, (incidents.data ?? []).filter((i) => i.room_id === room.room_id))
@@ -283,8 +310,9 @@ function SeatsTab({ sessionId, status }: { sessionId: string; status: string }) 
                       <TableRow>
                         <TableHead>Ghế</TableHead>
                         <TableHead>Thí sinh</TableHead>
-                        <TableHead>Lớp</TableHead>
+                        <TableHead className="hidden xl:table-cell">Lớp</TableHead>
                         <TableHead>Mã đề</TableHead>
+                        {canIssue && <TableHead className="text-right">Ứng dụng thi</TableHead>}
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -296,8 +324,19 @@ function SeatsTab({ sessionId, status }: { sessionId: string; status: string }) 
                             <TableCell>
                               {s.candidate_name} <span className="font-mono text-xs text-muted-foreground">{s.candidate_code}</span>
                             </TableCell>
-                            <TableCell>{s.class_group ?? "—"}</TableCell>
+                            <TableCell className="hidden xl:table-cell">{s.class_group ?? "—"}</TableCell>
                             <TableCell className="font-mono">{s.variant ?? "—"}</TableCell>
+                            {canIssue && (
+                              <TableCell className="text-right">
+                                {s.status === "CHECKED_IN" ? (
+                                  <ExamLinkButton sessionId={sessionId} seatAssignmentId={s.seat_assignment_id} candidate={`${s.candidate_code} — ${s.candidate_name}`} />
+                                ) : (
+                                  <span className="text-muted-foreground">
+                                    —<span className="sr-only">Chưa điểm danh</span>
+                                  </span>
+                                )}
+                              </TableCell>
+                            )}
                           </TableRow>
                         ))}
                     </TableBody>

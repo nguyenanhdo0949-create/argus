@@ -1,0 +1,41 @@
+{
+  "yolo11n-pose": {
+    "file": "yolo11n-pose.onnx",
+    "sha256": "59e6fcb437d5e8e620c7a4a2198e2603053c687d0938b6119e6dce07fc12f584",
+    "source_weights": "yolo11n-pose.pt",
+    "source_sha256": "869e83fcdffdc7371fa4e34cd8e51c838cc729571d1635e5141e3075e9319dc0",
+    "task": "pose",
+    "imgsz": 640,
+    "opset": 17,
+    "classes": 1,
+    "license": "AGPL-3.0 (Ultralytics)",
+    "exporter": "ultralytics 8.4.216",
+    "exported_at": "2026-11-22T08:24:45+00:00"
+  },
+  "yolo11n": {
+    "file": "yolo11n.onnx",
+    "sha256": "61dec6f4f8a2985a86808add6dd4198dacf3fad5d42562dd5dcde7bafb2261ab",
+    "source_weights": "yolo11n.pt",
+    "source_sha256": "0ebbc80d4a7680d14987a577cd21342b65ecfd94632bd9a8da63ae6417644ee1",
+    "task": "detect",
+    "imgsz": 640,
+    "opset": 17,
+    "classes": 80,
+    "license": "AGPL-3.0 (Ultralytics)",
+    "exporter": "ultralytics 8.4.216",
+    "exported_at": "2026-11-22T08:24:48+00:00"
+  },
+  "yolo11s-roi320": {
+    "file": "yolo11s-roi320.onnx",
+    "sha256": "502ca2641bf53f4d5e5fba0c8a980e674e156b58867e5fb042330e3143831af2",
+    "source_weights": "yolo11s.pt",
+    "source_sha256": "85a76fe86dd8afe384648546b56a7a78580c7cb7b404fc595f97969322d502d5",
+    "task": "detect",
+    "imgsz": 320,
+    "opset": 17,
+    "classes": 80,
+    "license": "AGPL-3.0 (Ultralytics)",
+    "exporter": "ultralytics 8.4.216",
+    "exported_at": "2026-11-22T08:24:52+00:00"
+  }
+}

@@ -95,7 +95,10 @@ mlruns/
 *.ts
 !apps/web/**/*.ts
 !packages/**/*.ts
-models/
+# Thư mục trọng số ở GỐC repo (neo bằng "/" — mẫu "models/" trần từng nuốt cả mã nguồn
+# apps/api/src/argus_api/db/models). Giữ manifest.json: mã băm nguồn gốc mô hình để kiểm chứng tải về.
+/models/*
+!/models/manifest.json
 *.cache
 
 # Dữ liệu chạy cục bộ của Edge/E2E (video, bằng chứng, SQLite) — không bao giờ commit
@@ -103,3 +106,8 @@ var/
 
 # Bộ dữ liệu công khai do ultralytics tải về (coco8/coco128) — không commit
 /datasets/
+
+# Âm thanh thô là dữ liệu nhóm C4 (giọng nói) — không bao giờ commit bản ghi
+*.wav
+*.flac
+*.opus

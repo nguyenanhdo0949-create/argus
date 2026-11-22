@@ -2621,6 +2621,48 @@
     }
    }
   },
+  "/api/v1/sessions/{session_id}/seat-plan.pdf": {
+   "get": {
+    "tags": [
+     "Kỳ thi & ca thi"
+    ],
+    "summary": "Seat Plan Pdf",
+    "description": "Sơ đồ chỗ ngồi để dán cửa phòng + danh sách ký tên (mỗi phòng 2 trang, A4 ngang).\n\nKhác bản JSON: vẽ cả ghế trống để giám thị đối chiếu đúng vị trí trong phòng.",
+    "operationId": "seat_plan_pdf_api_v1_sessions__session_id__seat_plan_pdf_get",
+    "parameters": [
+     {
+      "name": "session_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Session Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/sessions/{session_id}/proctors": {
    "post": {
     "tags": [
@@ -4796,6 +4838,111 @@
      }
     }
    }
+  },
+  "/api/v1/exam-client/me": {
+   "get": {
+    "tags": [
+     "Ứng dụng thi (CBT/Remote)"
+    ],
+    "summary": "Me",
+    "operationId": "me_api_v1_exam_client_me_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ExamClientMe"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/exam-client/answers": {
+   "put": {
+    "tags": [
+     "Ứng dụng thi (CBT/Remote)"
+    ],
+    "summary": "Save Answers",
+    "description": "Tự động lưu (gọi sau mỗi thay đổi, có giới hạn tần suất).",
+    "operationId": "save_answers_api_v1_exam_client_answers_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AnswersIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SaveOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/exam-client/submit": {
+   "post": {
+    "tags": [
+     "Ứng dụng thi (CBT/Remote)"
+    ],
+    "summary": "Submit",
+    "description": "Nộp bài: khóa phiếu, không sửa được nữa.",
+    "operationId": "submit_api_v1_exam_client_submit_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AnswersIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SaveOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
@@ -4917,6 +5064,24 @@
      "api_key"
     ],
     "title": "ActivateOut"
+   },
+   "AnswersIn": {
+    "properties": {
+     "answers": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "maxItems": 500,
+      "title": "Answers",
+      "description": "Theo thứ tự câu của MÃ ĐỀ thí sinh; -1 = bỏ trống"
+     }
+    },
+    "type": "object",
+    "required": [
+     "answers"
+    ],
+    "title": "AnswersIn"
    },
    "AppealDecisionIn": {
     "properties": {
@@ -6817,6 +6982,129 @@
     ],
     "title": "EvidenceUrl"
    },
+   "ExamClientMe": {
+    "properties": {
+     "candidate_code": {
+      "type": "string",
+      "title": "Candidate Code"
+     },
+     "candidate_name": {
+      "type": "string",
+      "title": "Candidate Name"
+     },
+     "exam_name": {
+      "type": "string",
+      "title": "Exam Name"
+     },
+     "subject": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Subject"
+     },
+     "session_code": {
+      "type": "string",
+      "title": "Session Code"
+     },
+     "session_status": {
+      "type": "string",
+      "title": "Session Status"
+     },
+     "starts_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Starts At"
+     },
+     "ends_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Ends At"
+     },
+     "room_code": {
+      "type": "string",
+      "title": "Room Code"
+     },
+     "seat_label": {
+      "type": "string",
+      "title": "Seat Label"
+     },
+     "variant": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Variant"
+     },
+     "question_count": {
+      "type": "integer",
+      "title": "Question Count"
+     },
+     "option_count": {
+      "type": "integer",
+      "title": "Option Count"
+     },
+     "answers": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Answers"
+     },
+     "saved_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Saved At"
+     },
+     "submitted_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Submitted At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "candidate_code",
+     "candidate_name",
+     "exam_name",
+     "subject",
+     "session_code",
+     "session_status",
+     "starts_at",
+     "ends_at",
+     "room_code",
+     "seat_label",
+     "variant",
+     "question_count",
+     "option_count",
+     "answers",
+     "saved_at",
+     "submitted_at"
+    ],
+    "title": "ExamClientMe"
+   },
    "ExamIn": {
     "properties": {
      "code": {
@@ -8714,6 +9002,37 @@
     ],
     "title": "RoomsIn"
    },
+   "SaveOut": {
+    "properties": {
+     "saved_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Saved At"
+     },
+     "answered": {
+      "type": "integer",
+      "title": "Answered"
+     },
+     "submitted_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Submitted At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "saved_at",
+     "answered"
+    ],
+    "title": "SaveOut"
+   },
    "SealOut": {
     "properties": {
      "session_id": {
@@ -9439,7 +9758,15 @@
        "context_menu",
        "keystroke_profile",
        "heartbeat",
-       "camera_lost"
+       "camera_lost",
+       "no_face",
+       "multiple_faces",
+       "gaze_away",
+       "vm_detected",
+       "remote_desktop",
+       "blacklisted_process",
+       "screen_capture",
+       "second_voice"
       ],
       "title": "Kind"
      },

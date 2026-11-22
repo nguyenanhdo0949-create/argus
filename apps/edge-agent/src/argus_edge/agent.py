@@ -77,6 +77,8 @@ class RoomRuntime:
         self.lock = threading.Lock()
         self.stop = threading.Event()
         self.workers: dict[str, CameraWorker] = {}
+        self.audio = self._audio_worker() if agent.settings.audio_enabled else None
+        self.rf = self._rf_gateway() if agent.settings.rf_enabled else None
         for cam in config.cameras:
             self.workers[cam.camera_id] = CameraWorker(
                 camera=cam,
@@ -85,7 +87,36 @@ class RoomRuntime:
                 ring=RingBuffer(agent.settings.clip_width, agent.settings.clip_fps, retain_s=agent.settings.clip_pre_s + agent.settings.clip_post_s + 15),
             )
 
+    def _audio_worker(self) -> Any:
+        from argus_audio import HallAudioMonitor
+
+        from argus_edge.audio import AudioWorker, MicSource, parse_array, parse_pose, parse_sector
+
+        st = self.agent.settings
+        array = parse_array(st.audio_array)
+        if array.m != st.audio_channels:
+            raise ValueError(f"Mảng {st.audio_array} có {array.m} mic nhưng audio_channels={st.audio_channels}")
+        seats = [(s.label, s.x_m, s.y_m) for s in self.config.seats]
+        monitor = HallAudioMonitor(array, parse_pose(st.audio_pose), seats, sector=parse_sector(st.audio_sector))
+        device = int(st.audio_device) if st.audio_device and st.audio_device.isdigit() else st.audio_device
+        return AudioWorker(self, MicSource(device, st.audio_channels), monitor, block_s=st.audio_block_s)
+
+    def _rf_gateway(self) -> Any:
+        from argus_edge.rf import RfGateway, SerialSource, UdpSource, build_tracker, parse_xy
+
+        st = self.agent.settings
+        sensors = {k: parse_xy(v) for k, v in st.rf_sensors.items()}
+        sources: list[Any] = [SerialSource(p) for p in st.rf_ports]
+        if st.rf_udp_port:
+            sources.append(UdpSource(st.rf_udp_port))
+        tracker = build_tracker(self.config, sensors, p0=st.rf_p0_dbm, n=st.rf_path_loss_n, ignore=st.rf_ignore_zones)
+        return RfGateway(self, self.config, sources, tracker)
+
     def start(self) -> None:
+        if self.rf is not None:
+            self.rf.start()
+        if self.audio is not None:
+            self.audio.start()
         for w in self.workers.values():
             w.source.start()
             w.thread = threading.Thread(target=self._loop, args=(w,), name=f"proc-{w.camera.camera_id[:8]}", daemon=True)
@@ -94,6 +125,10 @@ class RoomRuntime:
 
     def close(self) -> None:
         self.stop.set()
+        if self.audio is not None:
+            self.audio.close()
+        if self.rf is not None:
+            self.rf.close()
         for w in self.workers.values():
             w.source.stop()
             if w.thread:

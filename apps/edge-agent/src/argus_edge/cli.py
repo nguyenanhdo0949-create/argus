@@ -1,4 +1,4 @@
-"""Dòng lệnh Edge Agent: activate · run · replay · bench · doctor."""
+"""Dòng lệnh Edge Agent: activate · run · replay · audio-replay · rf-sim · rf-replay · bench · doctor."""
 
 from __future__ import annotations
 
@@ -82,6 +82,134 @@ def replay(
         "events": len(rep.events),
         "active_by_behavior": rep.by_behavior,
     }, ensure_ascii=False, indent=2))
+
+
+@app.command("audio-replay")
+def audio_replay(
+    wav: Path,
+    mode: str = typer.Option("hall", help="hall (mảng mic, nhiều kênh) | remote (1 kênh, máy thí sinh)"),
+    array: str = typer.Option("circular:4:0.1", help="circular:<n>:<bán kính m> | linear:<n>:<khoảng cách m>"),
+    pose: str = typer.Option("4,0.3,90", help="x,y,hướng của mảng trong sơ đồ phòng"),
+    sector: str | None = typer.Option("-90,90", help="Dải góc hợp lệ, vd -90,90"),
+    config: Path | None = typer.Option(None, help="EdgeSessionConfig JSON (lấy tọa độ ghế); mặc định lưới ghế ảo 5×6"),
+    enroll: Path | None = typer.Option(None, help="remote: file giọng đăng ký của thí sinh (≥ 6 s lời nói)"),
+    t0: float = typer.Option(0.0, help="Mốc thời gian của mẫu đầu (giây)"),
+) -> None:
+    """Phân tích một file WAV ngoại tuyến (tái lập): hall → V09 kèm ghế theo hướng nguồn; remote → V15."""
+    from argus_audio import (
+        HallAudioMonitor,
+        RemoteAudioMonitor,
+        SecondVoiceDetector,
+        load_vad,
+        speech_segments,
+    )
+    from argus_audio.io import load_mono_16k, read_wav, resample
+
+    from argus_edge.audio import finding_to_emission, parse_array, parse_pose, parse_sector
+
+    s = EdgeSettings()
+    cfg = EdgeSessionConfig.model_validate_json(config.read_text("utf-8")) if config else None
+    if mode == "hall":
+        x, sr = read_wav(wav)
+        x = resample(x, sr, 16_000)
+        arr = parse_array(array)
+        if x.shape[0] != arr.m:
+            raise typer.BadParameter(f"File có {x.shape[0]} kênh, mảng {array} cần {arr.m}")
+        seats = [(st.label, st.x_m, st.y_m) for st in cfg.seats] if cfg else [(f"{chr(65 + r)}{c + 1}", 1.0 + 1.2 * c, 1.5 + 1.1 * r) for r in range(5) for c in range(6)]
+        found = HallAudioMonitor(arr, parse_pose(pose), seats, sector=parse_sector(sector)).analyze(x, t0=t0)
+    elif mode == "remote":
+        mono = load_mono_16k(wav)
+        vad = load_vad(s.models_dir)
+        det = SecondVoiceDetector()
+        profile = None
+        if enroll is not None:
+            ref = load_mono_16k(enroll)
+            profile = det.enroll(ref, speech_segments(vad.probs(ref), vad.hop_s))
+        found = RemoteAudioMonitor(vad, det, profile).analyze(mono, t0=t0)
+    else:
+        raise typer.BadParameter("mode phải là hall hoặc remote")
+    out = []
+    for f in found:
+        em = finding_to_emission(f, config=cfg)
+        out.append({
+            "kind": f.kind,
+            "start_s": f.start_s,
+            "end_s": f.end_s,
+            "confidence": f.confidence,
+            "azimuth_deg": f.azimuth_deg,
+            "beam_seats": [sid for sid, _ in f.seats[:6]],
+            "behavior": em.behavior.value,
+            "seat": em.seat_label,
+            "features": f.features,
+        })
+    typer.echo(json.dumps(out, ensure_ascii=False, indent=2))
+
+
+def _sensor_map(specs: list[str]) -> dict[str, tuple[float, float]]:
+    from argus_edge.rf import parse_xy
+
+    out = {}
+    for spec in specs:
+        sid, _, xy = spec.partition("=")
+        out[sid] = parse_xy(xy)
+    return out
+
+
+@app.command("rf-sim")
+def rf_sim(
+    out: Path,
+    config: Path = typer.Option(..., help="EdgeSessionConfig JSON (ghế + giờ bắt đầu ca)"),
+    sensor: list[str] = typer.Option(["rf-01=0.3,0.3", "rf-02=7.7,0.3", "rf-03=7.7,6.7", "rf-04=0.3,6.7"], help="id=x,y"),
+    phone_seat: str | None = typer.Option(None, help="Nhãn ghế có điện thoại giấu (bật sau giờ bắt đầu)"),
+    minutes: float = 8.0,
+    seed: int = 0,
+) -> None:
+    """Sinh tệp ghi mô phỏng (trước giờ thi: chỉ thiết bị nền; sau giờ thi: thêm điện thoại tại ghế)."""
+    import numpy as np
+    from argus_rf.sim import RfScene, SimDevice
+
+    cfg = EdgeSessionConfig.model_validate_json(config.read_text("utf-8"))
+    rng = np.random.default_rng(seed)
+    sensors = _sensor_map(sensor)
+    scene = RfScene(sensors, [SimDevice(sensors[next(iter(sensors))][0] + 1.0, 0.5, company=0x0006, name="projector")])
+    t0 = cfg.starts_at.timestamp() - 300.0  # 5 phút nền trước giờ thi
+    phone = None
+    if phone_seat:
+        st = next(s for s in cfg.seats if s.label == phone_seat)
+        phone = SimDevice(st.x_m, st.y_m, name="phone", body_loss_db=5.0)
+    with out.open("w", encoding="utf-8") as f:
+        for k in range(int(minutes * 60)):
+            t = t0 + k
+            if phone is not None and t >= cfg.starts_at.timestamp() and phone not in scene.devices:
+                scene.devices.append(phone)
+            for rep in scene.reports(t, rng):
+                obs = [
+                    {"k": o.kind, "id": o.id, "r": o.rssi, "rm": o.rssi_max, "n": o.n, **({"c": o.company} if o.company is not None else {}), "ra": int(o.random_addr)}
+                    for o in rep.obs
+                ]
+                line = json.dumps({"v": 1, "type": "rf", "sensor": rep.sensor, "t": rep.t_ms, "salted": True, "drop": 0, "obs": obs})
+                f.write(f"{t:.3f}\t{line}\n")
+    typer.echo(f"✓ Đã ghi {out} ({int(minutes * 60)} giây, {len(sensors)} cảm biến)")
+
+
+@app.command("rf-replay")
+def rf_replay(
+    capture: Path,
+    config: Path = typer.Option(..., help="EdgeSessionConfig JSON"),
+    sensor: list[str] = typer.Option(["rf-01=0.3,0.3", "rf-02=7.7,0.3", "rf-03=7.7,6.7", "rf-04=0.3,6.7"], help="id=x,y"),
+    ignore: list[str] = typer.Option([], help="Vùng bỏ qua x0,y0,x1,y1"),
+    p0: float = -59.0,
+    n: float = 2.2,
+) -> None:
+    """Phát lại tệp ghi cảm biến RF qua bộ theo dõi → danh sách sự kiện V18 (JSON)."""
+    from argus_edge.rf import build_tracker, replay_capture
+
+    cfg = EdgeSessionConfig.model_validate_json(config.read_text("utf-8"))
+    ems = replay_capture(capture, cfg, build_tracker(cfg, _sensor_map(sensor), p0=p0, n=n, ignore=ignore))
+    typer.echo(json.dumps([
+        {"behavior": e.behavior.value, "seat": e.seat_label, "confidence": e.confidence, "start": e.ts_start, "end": e.ts_end, "features": e.features}
+        for e in ems
+    ], ensure_ascii=False, indent=2))
 
 
 @app.command()

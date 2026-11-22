@@ -9,17 +9,21 @@
 [tool.uv.workspace]
 members = [
   "apps/api",
+  "apps/exam-agent",
   "packages/contracts",
   "packages/optimizer",
   "packages/analytics",
+  "packages/watermark",
 ]
-exclude = ["apps/edge-agent", "packages/vision-core", "ml"]
+exclude = ["apps/edge-agent", "packages/vision-core", "packages/audio-core", "packages/rf-core", "ml"]
 
 [tool.uv.sources]
 argus-contracts = { workspace = true }
 argus-optimizer = { workspace = true }
 argus-analytics = { workspace = true }
 argus-api = { workspace = true }
+argus-exam-agent = { workspace = true }
+argus-watermark = { workspace = true }
 
 [dependency-groups]
 dev = [

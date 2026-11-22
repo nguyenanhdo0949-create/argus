@@ -85,8 +85,14 @@ def incident_payload(inc: Incident) -> dict[str, Any]:
 
 
 async def ingest_batch(
-    session: AsyncSession, org_id: uuid.UUID, edge_id: uuid.UUID, batch: EventBatch
+    session: AsyncSession,
+    org_id: uuid.UUID,
+    edge_id: uuid.UUID | None,
+    batch: EventBatch,
+    *,
+    trusted_rooms: set[uuid.UUID] | None = None,
 ) -> IngestResult:
+    """edge_id = None chỉ dành cho nguồn nội bộ đã xác thực (ứng dụng thi): phòng hợp lệ = trusted_rooms."""
     result = IngestResult()
     session_ids = {e.session_id for e in batch.events}
     sessions = {
@@ -95,8 +101,10 @@ async def ingest_batch(
             await session.scalars(select(ExamSession).where(ExamSession.id.in_(session_ids)))
         ).all()
     }
-    served_rooms = set(
-        (await session.scalars(select(Room.id).where(Room.edge_node_id == edge_id))).all()
+    served_rooms = (
+        set((await session.scalars(select(Room.id).where(Room.edge_node_id == edge_id))).all())
+        if edge_id is not None
+        else set(trusted_rooms or ())
     )
     allocations = {
         (a.session_id, a.room_id)

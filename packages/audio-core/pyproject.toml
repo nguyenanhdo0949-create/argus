@@ -1,0 +1,23 @@
+[project]
+name = "argus-audio"
+version = "0.1.0"
+description = "ARGUS — thư viện âm thanh tại biên: VAD, giọng thứ hai, đồng bộ môi, hướng nguồn âm (GCC/SRP-PHAT), thì thầm"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "numpy>=1.26",
+  "scipy>=1.13",
+]
+
+[project.optional-dependencies]
+# Silero VAD (ONNX). Edge đã có onnxruntime-directml qua argus-vision; môi trường khác dùng bản CPU.
+onnx = [
+  "onnxruntime-directml>=1.20; sys_platform == 'win32'",
+  "onnxruntime>=1.20; sys_platform != 'win32'",
+]
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/argus_audio"]

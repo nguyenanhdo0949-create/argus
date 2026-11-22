@@ -12,7 +12,9 @@ members = [
     "argus-analytics",
     "argus-api",
     "argus-contracts",
+    "argus-exam-agent",
     "argus-optimizer",
+    "argus-watermark",
 ]
 
 [manifest.dependency-groups]
@@ -224,6 +226,17 @@ dependencies = [
 requires-dist = [{ name = "pydantic", specifier = ">=2.9" }]
 
 [[package]]
+name = "argus-exam-agent"
+version = "0.1.0"
+source = { editable = "apps/exam-agent" }
+dependencies = [
+    { name = "httpx" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "httpx", specifier = ">=0.27" }]
+
+[[package]]
 name = "argus-optimizer"
 version = "0.1.0"
 source = { editable = "packages/optimizer" }
@@ -236,6 +249,23 @@ dependencies = [
 requires-dist = [
     { name = "numpy", specifier = ">=1.26" },
     { name = "ortools", specifier = ">=9.11" },
+]
+
+[[package]]
+name = "argus-watermark"
+version = "0.1.0"
+source = { editable = "packages/watermark" }
+dependencies = [
+    { name = "numpy" },
+    { name = "pillow" },
+    { name = "scipy" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "numpy", specifier = ">=1.26" },
+    { name = "pillow", specifier = ">=10" },
+    { name = "scipy", specifier = ">=1.13" },
 ]
 
 [[package]]

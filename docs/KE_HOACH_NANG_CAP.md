@@ -1426,15 +1426,15 @@ Next.js App Router · TypeScript strict · client API sinh tự động từ Ope
 
 #### P5 — Mô-đun chống gian lận tinh vi · Tuần 13–18 (15/02 – 28/03/2027)
 
-- [ ] P5.1 Tối ưu xếp chỗ & mã đề (CP-SAT) + giao diện + sơ đồ ghế PDF + kiểm thử thuộc tính.
-- [ ] P5.2 Tối ưu phân công giám thị + giải thích vô nghiệm bằng tiếng Việt.
-- [ ] P5.3 Phân tích thông đồng: nhập đáp án, quy đổi mã đề, ω-index, Benjamini–Hochberg, đồ thị thông đồng.
-- [ ] P5.4 Âm thanh: VAD, phát hiện thì thầm (R&D), hướng nguồn âm với mic array, đổi người nói (Remote).
-- [ ] P5.5 Vô tuyến: firmware ESP32 (BLE + Wi-Fi probe), gateway, baseline/delta, định vị RSSI + Kalman; (tùy chọn) SDR đo năng lượng băng uplink.
-- [ ] P5.6 Exam Client (Tauri) cho CBT/Remote: kiosk, danh sách đen tiến trình, phát hiện máy ảo/remote desktop/đa màn hình, clipboard, quay màn hình, hiệu chuẩn ánh nhìn 5 điểm, nhịp gõ phím; chế độ "nhẹ" chỉ cần trình duyệt.
-- [ ] P5.7 Công cụ bố trí camera theo DORI.
-- [ ] P5.8 (R&D) Watermark đề thi & công cụ truy vết lộ đề.
-- [ ] P5.9 (Tùy chọn) Đọc chip CCCD qua NFC (chuẩn ICAO 9303, có xác thực thụ động chữ ký chip) trên kiosk Android.
+- [x] P5.1 Tối ưu xếp chỗ & mã đề (CP-SAT) + giao diện + sơ đồ ghế PDF + kiểm thử thuộc tính. ✅ Sơ đồ PDF mỗi phòng (dán cửa phòng, tô nền theo mã đề) + danh sách ký tên; kiểm thử thuộc tính Hypothesis cho xếp chỗ có cặp xung đột/ghế hỗ trợ.
+- [x] P5.2 Tối ưu phân công giám thị + giải thích vô nghiệm bằng tiếng Việt. ✅ (có từ P1) + kiểm thử thuộc tính: mọi lời giải thỏa ràng buộc cứng kiểm bằng bộ kiểm độc lập, vô nghiệm luôn kèm giải thích, dư người không bao giờ vô nghiệm.
+- [x] P5.3 Phân tích thông đồng: nhập đáp án, quy đổi mã đề, ω-index, Benjamini–Hochberg, đồ thị thông đồng. ✅ (có từ P1/P3); phiếu làm trên ứng dụng thi nay đi chung bảng `response_sheet`.
+- [x] P5.4 Âm thanh: VAD, phát hiện thì thầm (R&D), hướng nguồn âm với mic array, đổi người nói (Remote). ✅ `packages/audio-core` + tích hợp Edge (mặc định tắt, không lưu âm thô) + `argus-edge audio-replay`; đánh giá: docs/evaluation/audio.md. ⏳ Bộ nhúng ECAPA-TDNN và đánh giá trên giọng tiếng Việt thật.
+- [x] P5.5 Vô tuyến: firmware ESP32 (BLE + Wi-Fi probe), gateway, baseline/delta, định vị RSSI + Kalman; (tùy chọn) SDR đo năng lượng băng uplink. ✅ `apps/rf-sensor` (mã nguồn firmware, băm MAC tại chỗ), `packages/rf-core`, gateway Edge + `rf-sim`/`rf-replay`; đánh giá mô phỏng: docs/evaluation/rf.md. ⏳ Biên dịch/nạp và đo trên phần cứng thật; SDR chưa làm.
+- [ ] P5.6 Exam Client (Tauri) cho CBT/Remote: kiosk, danh sách đen tiến trình, phát hiện máy ảo/remote desktop/đa màn hình, clipboard, quay màn hình, hiệu chuẩn ánh nhìn 5 điểm, nhịp gõ phím; chế độ "nhẹ" chỉ cần trình duyệt. ✅ Chế độ nhẹ trên trình duyệt (`/exam`: phiếu trả lời tự lưu, nộp bài có audit, telemetry, nhịp gõ chỉ thống kê thời gian) + tác tử Python `apps/exam-agent` (tiến trình cấm, máy ảo, RDP, đa màn hình, đếm clipboard). ⏳ Bản Tauri, webcam tự giám sát, hiệu chuẩn ánh nhìn.
+- [x] P5.7 Công cụ bố trí camera theo DORI. ✅ (có từ P1).
+- [x] P5.8 (R&D) Watermark đề thi & công cụ truy vết lộ đề. ✅ `packages/watermark` (DCT trải phổ + kênh DC, đồng bộ theo ô, ước lượng tỉ lệ, CRC-32) + sổ đăng ký bản in + `argus-watermark trace`; đánh giá: docs/evaluation/watermark.md. ⏳ Nắn phối cảnh ảnh chụp điện thoại, thử in–quét thật.
+- [ ] P5.9 (Tùy chọn) Đọc chip CCCD qua NFC (chuẩn ICAO 9303, có xác thực thụ động chữ ký chip) trên kiosk Android. ⏳ Chưa làm — cần thiết bị Android có NFC.
 
 **Bàn giao**: từng mô-đun bật/tắt được theo hồ sơ chính sách, có test, tài liệu và kịch bản demo riêng.
 
@@ -1457,7 +1457,7 @@ Next.js App Router · TypeScript strict · client API sinh tự động từ Ope
 
 **DoD**: cài mới trên máy sạch ≤ 30 phút theo tài liệu; có báo cáo pilot.
 
-### XII.2b Trạng thái thực hiện (cập nhật 22/11/2026)
+### XII.2b Trạng thái thực hiện (cập nhật 23/11/2026)
 
 | Hạng mục | Kết quả đo/kiểm chứng |
 |---|---|
@@ -1473,6 +1473,12 @@ Next.js App Router · TypeScript strict · client API sinh tự động từ Ope
 | Bộ kiểm chứng tổng hợp ARGUS-SYNTH v1 (P4) | 9 video, 10,8 phút qua đúng `argus-edge replay`: 6/6 sự kiện đúng (5 V16 + 1 V02), 0 cảnh báo sai (FAPH cận trên 95% ≤ 16,6/giờ do thời lượng ngắn), độ trễ V16 2,4–5,6 s, V02 8,8 s |
 | Xác thực khuôn mặt trên LFW (P4) | 6000 cặp: AUC 0,9946, EER 1,28%, TAR 98,0% @ FAR 1e-3, chính xác 10-fold 99,03% ± 0,43%; tại ngưỡng 0,363: FAR 0,10%, FRR 2,1% |
 | Detector trên coco128 (P4) | ONNX ≈ PyTorch ở lớp người (mAP50 0,782 vs 0,786); điện thoại giảm 0,258 → 0,060 khi thu ảnh 640 → 320 (chỉ 8 mẫu, nhiễu lớn) ⇒ căn cứ cho soi ROI |
+| Âm thanh (P5.4, dữ liệu tổng hợp) | Silero VAD F1 0,962–0,973 ở SNR 0–20 dB (VAD năng lượng 0,994 ở 20 dB nhưng 0,806 ở ≤ 5 dB); hướng nguồn mảng Ø20 cm sai số trung vị 1,0–2,7° (RT60 0,3–0,7 s), một mảng chỉ khoanh 6–7,5 ghế; giọng thứ hai: EER cửa sổ 3 s 0,056, bắt 90,6% câu 6 s và 74% câu 3 s của người khác, 0 cảnh báo sai trong 0,4 giờ lời nói (cận trên 95%: 7,5/giờ) |
+| Vô tuyến (P5.5, mô phỏng) | 4 cảm biến, che khuất 3 dB: sai số định vị trung vị 1,20 m, ghế thật trong 3 ghế gần nhất 57%; phát hiện điện thoại bật sau giờ thi 20/20 lượt sau 60 s, 0 cảnh báo sai trong 60 phút chỉ có thiết bị nền |
+| Watermark đề thi (P5.8, trang đề tổng hợp) | PSNR 41,8 dB, SSIM 0,976; truy đúng bản in 6/6 lượt với JPEG 30–90, nhiễu, đổi tương phản, đổi cỡ, cắt còn 25% mỗi cạnh, chụp màn hình lan truyền (tỉ lệ lạ + cắt + JPEG), in–quét mô phỏng; 0/15 nhận nhầm trên trang không có watermark. Xoay 1° chưa nắn thẳng: 0/6 ⇒ cần bước nắn phối cảnh |
+| Ứng dụng thi & tác tử máy thi (P5.6) | Kiểm chứng trên trình duyệt với Core thật: telemetry → vụ việc không cần Edge, phiếu tự lưu, nộp bài khóa phiếu + ghi audit; trang thi tách khỏi phiên nhân viên; tác tử Python gửi telemetry về Core thành công |
+| Lỗi phát hiện & đã sửa ở P5 | (1) Telemetry chỉ gửi trạng thái ENDED ⇒ không bao giờ mở được vụ việc, và đòi phòng phải có Edge ⇒ thi từ xa không ghi nhận gì; (2) token phiên thi báo hiệu lực 4 giờ nhưng thực tế hết sau 1 giờ ⇒ hạn theo giờ kết thúc ca + 30 phút; (3) mẫu `models/` trong .gitignore nuốt gói ORM `apps/api/src/argus_api/db/models` ⇒ các commit P0–P4 thiếu mã này, nay neo về `/models/`; (4) bộ mô phỏng cộng cùng một chuỗi nhiễu cho mọi mic ⇒ làm sai đánh giá hướng nguồn, đã sửa trước khi báo cáo |
+| Kiểm thử sau P5 | Core 102 (gồm 5 kiểm thử thuộc tính Hypothesis), Edge 95 (thị giác + âm thanh + vô tuyến), ML 13; web typecheck + ESLint + build production sạch (build đã bắt lỗi điều kiện tách trang thi khớp nhầm `/exams` của Console — đã sửa) |
 
 Lưu ý trung thực: số đo độ chính xác hành vi (P/R/F1, FAPH) CHƯA có — cần bộ dữ liệu ghi hình có nhãn ở P4;
 các ngưỡng hiện tại là giá trị khởi điểm do chuyên gia đặt, sẽ hiệu chuẩn bằng dữ liệu.

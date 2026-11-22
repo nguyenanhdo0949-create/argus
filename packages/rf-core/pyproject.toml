@@ -1,0 +1,16 @@
+[project]
+name = "argus-rf"
+version = "0.1.0"
+description = "ARGUS — cảm biến vô tuyến (Lớp L4): giao thức cảm biến ESP32, mô hình suy hao, định vị RSSI + Kalman, phát hiện thiết bị lạ"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "numpy>=1.26",
+  "scipy>=1.13",
+]
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/argus_rf"]

@@ -4,6 +4,9 @@
     argus-ml labels agreement <a.json> <b.json>
     argus-ml eval <thư-mục-nhãn> <thư-mục-dự-đoán> --t0 <epoch> --out report.json
     argus-ml bench synth --out ml/runs/synth
+    argus-ml bench audio --out ml/runs/audio
+    argus-ml bench rf --out ml/runs/rf
+    argus-ml bench watermark --out ml/runs/watermark
 """
 
 from __future__ import annotations
@@ -37,7 +40,7 @@ def main(argv: list[str] | None = None) -> int:
     ev.add_argument("--t0", type=float, required=True)
     ev.add_argument("--out", type=Path)
     be = sub.add_parser("bench")
-    be.add_argument("kind", choices=["synth"])
+    be.add_argument("kind", choices=["synth", "audio", "rf", "watermark"])
     be.add_argument("--out", type=Path, default=Path("ml/runs/synth"))
     be.add_argument("--fps", type=float, default=8.0)
     be.add_argument("--provider", default="auto")
@@ -67,6 +70,21 @@ def main(argv: list[str] | None = None) -> int:
         if args.out:
             args.out.write_text(text, "utf-8")
         print(text)
+    elif args.cmd == "bench" and args.kind == "watermark":
+        from argus_ml.watermark_eval import run as run_wm
+
+        res = run_wm(args.out if args.out != Path("ml/runs/synth") else Path("ml/runs/watermark"))
+        print(json.dumps({k: v for k, v in res.items() if k != "attacks"}, ensure_ascii=False, indent=1))
+    elif args.cmd == "bench" and args.kind == "rf":
+        from argus_ml.rf_eval import run as run_rf
+
+        res = run_rf(args.out if args.out != Path("ml/runs/synth") else Path("ml/runs/rf"))
+        print(json.dumps(res["detection"], ensure_ascii=False, indent=1))
+    elif args.cmd == "bench" and args.kind == "audio":
+        from argus_ml.audio_eval import run as run_audio
+
+        res = run_audio(args.out if args.out != Path("ml/runs/synth") else Path("ml/runs/audio"))
+        print(json.dumps({k: v for k, v in res["speaker"].items() if not k.endswith("_z")} | {"vad": res["vad"], "elapsed_s": res["elapsed_s"]}, ensure_ascii=False, indent=1))
     elif args.cmd == "bench":
         from argus_ml.bench import run
 

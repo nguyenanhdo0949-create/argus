@@ -42,6 +42,24 @@ class EdgeSettings(BaseSettings):
     clip_width: int = 960
     evidence: bool = True
 
+    #: Âm thanh (Lớp L3) — mặc định TẮT; bật khi phòng có mảng mic và người phụ trách đã đồng ý
+    audio_enabled: bool = False
+    audio_device: str | None = None
+    audio_channels: int = 4
+    audio_array: str = Field("circular:4:0.1", description="circular:<n>:<bán kính m> | linear:<n>:<khoảng cách m>")
+    audio_pose: str = Field("4,0.3,90", description="x,y,hướng (m, m, độ) của mảng trong sơ đồ phòng")
+    audio_sector: str | None = Field("-90,90", description="Dải góc hợp lệ (mảng gắn tường: nửa phía trước)")
+    audio_block_s: float = 8.0
+
+    #: Vô tuyến (Lớp L4) — cảm biến ESP32 (apps/rf-sensor); mặc định TẮT
+    rf_enabled: bool = False
+    rf_ports: list[str] = Field(default_factory=list, description="Cổng nối tiếp của cảm biến, vd COM5")
+    rf_udp_port: int | None = None
+    rf_sensors: dict[str, str] = Field(default_factory=dict, description="sensor_id → 'x,y' (m) trong sơ đồ phòng")
+    rf_p0_dbm: float = -59.0
+    rf_path_loss_n: float = 2.2
+    rf_ignore_zones: list[str] = Field(default_factory=list, description="'x0,y0,x1,y1' — bàn nộp điện thoại, bàn giám thị")
+
     @property
     def key_file(self) -> Path:
         return self.data_dir / "edge.key"

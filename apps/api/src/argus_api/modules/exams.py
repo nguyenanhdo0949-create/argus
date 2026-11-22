@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import random
 import uuid
 from collections import defaultdict
@@ -23,7 +24,7 @@ from argus_optimizer import (
     solve_proctors,
     solve_seating,
 )
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from pydantic import AwareDatetime, BaseModel, Field, model_validator
 from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import Range
@@ -36,6 +37,7 @@ from argus_api.db.models import (
     Candidate,
     Exam,
     ExamSession,
+    Organization,
     PolicyProfileRow,
     ProctorAssignment,
     Room,
@@ -51,6 +53,7 @@ from argus_api.modules.common import Out, audit, candidate_name, found, utcnow
 from argus_api.security.authz import Perm, Principal
 from argus_api.services.bus import rt_subject
 from argus_api.services.outbox import enqueue
+from argus_api.services.pdf import SeatPlanData, SeatPlanRoom, SeatPlanSeat, render_seat_plan
 
 router = APIRouter(prefix="/api/v1", tags=["Kỳ thi & ca thi"])
 
@@ -756,6 +759,102 @@ async def seat_plan(
                 }
             )
         return {"session_id": str(session_id), "rooms": list(rooms.values())}
+
+
+@router.get("/sessions/{session_id}/seat-plan.pdf")
+async def seat_plan_pdf(
+    session_id: uuid.UUID,
+    p: Principal = Depends(require(Perm.EXAM_READ)),
+    c: Container = Depends(get_container),
+) -> Response:
+    """Sơ đồ chỗ ngồi để dán cửa phòng + danh sách ký tên (mỗi phòng 2 trang, A4 ngang).
+
+    Khác bản JSON: vẽ cả ghế trống để giám thị đối chiếu đúng vị trí trong phòng.
+    """
+    async with c.db.session(p.org_id) as s:
+        sess = found(await s.get(ExamSession, session_id), "Ca thi")
+        exam = found(await s.get(Exam, sess.exam_id), "Kỳ thi")
+        org = found(await s.get(Organization, p.org_id), "Tổ chức")
+        rooms = (
+            await s.scalars(
+                select(Room)
+                .join(RoomAllocation, RoomAllocation.room_id == Room.id)
+                .where(RoomAllocation.session_id == session_id, RoomAllocation.status == "ACTIVE")
+                .order_by(Room.code)
+            )
+        ).all()
+        if not rooms:
+            raise Unprocessable("Ca thi chưa được xếp phòng")
+        seats = (
+            await s.scalars(
+                select(Seat)
+                .where(Seat.room_id.in_([r.id for r in rooms]), Seat.is_active.is_(True))
+                .order_by(Seat.row, Seat.col)
+            )
+        ).all()
+        assigned = {
+            sa.seat_id: (sa, cand, var)
+            for sa, cand, var in (
+                await s.execute(
+                    select(SeatAssignment, Candidate, Variant)
+                    .join(Candidate, Candidate.id == SeatAssignment.candidate_id)
+                    .outerjoin(Variant, Variant.id == SeatAssignment.variant_id)
+                    .where(
+                        SeatAssignment.session_id == session_id,
+                        SeatAssignment.status != "CANCELLED",
+                    )
+                )
+            ).all()
+        }
+        plan_rooms: list[SeatPlanRoom] = []
+        for room in rooms:
+            items: list[SeatPlanSeat] = []
+            for seat in (x for x in seats if x.room_id == room.id):
+                hit = assigned.get(seat.id)
+                if hit is None:
+                    items.append(SeatPlanSeat(seat.label, seat.row, seat.col))
+                    continue
+                _, cand, var = hit
+                items.append(
+                    SeatPlanSeat(
+                        seat.label,
+                        seat.row,
+                        seat.col,
+                        candidate_code=cand.code,
+                        candidate_name=await candidate_name(c, s, cand),
+                        class_group=cand.class_group,
+                        variant=var.code if var else None,
+                    )
+                )
+            plan_rooms.append(SeatPlanRoom(room.code, room.name, items))
+        pdf = render_seat_plan(
+            SeatPlanData(
+                org_name=org.name,
+                exam_name=exam.name,
+                session_code=sess.code,
+                starts_at=sess.starts_at,
+                ends_at=sess.ends_at,
+                rooms=plan_rooms,
+                generated_at=utcnow(),
+            )
+        )
+        await audit(
+            c,
+            s,
+            p,
+            "session.seat_plan_exported",
+            "exam_session",
+            sess.id,
+            {"sha256": hashlib.sha256(pdf).hexdigest(), "rooms": len(plan_rooms)},
+        )
+    return Response(
+        pdf,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'inline; filename="so-do-phong-thi-{sess.code}.pdf"',
+            "Cache-Control": "no-store",
+        },
+    )
 
 
 # ── Phân công giám thị ──

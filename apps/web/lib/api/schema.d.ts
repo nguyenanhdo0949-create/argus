@@ -895,6 +895,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sessions/{session_id}/seat-plan.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Seat Plan Pdf
+         * @description Sơ đồ chỗ ngồi để dán cửa phòng + danh sách ký tên (mỗi phòng 2 trang, A4 ngang).
+         *
+         *     Khác bản JSON: vẽ cả ghế trống để giám thị đối chiếu đúng vị trí trong phòng.
+         */
+        get: operations["seat_plan_pdf_api_v1_sessions__session_id__seat_plan_pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sessions/{session_id}/proctors": {
         parameters: {
             query?: never;
@@ -1640,6 +1662,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/exam-client/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Me */
+        get: operations["me_api_v1_exam_client_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exam-client/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Answers
+         * @description Tự động lưu (gọi sau mỗi thay đổi, có giới hạn tần suất).
+         */
+        put: operations["save_answers_api_v1_exam_client_answers_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exam-client/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit
+         * @description Nộp bài: khóa phiếu, không sửa được nữa.
+         */
+        post: operations["submit_api_v1_exam_client_submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1693,6 +1772,14 @@ export interface components {
             name: string;
             /** Api Key */
             api_key: string;
+        };
+        /** AnswersIn */
+        AnswersIn: {
+            /**
+             * Answers
+             * @description Theo thứ tự câu của MÃ ĐỀ thí sinh; -1 = bỏ trống
+             */
+            answers: number[];
         };
         /** AppealDecisionIn */
         AppealDecisionIn: {
@@ -2450,6 +2537,47 @@ export interface components {
             sha256: string | null;
             /** Mime */
             mime: string;
+        };
+        /** ExamClientMe */
+        ExamClientMe: {
+            /** Candidate Code */
+            candidate_code: string;
+            /** Candidate Name */
+            candidate_name: string;
+            /** Exam Name */
+            exam_name: string;
+            /** Subject */
+            subject: string | null;
+            /** Session Code */
+            session_code: string;
+            /** Session Status */
+            session_status: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Room Code */
+            room_code: string;
+            /** Seat Label */
+            seat_label: string;
+            /** Variant */
+            variant: string | null;
+            /** Question Count */
+            question_count: number;
+            /** Option Count */
+            option_count: number;
+            /** Answers */
+            answers: number[];
+            /** Saved At */
+            saved_at: string | null;
+            /** Submitted At */
+            submitted_at: string | null;
         };
         /** ExamIn */
         ExamIn: {
@@ -3212,6 +3340,18 @@ export interface components {
             /** Room Ids */
             room_ids: string[];
         };
+        /** SaveOut */
+        SaveOut: {
+            /**
+             * Saved At
+             * Format: date-time
+             */
+            saved_at: string;
+            /** Answered */
+            answered: number;
+            /** Submitted At */
+            submitted_at?: string | null;
+        };
         /** SealOut */
         SealOut: {
             /**
@@ -3504,7 +3644,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "fullscreen_exit" | "visibility_hidden" | "window_blur" | "paste_large" | "copy" | "multi_screen" | "devtools_open" | "print_screen" | "context_menu" | "keystroke_profile" | "heartbeat" | "camera_lost";
+            kind: "fullscreen_exit" | "visibility_hidden" | "window_blur" | "paste_large" | "copy" | "multi_screen" | "devtools_open" | "print_screen" | "context_menu" | "keystroke_profile" | "heartbeat" | "camera_lost" | "no_face" | "multiple_faces" | "gaze_away" | "vm_detected" | "remote_desktop" | "blacklisted_process" | "screen_capture" | "second_voice";
             /**
              * At
              * Format: date-time
@@ -5569,6 +5709,37 @@ export interface operations {
             };
         };
     };
+    seat_plan_pdf_api_v1_sessions__session_id__seat_plan_pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_session_proctors_api_v1_sessions__session_id__proctors_get: {
         parameters: {
             query?: never;
@@ -6989,6 +7160,92 @@ export interface operations {
                     "application/json": {
                         [key: string]: number;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    me_api_v1_exam_client_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamClientMe"];
+                };
+            };
+        };
+    };
+    save_answers_api_v1_exam_client_answers_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswersIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaveOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_api_v1_exam_client_submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswersIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaveOut"];
                 };
             };
             /** @description Validation Error */

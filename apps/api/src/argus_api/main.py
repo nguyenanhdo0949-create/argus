@@ -24,6 +24,7 @@ from argus_api.modules import (
     checkin,
     edge,
     evidence,
+    exam_client,
     exams,
     incidents,
     media,
@@ -124,6 +125,7 @@ def create_app(settings: Settings | None = None, container: Container | None = N
         audit_api,
         media,
         telemetry,
+        exam_client,
     ):
         app.include_router(module.router)
     app.include_router(realtime_router)

@@ -20,6 +20,9 @@ dependencies = [
   "scipy>=1.13",
   "scikit-learn>=1.5",
   "matplotlib>=3.9",
+  "argus-audio",
+  "argus-rf",
+  "argus-watermark",
 ]
 
 [dependency-groups]
@@ -42,6 +45,9 @@ testpaths = ["tests"]
 package = true
 
 [tool.uv.sources]
+argus-audio = { path = "../packages/audio-core", editable = true }
+argus-rf = { path = "../packages/rf-core", editable = true }
+argus-watermark = { path = "../packages/watermark", editable = true }
 torch = [{ index = "pytorch-cu128", marker = "sys_platform == 'win32' or sys_platform == 'linux'" }]
 torchvision = [{ index = "pytorch-cu128", marker = "sys_platform == 'win32' or sys_platform == 'linux'" }]
 

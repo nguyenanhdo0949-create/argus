@@ -43,6 +43,24 @@ wheels = [
 ]
 
 [[package]]
+name = "argus-audio"
+version = "0.1.0"
+source = { editable = "../../packages/audio-core" }
+dependencies = [
+    { name = "numpy" },
+    { name = "scipy" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "numpy", specifier = ">=1.26" },
+    { name = "onnxruntime", marker = "sys_platform != 'win32' and extra == 'onnx'", specifier = ">=1.20" },
+    { name = "onnxruntime-directml", marker = "sys_platform == 'win32' and extra == 'onnx'", specifier = ">=1.20" },
+    { name = "scipy", specifier = ">=1.13" },
+]
+provides-extras = ["onnx"]
+
+[[package]]
 name = "argus-contracts"
 version = "0.1.0"
 source = { editable = "../../packages/contracts" }
@@ -58,7 +76,9 @@ name = "argus-edge"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "argus-audio" },
     { name = "argus-contracts" },
+    { name = "argus-rf" },
     { name = "argus-vision", extra = ["face"] },
     { name = "httpx" },
     { name = "imageio-ffmpeg" },
@@ -74,7 +94,9 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "argus-audio", editable = "../../packages/audio-core" },
     { name = "argus-contracts", editable = "../../packages/contracts" },
+    { name = "argus-rf", editable = "../../packages/rf-core" },
     { name = "argus-vision", extras = ["face"], editable = "../../packages/vision-core" },
     { name = "httpx", specifier = ">=0.27" },
     { name = "imageio-ffmpeg", specifier = ">=0.5" },
@@ -86,6 +108,21 @@ requires-dist = [
 dev = [
     { name = "pytest", specifier = ">=8.3" },
     { name = "ruff", specifier = ">=0.8" },
+]
+
+[[package]]
+name = "argus-rf"
+version = "0.1.0"
+source = { editable = "../../packages/rf-core" }
+dependencies = [
+    { name = "numpy" },
+    { name = "scipy" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "numpy", specifier = ">=1.26" },
+    { name = "scipy", specifier = ">=1.13" },
 ]
 
 [[package]]

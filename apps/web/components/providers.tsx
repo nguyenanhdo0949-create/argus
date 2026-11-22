@@ -1,6 +1,7 @@
 "use client"
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { usePathname } from "next/navigation"
 import * as React from "react"
 
 import { ThemeProvider } from "@/components/theme-provider"
@@ -23,6 +24,20 @@ export function Providers({ children }: { children: React.ReactNode }) {
         },
       })
   )
+  // Ứng dụng thi của thí sinh: tách hẳn khỏi phiên nhân viên (không làm mới token Console, không mở
+  // kênh realtime) — máy thi dùng chung trình duyệt với giám thị cũng không lộ phiên đăng nhập.
+  const path = usePathname() ?? ""
+  const candidateApp = path === "/exam" || path.startsWith("/exam/") // KHÔNG khớp "/exams" của Console
+  if (candidateApp) {
+    return (
+      <ThemeProvider>
+        <QueryClientProvider client={qc}>
+          <TooltipProvider delay={250}>{children}</TooltipProvider>
+          <Toaster position="bottom-right" richColors closeButton />
+        </QueryClientProvider>
+      </ThemeProvider>
+    )
+  }
   return (
     <ThemeProvider>
       <QueryClientProvider client={qc}>
