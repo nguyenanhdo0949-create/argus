@@ -63,6 +63,7 @@ def replay(
     events: Path | None = typer.Option(None, help="Ghi sự kiện JSONL"),
     provider: str = "auto",
     no_face: bool = False,
+    t0: float | None = typer.Option(None, help="Mốc thời gian (epoch giây) của khung đầu — cố định để tái lập/đánh giá"),
 ) -> None:
     """Phát lại một video qua toàn bộ pipeline (ngoại tuyến, tái lập)."""
     from argus_edge.models import load_models
@@ -72,7 +73,7 @@ def replay(
     s = EdgeSettings()
     models = load_models(s.models_dir, provider, facemesh=not no_face, identity=False)
     cfg = EdgeSessionConfig.model_validate_json(config.read_text("utf-8")) if config else None
-    rep = do_replay(video, models, config=cfg, fps=fps, out_video=out, out_jsonl=events, progress=lambda i, n: typer.echo(f"  … {i}/{n} khung", err=True))
+    rep = do_replay(video, models, config=cfg, fps=fps, out_video=out, out_jsonl=events, t0=t0, progress=lambda i, n: typer.echo(f"  … {i}/{n} khung", err=True))
     typer.echo(json.dumps({
         "frames": rep.frames,
         "video_seconds": round(rep.video_seconds, 1),

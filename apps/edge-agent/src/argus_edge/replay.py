@@ -112,6 +112,7 @@ def replay(
         for frame, ts in src:
             obs = pipe.process(frame, ts, set())
             for em in room.observe(obs):
+                em.features["emitted_at_s"] = round(ts - t0, 3)  # thời điểm cảnh báo thật (cho đo độ trễ)
                 seq += 1
                 ev = to_event(em, edge_node="replay", seq=seq, session_id=cfg.session_id, room_id=cfg.room_id, model_versions=models.versions)
                 report.events.append(ev)
@@ -136,6 +137,7 @@ def replay(
         if writer is not None:
             writer.close()
     for em in room.close(last_ts):
+        em.features["emitted_at_s"] = round(last_ts - t0, 3)
         seq += 1
         report.events.append(to_event(em, edge_node="replay", seq=seq, session_id=cfg.session_id, room_id=cfg.room_id, model_versions=models.versions))
     report.wall_seconds = time.perf_counter() - started

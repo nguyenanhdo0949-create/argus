@@ -1414,13 +1414,13 @@ Next.js App Router · TypeScript strict · client API sinh tự động từ Ope
 
 #### P4 — Dữ liệu, huấn luyện & đánh giá khoa học · Tuần 7–10 và 13–14 (song song)
 
-- [ ] P4.1 Giao thức thu thập dữ liệu: mẫu đồng ý tham gia, ma trận kịch bản hành vi, lịch quay, phân vai tình nguyện viên.
-- [ ] P4.2 Ghi hình tại phòng học mô phỏng: mục tiêu tối thiểu ≥ 20 người, ≥ 10 giờ video.
-- [ ] P4.3 Gán nhãn (CVAT/Label Studio) theo hướng dẫn; đo độ đồng thuận Cohen's κ ≥ 0,7.
-- [ ] P4.4 Fine-tune detector cho lớp chuyên biệt + SAHI cho vật nhỏ; MLflow + DVC.
-- [ ] P4.5 Hiệu chuẩn fusion: hồi quy logistic → trọng số; Platt/isotonic; chọn ngưỡng theo ngân sách FAPH.
-- [ ] P4.6 Báo cáo đánh giá: P/R/F1 từng hành vi (bootstrap 95%), FAPH, độ trễ, thông lượng (RTX 4050 và CPU), ablation, so sánh v1 vs v2, lát cắt công bằng, ROC/DET khuôn mặt, APCER/BPCER.
-- [ ] P4.7 Model card cho từng mô hình + datasheet cho bộ dữ liệu.
+- [x] P4.1 Giao thức thu thập dữ liệu: mẫu đồng ý tham gia, ma trận kịch bản hành vi, lịch quay, phân vai tình nguyện viên. — ✅ `docs/data/protocol.md`: đạo đức/pháp lý, ma trận kịch bản + hành vi gây nhầm, cỡ mẫu theo độ rộng CI (recall ±0,05 ⇒ 139 sự kiện/hành vi; FAPH ±0,25 ⇒ 31 giờ), chia tập theo người; phiếu đồng ý chính thức do nhà trường ban hành
+- [ ] P4.2 Ghi hình tại phòng học mô phỏng: mục tiêu tối thiểu ≥ 20 người, ≥ 10 giờ video. — ⏳ chưa thực hiện — cần văn bản cho phép của nhà trường và tình nguyện viên
+- [ ] P4.3 Gán nhãn (CVAT/Label Studio) theo hướng dẫn; đo độ đồng thuận Cohen's κ ≥ 0,7. — ⏳ đã có hướng dẫn gán nhãn, cấu hình Label Studio, nhập CSV/Label Studio → `argus.gt.v1`, đo κ Cohen + F1 sự kiện (`argus-ml labels agreement`); chưa có dữ liệu để gán
+- [ ] P4.4 Fine-tune detector cho lớp chuyên biệt + SAHI cho vật nhỏ; MLflow + DVC. — ⏳ đã có quy trình huấn luyện tái lập 7 lớp nghiệp vụ (bản ghi run.json: commit git, SHA-256, tham số) — chạy thử trên GPU thành công; SAHI (`argus_vision/sahi.py`); chưa fine-tune vì chưa có dữ liệu; dùng bản ghi run + manifest thay MLflow/DVC
+- [ ] P4.5 Hiệu chuẩn fusion: hồi quy logistic → trọng số; Platt/isotonic; chọn ngưỡng theo ngân sách FAPH. — ⏳ công cụ xong (`calibration.py`: Platt/isotonic + ECE, LLR bằng hồi quy logistic có CI bootstrap, chọn ngưỡng theo ngân sách FAPH), có test; chờ dữ liệu thật để áp dụng
+- [ ] P4.6 Báo cáo đánh giá: P/R/F1 từng hành vi (bootstrap 95%), FAPH, độ trễ, thông lượng (RTX 4050 và CPU), ablation, so sánh v1 vs v2, lát cắt công bằng, ROC/DET khuôn mặt, APCER/BPCER. — ⏳ báo cáo đợt 1 `docs/evaluation/report.md`: bộ tổng hợp ARGUS-SYNTH (V02, V16), khuôn mặt LFW (AUC 0,9946, EER 1,28%, TAR 98,0% @ FAR 1e-3), detector coco128 (PyTorch ↔ ONNX, 640 ↔ 320), hiệu năng GPU/CPU; chưa: hành vi tinh, ablation, v1↔v2, lát cắt công bằng, APCER/BPCER
+- [x] P4.7 Model card cho từng mô hình + datasheet cho bộ dữ liệu. — ✅ model card YOLO11, YuNet+SFace, system card pipeline (`docs/model-cards/`), datasheet bộ dữ liệu
 
 **Bàn giao**: lệnh `just eval` tái lập toàn bộ số liệu; báo cáo HTML/PDF. **DoD**: mọi con số trong README/slide mới đều trích từ báo cáo này.
 
@@ -1470,6 +1470,9 @@ Next.js App Router · TypeScript strict · client API sinh tự động từ Ope
 | Web Console (P3) | 25 trang, build production sạch; typecheck + ESLint sạch; chạy với Core thật (vụ việc, clip bằng chứng, xếp chỗ, sơ đồ); QA ở 375/768/1440 px, sáng/tối |
 | Lỗi bảo mật–trải nghiệm phát hiện khi QA | Tải lại trang đúng lúc làm mới phiên ⇒ Core coi là dùng lại token và đăng xuất người dùng ⇒ thêm ân hạn 20 s (cùng trình duyệt, kế nhiệm chưa dùng), vẫn thu hồi cả họ khi dùng lại thật; có test |
 | Lỗi cấu hình phát hiện khi QA | Mẫu `reports/` trong .gitignore nuốt cả mã nguồn `apps/web/**/reports/` (không commit được, Tailwind không quét) ⇒ neo mẫu runtime vào đúng thư mục dữ liệu |
+| Bộ kiểm chứng tổng hợp ARGUS-SYNTH v1 (P4) | 9 video, 10,8 phút qua đúng `argus-edge replay`: 6/6 sự kiện đúng (5 V16 + 1 V02), 0 cảnh báo sai (FAPH cận trên 95% ≤ 16,6/giờ do thời lượng ngắn), độ trễ V16 2,4–5,6 s, V02 8,8 s |
+| Xác thực khuôn mặt trên LFW (P4) | 6000 cặp: AUC 0,9946, EER 1,28%, TAR 98,0% @ FAR 1e-3, chính xác 10-fold 99,03% ± 0,43%; tại ngưỡng 0,363: FAR 0,10%, FRR 2,1% |
+| Detector trên coco128 (P4) | ONNX ≈ PyTorch ở lớp người (mAP50 0,782 vs 0,786); điện thoại giảm 0,258 → 0,060 khi thu ảnh 640 → 320 (chỉ 8 mẫu, nhiễu lớn) ⇒ căn cứ cho soi ROI |
 
 Lưu ý trung thực: số đo độ chính xác hành vi (P/R/F1, FAPH) CHƯA có — cần bộ dữ liệu ghi hình có nhãn ở P4;
 các ngưỡng hiện tại là giá trị khởi điểm do chuyên gia đặt, sẽ hiệu chuẩn bằng dữ liệu.

@@ -100,3 +100,6 @@ models/
 
 # Dữ liệu chạy cục bộ của Edge/E2E (video, bằng chứng, SQLite) — không bao giờ commit
 var/
+
+# Bộ dữ liệu công khai do ultralytics tải về (coco8/coco128) — không commit
+/datasets/
