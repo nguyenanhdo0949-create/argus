@@ -298,6 +298,8 @@ async def refresh(
     if not raw:
         raise Unauthorized("Không có phiên đăng nhập")
     reused = False
+    rescue_from: uuid.UUID | None = None
+    ua = (request.headers.get("user-agent") or "")[:300]
     async with c.db.session(owner=True) as s:
         row = await s.scalar(
             select(RefreshToken).where(RefreshToken.token_hash == hash_token(raw)).with_for_update()
@@ -306,28 +308,50 @@ async def refresh(
         if row is None:
             raise Unauthorized("Phiên đăng nhập không hợp lệ")
         if row.revoked_at is not None:
-            # Token đã bị thay thế mà vẫn được dùng lại ⇒ nghi bị đánh cắp ⇒ thu hồi cả họ token.
-            # Lưu thay đổi TRƯỚC rồi mới báo lỗi (raise trong khối session sẽ rollback việc thu hồi).
-            await s.execute(
-                update(RefreshToken)
-                .where(RefreshToken.family_id == row.family_id, RefreshToken.revoked_at.is_(None))
-                .values(revoked_at=now)
+            successor = (
+                await s.get(RefreshToken, row.replaced_by_id, with_for_update=True)
+                if row.replaced_by_id
+                else None
             )
-            await _audit_sys(
-                c,
-                s,
-                row.org_id,
-                str(row.user_id),
-                "auth.refresh_reuse_detected",
-                client_ip(request),
+            benign_race = (
+                successor is not None
+                and successor.revoked_at is None
+                and now - row.revoked_at <= timedelta(seconds=c.settings.refresh_reuse_grace_s)
+                and (row.user_agent or "") == ua
             )
-            reused = True
+            if benign_race and successor is not None:
+                # Phản hồi lần xoay trước bị mất (tải lại trang giữa chừng): cùng trình duyệt, token kế
+                # nhiệm chưa từng được dùng ⇒ tiếp tục chuỗi từ token kế nhiệm thay vì thu hồi cả họ.
+                rescue_from = successor.id
+                await _audit_sys(
+                    c, s, row.org_id, str(row.user_id), "auth.refresh_race_recovered", client_ip(request)
+                )
+            else:
+                # Token đã bị thay thế mà vẫn được dùng lại ⇒ nghi bị đánh cắp ⇒ thu hồi cả họ token.
+                # Lưu thay đổi TRƯỚC rồi mới báo lỗi (raise trong khối session sẽ rollback việc thu hồi).
+                await s.execute(
+                    update(RefreshToken)
+                    .where(RefreshToken.family_id == row.family_id, RefreshToken.revoked_at.is_(None))
+                    .values(revoked_at=now)
+                )
+                await _audit_sys(
+                    c,
+                    s,
+                    row.org_id,
+                    str(row.user_id),
+                    "auth.refresh_reuse_detected",
+                    client_ip(request),
+                )
+                reused = True
     if reused:
         raise Unauthorized("Phiên đăng nhập đã bị thu hồi vì lý do bảo mật")
     async with c.db.session(owner=True) as s:
-        row = await s.scalar(
-            select(RefreshToken).where(RefreshToken.token_hash == hash_token(raw)).with_for_update()
+        where = (
+            RefreshToken.id == rescue_from
+            if rescue_from is not None
+            else RefreshToken.token_hash == hash_token(raw)
         )
+        row = await s.scalar(select(RefreshToken).where(where).with_for_update())
         now = utcnow()
         if row is None or row.revoked_at is not None:
             raise Unauthorized("Phiên đăng nhập không hợp lệ")

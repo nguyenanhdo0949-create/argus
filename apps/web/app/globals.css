@@ -1,0 +1,246 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * ARGUS — hệ token "Scientific Mission Control"
+ * Nền xanh mực đêm; nhấn tím "mực tím" (chỉ cho tương tác); đỏ con dấu cho CRITICAL/niêm phong.
+ * Mọi màu trạng thái là token ngữ nghĩa — không dùng mã màu thô trong component.
+ */
+@theme inline {
+  --font-sans: var(--font-be-vietnam);
+  --font-heading: var(--font-be-vietnam);
+  --font-mono: var(--font-jetbrains);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  /* Trạng thái nghiệp vụ */
+  --color-sev-low: var(--sev-low);
+  --color-sev-medium: var(--sev-medium);
+  --color-sev-high: var(--sev-high);
+  --color-sev-critical: var(--sev-critical);
+  --color-ok: var(--ok);
+  --color-info: var(--info);
+  --color-surface-raised: var(--surface-raised);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* Chế độ sáng: "giấy thi" — trắng xanh nhạt, chữ mực đậm */
+:root {
+  --background: #f5f6fa;
+  --foreground: #0f1729;
+  --card: #ffffff;
+  --card-foreground: #0f1729;
+  --popover: #ffffff;
+  --popover-foreground: #0f1729;
+  --primary: #5b4bdb;
+  --primary-foreground: #ffffff;
+  --secondary: #eceef6;
+  --secondary-foreground: #1e2940;
+  --muted: #eceff6;
+  --muted-foreground: #56627e;
+  --accent: #e6e8f5;
+  --accent-foreground: #0f1729;
+  --destructive: #c42830;
+  --border: #d6dbe8;
+  --input: #c8cfdf;
+  --ring: #5b4bdb;
+  /* Bảng màu dữ liệu (dataviz, đã kiểm định CVD/độ tương phản) — thứ tự cố định, không xoay vòng */
+  --chart-1: #2a78d6;
+  --chart-2: #eb6834;
+  --chart-3: #1baf7a;
+  --chart-4: #eda100;
+  --chart-5: #e87ba4;
+  --radius: 0.25rem;
+  --sidebar: #eceef6;
+  --sidebar-foreground: #283450;
+  --sidebar-primary: #5b4bdb;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e0e3f1;
+  --sidebar-accent-foreground: #0f1729;
+  --sidebar-border: #d6dbe8;
+  --sidebar-ring: #5b4bdb;
+  --sev-low: #56627e;
+  --sev-medium: #8f5c00;
+  --sev-high: #c2410c;
+  --sev-critical: #c42830;
+  --ok: #157a3d;
+  --info: #2459c7;
+  --surface-raised: #ffffff;
+  --grid-line: rgb(91 75 219 / 0.07);
+}
+
+/* Chế độ tối (mặc định): "mực đêm" */
+.dark {
+  --background: #0c1222;
+  --foreground: #e6eaf2;
+  --card: #111a2e;
+  --card-foreground: #e6eaf2;
+  --popover: #131d33;
+  --popover-foreground: #e6eaf2;
+  --primary: #8b7cf6;
+  --primary-foreground: #0c1222;
+  --secondary: #1a2440;
+  --secondary-foreground: #d5dbe8;
+  --muted: #172038;
+  --muted-foreground: #8d99b3;
+  --accent: #1c2746;
+  --accent-foreground: #e6eaf2;
+  --destructive: #f0525a;
+  --border: #233052;
+  --input: #2b3961;
+  --ring: #8b7cf6;
+  --chart-1: #3987e5;
+  --chart-2: #d95926;
+  --chart-3: #199e70;
+  --chart-4: #c98500;
+  --chart-5: #d55181;
+  --sidebar: #0a0f1d;
+  --sidebar-foreground: #c3cbdd;
+  --sidebar-primary: #8b7cf6;
+  --sidebar-primary-foreground: #0c1222;
+  --sidebar-accent: #161f37;
+  --sidebar-accent-foreground: #e6eaf2;
+  --sidebar-border: #1a2440;
+  --sidebar-ring: #8b7cf6;
+  --sev-low: #8d9bb8;
+  --sev-medium: #f0b429;
+  --sev-high: #f97341;
+  --sev-critical: #f0525a;
+  --ok: #3dd68c;
+  --info: #5aa9f0;
+  --surface-raised: #16203a;
+  --grid-line: rgb(139 124 246 / 0.06);
+}
+
+/* Kiosk điểm danh: luôn sáng, giấy ấm đơn sắc (minimalist-ui) — ghi đè token trong phạm vi phần tử */
+.theme-paper {
+  --background: #f7f6f3;
+  --foreground: #1f2328;
+  --card: #ffffff;
+  --card-foreground: #1f2328;
+  --popover: #ffffff;
+  --popover-foreground: #1f2328;
+  --primary: #1f2328;
+  --primary-foreground: #ffffff;
+  --secondary: #efede8;
+  --secondary-foreground: #1f2328;
+  --muted: #efede8;
+  --muted-foreground: #6b6a66;
+  --accent: #eae8e2;
+  --accent-foreground: #1f2328;
+  --border: #e6e4de;
+  --input: #dad7cf;
+  --ring: #5b4bdb;
+  --ok: #346538;
+  --sev-critical: #9f2f2d;
+  --sev-medium: #956400;
+  --info: #1f6c9f;
+  color-scheme: light;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "ss01", "cv11";
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-heading tracking-tight text-balance;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@layer utilities {
+  /* Lưới giấy kẻ ô kỹ thuật — chỉ dùng cho vùng "thiết bị đo" (sơ đồ phòng) */
+  .bg-instrument {
+    background-image:
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+  .animate-seat-alert {
+    animation: seat-alert 1.6s ease-out 2;
+  }
+  .animate-feed-in {
+    animation: feed-in 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+@keyframes seat-alert {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--sev-critical) 75%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 12px transparent;
+  }
+}
+
+@keyframes feed-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

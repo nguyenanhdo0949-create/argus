@@ -59,9 +59,15 @@ secrets.py
 # ── Dữ liệu người thật & dữ liệu runtime (KHÔNG commit) ──
 violations/
 face_db/
-reports/
-recordings/
-evidence/
+# Thư mục dữ liệu runtime — NEO đúng vị trí, không dùng mẫu chung (mẫu `reports/` từng nuốt mã nguồn
+# apps/web/**/reports/ ⇒ git không commit và Tailwind v4 không quét được lớp CSS)
+/reports/
+legacy/**/reports/
+ml/reports/
+/recordings/
+legacy/**/recordings/
+/evidence/
+legacy/**/evidence/
 *.db
 *.db-shm
 *.db-wal

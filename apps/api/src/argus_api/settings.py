@@ -58,6 +58,8 @@ class Settings(BaseSettings):
     # ── Phiên đăng nhập ──
     access_token_ttl_s: int = 900
     refresh_token_ttl_s: int = 7 * 24 * 3600
+    #: Ân hạn cho tranh chấp làm mới (phản hồi bị mất khi tải lại trang): cùng trình duyệt, kế nhiệm chưa dùng
+    refresh_reuse_grace_s: int = 20
     mfa_token_ttl_s: int = 300
     cookie_secure: bool = False
     lockout_threshold: int = 5

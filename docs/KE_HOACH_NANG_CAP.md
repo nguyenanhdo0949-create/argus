@@ -1397,18 +1397,18 @@ Next.js App Router · TypeScript strict · client API sinh tự động từ Ope
 
 #### P3 — Web Console & ứng dụng · Tuần 5–10 (21/12/2026 – 31/01/2027), song song P2
 
-- [ ] P3.1 Design system (`ui-ux-pro-max`): token màu/chữ/khoảng cách/chuyển động, chủ đề sáng/tối, font tiếng Việt; Storybook.
-- [ ] P3.2 Khung Next.js + TypeScript strict + shadcn/ui; client API sinh từ OpenAPI; i18n vi/en; đăng nhập + 2FA; command palette.
-- [ ] P3.3 Command Center: tường đa phòng → phòng (lưới WebRTC + overlay canvas + sơ đồ ghế nhiệt) → thí sinh (video + làn tín hiệu).
-- [ ] P3.4 Triage & Không gian điều tra: hàng đợi phím tắt, phát lại đồng bộ đa camera, làn sự kiện, huy hiệu toàn vẹn, quyết định/bình luận/chuyển cấp.
-- [ ] P3.5 Lập kế hoạch thi: kỳ thi, ca thi, trình chỉnh sơ đồ phòng (kéo-thả), nhập thí sinh, đăng ký khuôn mặt có hướng dẫn chất lượng + liveness, phân công giám thị.
-- [ ] P3.6 Thiết bị & hiệu chuẩn: wizard vẽ đa giác ghế trên ảnh camera, kiểm tra homography, sức khỏe thiết bị.
-- [ ] P3.7 Báo cáo & phân tích (`dataviz`): báo cáo phiên/thí sinh, biên bản PDF (HTML → PDF bằng Playwright/WeasyPrint — chạy mọi hệ điều hành, hết lỗi font Windows của B20).
-- [ ] P3.8 Quản trị: người dùng/vai trò, hồ sơ chính sách, nhật ký + xác minh toàn vẹn, cấu hình lưu giữ.
-- [ ] P3.9 Proctor PWA: thông báo đẩy, định vị ghế, xác nhận nhanh, chụp ảnh hiện trường, vắng có phép.
-- [ ] P3.10 Kiosk check-in: quét QR/CCCD, xác thực 1:1 + liveness chủ động, hiển thị ghế.
-- [ ] P3.11 Chuyển động (`gsap-core`, `premium-frontend-ui`) có ngân sách hiệu năng và `prefers-reduced-motion`.
-- [ ] P3.12 QA giao diện: chụp 3 kích thước màn hình bằng browser pane, kiểm tra a11y (axe), Playwright e2e + hồi quy hình ảnh.
+- [ ] P3.1 Design system (`ui-ux-pro-max`): token màu/chữ/khoảng cách/chuyển động, chủ đề sáng/tối, font tiếng Việt; Storybook. — ⏳ đã có hệ token "Scientific Mission Control" (mực đêm + tím mực tím + đỏ con dấu), sáng/tối, Be Vietnam Pro + JetBrains Mono, bảng màu biểu đồ kiểm định CVD bằng skill dataviz, tương phản WCAG ≥ 4,5:1 mọi cặp chữ/nền; còn Storybook
+- [ ] P3.2 Khung Next.js + TypeScript strict + shadcn/ui; client API sinh từ OpenAPI; i18n vi/en; đăng nhập + 2FA; command palette. — ⏳ đã có Next.js 16 + TS strict + shadcn (Base UI, preset lyra), client có kiểu sinh từ OpenAPI, đăng nhập + 2FA, bảng lệnh Ctrl+K; còn i18n tiếng Anh
+- [ ] P3.3 Command Center: tường đa phòng → phòng (lưới WebRTC + overlay canvas + sơ đồ ghế nhiệt) → thí sinh (video + làn tín hiệu). — ⏳ đã có tường phòng (sơ đồ ghế theo mét, tô màu theo vụ việc, nháy khi có cảnh báo realtime), phòng trực tiếp (WebRTC/WHEP + sơ đồ + vụ việc); còn làn tín hiệu theo thí sinh
+- [ ] P3.4 Triage & Không gian điều tra: hàng đợi phím tắt, phát lại đồng bộ đa camera, làn sự kiện, huy hiệu toàn vẹn, quyết định/bình luận/chuyển cấp. — ⏳ đã có hàng đợi phím J/K + A/E/C/D tự chuyển vụ kế tiếp, phát clip/ảnh bằng chứng qua URL ký, huy hiệu toàn vẹn SHA-256, giải thích "vì sao cảnh báo", bốn mắt, quyết định, khiếu nại, biên bản PDF; còn phát lại đồng bộ nhiều camera
+- [ ] P3.5 Lập kế hoạch thi: kỳ thi, ca thi, trình chỉnh sơ đồ phòng (kéo-thả), nhập thí sinh, đăng ký khuôn mặt có hướng dẫn chất lượng + liveness, phân công giám thị. — ⏳ đã có kỳ thi, ca thi (máy trạng thái), xếp phòng, xếp chỗ CP-SAT, phân công giám thị tối ưu, sinh sơ đồ theo lưới có xem trước, nhập Excel/CSV kiểm tra trước, đồng ý dữ liệu, đăng ký khuôn mặt (tải ảnh/chụp webcam); còn trình kéo-thả sơ đồ
+- [x] P3.6 Thiết bị & hiệu chuẩn: wizard vẽ đa giác ghế trên ảnh camera, kiểm tra homography, sức khỏe thiết bị. — ✅ hiệu chuẩn bằng điểm chấm trên ảnh + chiếu ngược ghế để kiểm tra, công cụ DORI có nón nhìn, sức khỏe Edge/camera, mã kích hoạt một lần
+- [ ] P3.7 Báo cáo & phân tích (`dataviz`): báo cáo phiên/thí sinh, biên bản PDF (HTML → PDF bằng Playwright/WeasyPrint — chạy mọi hệ điều hành, hết lỗi font Windows của B20). — ⏳ đã có biểu đồ theo hành vi/mức độ/thời gian (kèm chế độ bảng), phân tích thông đồng ω-index + đồ thị; biên bản PDF dùng reportlab ở Core (chưa chuyển HTML → PDF)
+- [x] P3.8 Quản trị: người dùng/vai trò, hồ sơ chính sách, nhật ký + xác minh toàn vẹn, cấu hình lưu giữ. — ✅ người dùng/vai trò (mật khẩu tạm hiện một lần), hồ sơ chính sách (θ/t/LLR/bán rã), nhật ký + xác minh chuỗi băm, lưu giữ dữ liệu
+- [ ] P3.9 Proctor PWA: thông báo đẩy, định vị ghế, xác nhận nhanh, chụp ảnh hiện trường, vắng có phép. — ⏳ đã có PWA (manifest), danh sách cảnh báo nút lớn, định vị ghế, xác nhận/bỏ qua, ảnh hiện trường, âm báo + rung; còn Web Push khi đóng ứng dụng, chế độ ngoại tuyến
+- [ ] P3.10 Kiosk check-in: quét QR/CCCD, xác thực 1:1 + liveness chủ động, hiển thị ghế. — ⏳ đã có kiosk số báo danh + 3 ảnh liveness chủ động + hiện phòng/ghế (giao diện tối giản theo minimalist-ui); còn quét QR/CCCD
+- [ ] P3.11 Chuyển động (`gsap-core`, `premium-frontend-ui`) có ngân sách hiệu năng và `prefers-reduced-motion`. — ⏳ chủ đích tiết chế: chỉ chuyển động có ý nghĩa bằng CSS (nhịp quét đăng nhập, ghế nháy khi có cảnh báo, mục mới trượt vào), tôn trọng prefers-reduced-motion; chưa dùng GSAP
+- [ ] P3.12 QA giao diện: chụp 3 kích thước màn hình bằng browser pane, kiểm tra a11y (axe), Playwright e2e + hồi quy hình ảnh. — ⏳ đã chụp 3 kích thước trong browser pane, đo tương phản WCAG, rà cây trợ năng, build production 25 trang; chưa có axe tự động (bị chặn chèn script) và Playwright e2e/hồi quy hình ảnh
 
 **Bàn giao**: demo trọn luồng F1–F5 qua giao diện. **DoD**: không lỗi a11y nghiêm trọng; e2e xanh; Lighthouse ≥ 90 (Performance, Accessibility) cho các trang chính.
 
@@ -1467,6 +1467,9 @@ Next.js App Router · TypeScript strict · client API sinh tự động từ Ope
 | Độ trễ suy luận — i7-13620H (CPU) | pose@640 32,2 ms · detect@640 29,2 ms · ROI@320 23,7 ms |
 | Chạy thử đầu–cuối (`scripts/e2e_edge.py`) | Core thật + Edge thật trên GPU: đúng 2 vụ việc kỳ vọng (V02 gắn đúng ghế A2 + thí sinh; V16 cấp phòng), 4/4 bằng chứng VERIFIED (Core tự băm lại), 0 thư chết, 0 vụ việc ngoài kịch bản |
 | Báo giả phát hiện & đã sửa | V10 kích hoạt khi hai người đứng sát nhau (ảnh mẫu) ⇒ thêm khoảng cách tối thiểu 1,8 × bề rộng vai + yêu cầu tay vươn ra |
+| Web Console (P3) | 25 trang, build production sạch; typecheck + ESLint sạch; chạy với Core thật (vụ việc, clip bằng chứng, xếp chỗ, sơ đồ); QA ở 375/768/1440 px, sáng/tối |
+| Lỗi bảo mật–trải nghiệm phát hiện khi QA | Tải lại trang đúng lúc làm mới phiên ⇒ Core coi là dùng lại token và đăng xuất người dùng ⇒ thêm ân hạn 20 s (cùng trình duyệt, kế nhiệm chưa dùng), vẫn thu hồi cả họ khi dùng lại thật; có test |
+| Lỗi cấu hình phát hiện khi QA | Mẫu `reports/` trong .gitignore nuốt cả mã nguồn `apps/web/**/reports/` (không commit được, Tailwind không quét) ⇒ neo mẫu runtime vào đúng thư mục dữ liệu |
 
 Lưu ý trung thực: số đo độ chính xác hành vi (P/R/F1, FAPH) CHƯA có — cần bộ dữ liệu ghi hình có nhãn ở P4;
 các ngưỡng hiện tại là giá trị khởi điểm do chuyên gia đặt, sẽ hiệu chuẩn bằng dữ liệu.
