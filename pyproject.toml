@@ -1,0 +1,108 @@
+# ═══════════════════════════════════════════════════════════
+#  ARGUS — Exam Integrity Platform · uv workspace (virtual root)
+#  Cài đặt:  uv sync --all-packages
+# ═══════════════════════════════════════════════════════════
+
+# Môi trường CORE (máy chủ): API + tối ưu + phân tích + contracts.
+# Môi trường EDGE (máy cạnh camera) là project riêng ở apps/edge-agent (có uv.lock riêng)
+# vì mediapipe và ortools yêu cầu hai dải phiên bản protobuf xung đột nhau.
+[tool.uv.workspace]
+members = [
+  "apps/api",
+  "packages/contracts",
+  "packages/optimizer",
+  "packages/analytics",
+]
+exclude = ["apps/edge-agent", "packages/vision-core"]
+
+[tool.uv.sources]
+argus-contracts = { workspace = true }
+argus-optimizer = { workspace = true }
+argus-analytics = { workspace = true }
+argus-api = { workspace = true }
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3",
+  "pytest-asyncio>=0.24",
+  "pytest-cov>=5.0",
+  "hypothesis>=6.112",
+  "httpx>=0.27",
+  "ruff>=0.7",
+  "mypy>=1.13",
+  "rust-just>=1.36",
+  "pre-commit>=4.0",
+  "bandit>=1.7.10",
+  "pip-audit>=2.7",
+  "types-PyYAML",
+]
+
+# ── Ruff: lint + format ──
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["legacy", "apps/web", "ml/data"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "N", "S", "SIM", "ASYNC", "RUF", "PT", "C4"]
+ignore = [
+  "S101",   # assert trong test là bình thường
+  "RUF001", "RUF002", "RUF003",  # cho phép ký tự Unicode tiếng Việt trong chuỗi/chú thích
+  "N818",   # tên exception không bắt buộc hậu tố Error
+  "E501",   # độ dài dòng do formatter quản lý; phần còn lại là chuỗi/chú thích dài
+  "B008",   # mẫu Depends()/Query()/File() chuẩn của FastAPI
+]
+
+[tool.ruff.lint.flake8-bugbear]
+# Mẫu phụ thuộc chuẩn của FastAPI — không phải lỗi "gọi hàm trong giá trị mặc định"
+extend-immutable-calls = [
+  "fastapi.Depends", "fastapi.Query", "fastapi.File", "fastapi.Form", "fastapi.Body",
+  "fastapi.Header", "fastapi.Path", "fastapi.Cookie",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S", "PT011", "PT012", "N806"]
+"**/migrations/**" = ["E501"]
+# random có seed là CỐ Ý (xáo trộn tái lập được, ghi seed vào audit); bí mật luôn dùng `secrets`
+"packages/optimizer/**" = ["S311", "N806"]
+"apps/api/src/argus_api/modules/exams.py" = ["S311"]
+"apps/api/src/argus_api/seed.py" = ["S311", "S105"]
+"apps/api/scripts/**" = ["S608"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+# ── Mypy ──
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unused_ignores = true
+ignore_missing_imports = true
+exclude = ["legacy/", "apps/web/", "ml/"]
+plugins = ["pydantic.mypy"]
+
+# ── Pytest ──
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = [
+  "packages/contracts/tests",
+  "packages/optimizer/tests",
+  "packages/analytics/tests",
+  "apps/api/tests",
+]
+markers = [
+  "integration: cần PostgreSQL/Valkey/NATS/S3 đang chạy (docker compose)",
+  "slow: kiểm thử chạy lâu",
+  "gpu: cần GPU",
+]
+addopts = "-ra --strict-markers"
+
+[tool.coverage.run]
+branch = true
+source = ["argus_api", "argus_contracts", "argus_optimizer", "argus_analytics", "argus_vision", "argus_edge"]
+
+[tool.coverage.report]
+skip_empty = true
+show_missing = true

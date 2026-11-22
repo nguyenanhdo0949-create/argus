@@ -1,0 +1,11 @@
+{
+  "identities": [
+    {
+      "name": "argus-core",
+      "credentials": [
+        { "accessKey": "argus_dev_access", "secretKey": "argus_dev_secret_change_me" }
+      ],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    }
+  ]
+}
