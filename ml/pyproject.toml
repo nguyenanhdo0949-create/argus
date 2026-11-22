@@ -1,0 +1,32 @@
+# ═══════════════════════════════════════════════════════════
+#  ARGUS ML — huấn luyện, xuất mô hình, đánh giá khoa học (P4)
+#  Môi trường riêng (PyTorch CUDA cho GPU NVIDIA). Cài:  uv sync --project ml
+# ═══════════════════════════════════════════════════════════
+[project]
+name = "argus-ml"
+version = "0.1.0"
+description = "ARGUS — huấn luyện detector chuyên biệt, xuất ONNX, bộ đánh giá tái lập"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "ultralytics>=8.3",
+  "torch>=2.6",
+  "torchvision>=0.21",
+  "onnx>=1.17",
+  "onnxslim>=0.1.40",
+  "onnxruntime>=1.20",
+  "numpy>=1.26",
+  "pyyaml>=6",
+  "pandas>=2.2",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu128", marker = "sys_platform == 'win32' or sys_platform == 'linux'" }]
+torchvision = [{ index = "pytorch-cu128", marker = "sys_platform == 'win32' or sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true

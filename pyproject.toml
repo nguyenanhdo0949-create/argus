@@ -13,7 +13,7 @@ members = [
   "packages/optimizer",
   "packages/analytics",
 ]
-exclude = ["apps/edge-agent", "packages/vision-core"]
+exclude = ["apps/edge-agent", "packages/vision-core", "ml"]
 
 [tool.uv.sources]
 argus-contracts = { workspace = true }

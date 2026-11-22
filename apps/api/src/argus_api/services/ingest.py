@@ -173,14 +173,18 @@ async def _apply_to_incident(
     policy: PolicyProfile,
     result: IngestResult,
 ) -> None:
-    if ev.candidate_id is None and ev.seat_id is None:
-        return  # sự kiện cấp phòng (vd camera bị che) không gắn thí sinh → vẫn tạo vụ việc theo phòng
     meta = BEHAVIOR_META[ev.behavior]
-    who = (
-        Incident.candidate_id == ev.candidate_id
-        if ev.candidate_id
-        else Incident.seat_id == ev.seat_id
-    )
+    if ev.candidate_id:
+        who = Incident.candidate_id == ev.candidate_id
+    elif ev.seat_id:
+        who = Incident.seat_id == ev.seat_id
+    else:
+        # Sự kiện cấp phòng (vd camera bị che/xoay — V16): vụ việc gắn với phòng, không gắn thí sinh
+        who = (
+            (Incident.room_id == ev.room_id)
+            & Incident.candidate_id.is_(None)
+            & Incident.seat_id.is_(None)
+        )
     active = (
         await session.scalars(
             select(Incident)
