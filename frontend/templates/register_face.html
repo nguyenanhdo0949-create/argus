@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}Đăng ký khuôn mặt — AI Proctoring{% endblock %}
+
+{% block content %}
+<div class="register-layout">
+    <div class="glass-card">
+        <div class="card-header">
+            <h2>
+                <!-- SVG thay thế emoji 📸 -->
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                    <circle cx="12" cy="13" r="4"/>
+                </svg>
+                Đăng ký khuôn mặt thí sinh
+            </h2>
+        </div>
+        <p class="card-desc">Chọn thí sinh, bật webcam và chụp ảnh để đăng ký Face ID. Ảnh sẽ được dùng để xác thực danh tính trong phiên thi.</p>
+
+        <div class="register-grid">
+            <!-- Webcam Preview -->
+            <div class="webcam-section">
+                <div class="webcam-box">
+                    <video id="webcam-video" autoplay playsinline></video>
+                    <canvas id="webcam-canvas" style="display:none;"></canvas>
+                </div>
+                <div class="webcam-controls">
+                    <button class="btn btn-primary" id="btn-start-cam" onclick="startWebcam()">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+                        Bật Webcam
+                    </button>
+                    <button class="btn btn-success" id="btn-capture" onclick="capturePhoto()" disabled>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg>
+                        Chụp & Đăng ký
+                    </button>
+                </div>
+            </div>
+
+            <!-- Student Selection -->
+            <div class="student-select-section">
+                <div class="form-group">
+                    <label>Chọn thí sinh</label>
+                    <select id="student-select" class="form-input form-select-lg">
+                        <option value="">-- Chọn thí sinh --</option>
+                        {% for s in students %}
+                        <option value="{{ s.student_code }}" {% if preselect == s.student_code %}selected{% endif %}>
+                            {{ s.student_code }} — {{ s.full_name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="registered-faces">
+                    <h3>Khuôn mặt đã đăng ký</h3>
+                    {% for s in students %}
+                    <div class="face-item">
+                        <div class="face-avatar">
+                            {% if s.face_image %}
+                            <img src="/face_db/{{ s.student_code }}.jpg" alt="{{ s.full_name }}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                            <div class="face-placeholder" style="display:none;">{{ s.full_name[0] }}</div>
+                            {% else %}
+                            <div class="face-placeholder">{{ s.full_name[0] }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="face-info">
+                            <div class="face-name">{{ s.full_name }}</div>
+                            <div class="face-code">{{ s.student_code }}</div>
+                        </div>
+                        <div class="face-status">
+                            {% if s.face_image %}
+                            <span class="tag tag-success">✓</span>
+                            {% else %}
+                            <span class="tag tag-warning">—</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                    {% if not students %}
+                    <p class="empty-text">Chưa có thí sinh. Thêm tại trang Quản trị.</p>
+                    {% endif %}
+                </div>
+
+                <div id="capture-result" class="capture-result" style="display:none;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+let webcamStream = null;
+
+function startWebcam() {
+    const video = document.getElementById('webcam-video');
+    navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: 'user' } })
+        .then(stream => {
+            webcamStream = stream;
+            video.srcObject = stream;
+            const btn = document.getElementById('btn-start-cam');
+            btn.disabled = true;
+            btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg> Webcam đang bật';
+            document.getElementById('btn-capture').disabled = false;
+        })
+        .catch(err => {
+            alert('Không thể truy cập webcam: ' + err.message);
+        });
+}
+
+function capturePhoto() {
+    const studentCode = document.getElementById('student-select').value;
+    if (!studentCode) {
+        alert('Vui lòng chọn thí sinh trước!');
+        return;
+    }
+
+    const video  = document.getElementById('webcam-video');
+    const canvas = document.getElementById('webcam-canvas');
+    canvas.width  = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+
+    const imageData = canvas.toDataURL('image/jpeg', 0.9);
+    const resultDiv = document.getElementById('capture-result');
+    resultDiv.style.display = 'block';
+    resultDiv.innerHTML = '<div class="loading-spinner"></div> Đang xử lý...';
+
+    fetch('/admin/register-face/capture', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': (document.querySelector('meta[name="csrf-token"]') || {}).content || '',
+        },
+        body: JSON.stringify({ student_code: studentCode, image: imageData })
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            resultDiv.innerHTML = '<div class="flash flash-success">' + data.message + '</div>';
+            setTimeout(() => location.reload(), 1500);
+        } else {
+            resultDiv.innerHTML = '<div class="flash flash-error">' + data.message + '</div>';
+        }
+    })
+    .catch(err => {
+        resultDiv.innerHTML = '<div class="flash flash-error">Lỗi kết nối: ' + err.message + '</div>';
+    });
+}
+
+// Pre-select student từ query param ?code=SV001
+(function() {
+    const params = new URLSearchParams(window.location.search);
+    const code   = params.get('code');
+    if (code) {
+        const sel = document.getElementById('student-select');
+        if (sel) sel.value = code;
+    }
+})();
+</script>
+{% endblock %}

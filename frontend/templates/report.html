@@ -1,0 +1,296 @@
+{% extends "base.html" %}
+{% block title %}Báo cáo phiên #{{ report.session.id }} — AI Proctoring{% endblock %}
+
+{% block content %}
+<div class="report-layout">
+
+    <!-- Header Card -->
+    <div class="report-header-card">
+        <div class="report-title-section">
+            <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+                <a href="/admin" class="btn btn-ghost btn-sm">← Quay lại</a>
+                <span class="tag tag-info">Phiên #{{ report.session.id }}</span>
+                {% if report.session.status == 'active' %}
+                <span class="tag tag-success pulse-tag">● Đang thi</span>
+                {% else %}
+                <span class="tag tag-muted">Đã kết thúc</span>
+                {% endif %}
+            </div>
+            <h1>{{ report.session.title }}</h1>
+            <div class="report-meta">
+                <div class="report-meta-item">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    Thí sinh: <strong>{{ report.session.student_name or 'N/A' }}</strong>
+                    {% if report.session.student_code %}
+                    (<code>{{ report.session.student_code }}</code>)
+                    {% endif %}
+                </div>
+                <div class="report-meta-item">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    Bắt đầu: <strong>{{ report.session.started_at }}</strong>
+                </div>
+                <div class="report-meta-item">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                    Thời lượng: <strong>{{ report.duration }}</strong>
+                </div>
+            </div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:8px; align-items:flex-end;">
+            <a href="/admin/export/csv/{{ report.session.id }}" class="btn btn-success">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Xuất CSV
+            </a>
+            <a href="/admin/export/pdf/{{ report.session.id }}" class="btn btn-danger">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                Xuất PDF
+            </a>
+            <a href="/admin/violations?session_id={{ report.session.id }}" class="btn btn-ghost btn-sm">Xem vi phạm</a>
+        </div>
+    </div>
+
+    <!-- Summary Stats -->
+    <div class="report-summary-grid">
+        <div class="report-summary-card">
+            <div class="report-summary-val text-danger">{{ report.total_violations }}</div>
+            <div class="report-summary-lbl">Tổng vi phạm</div>
+        </div>
+        <div class="report-summary-card">
+            <div class="report-summary-val" style="color: var(--danger);">{{ report.danger_count }}</div>
+            <div class="report-summary-lbl">Mức nguy hiểm</div>
+        </div>
+        <div class="report-summary-card">
+            <div class="report-summary-val" style="color: var(--warning);">{{ report.warning_count }}</div>
+            <div class="report-summary-lbl">Mức cảnh báo</div>
+        </div>
+        <div class="report-summary-card">
+            {% set risk = report.session.risk_score or 0 %}
+            <div class="report-summary-val {% if risk >= 80 %}text-danger{% elif risk >= 40 %}text-warning{% else %}text-success{% endif %}">
+                {{ risk|round(0)|int }}
+            </div>
+            <div class="report-summary-lbl">Risk Score /100</div>
+        </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="report-charts-grid">
+        <div class="glass-card">
+            <div class="card-header">
+                <h2>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                    Timeline vi phạm
+                </h2>
+            </div>
+            <div class="chart-box">
+                <canvas id="report-timeline-chart"></canvas>
+            </div>
+        </div>
+        <div class="glass-card">
+            <div class="card-header">
+                <h2>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg>
+                    Phân bố loại vi phạm
+                </h2>
+            </div>
+            <div class="chart-box">
+                <canvas id="report-type-chart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Violations Gallery -->
+    {% set img_violations = report.violations | selectattr('image_path') | list %}
+    {% if img_violations %}
+    <div class="glass-card">
+        <div class="card-header">
+            <h2>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                Ảnh vi phạm ({{ img_violations|length }})
+            </h2>
+        </div>
+        <div class="violations-gallery" id="violations-gallery">
+            {% for v in img_violations %}
+            {% set img_name = v.image_path.replace('\\', '/').split('/')[-1] %}
+            <div class="gallery-item" onclick="openLightbox({{ loop.index0 }})"
+                 data-src="/violations/{{ img_name }}"
+                 data-caption="{{ v.type }} — {{ v.created_at[11:19] if v.created_at else '' }}">
+                <img src="/violations/{{ img_name }}" alt="{{ v.type }}" loading="lazy"
+                     onerror="this.parentElement.style.display='none'">
+                <div class="gallery-item-info">
+                    <div class="gallery-item-type">{{ v.type }}</div>
+                    <div class="gallery-item-time">{{ v.created_at[11:19] if v.created_at else '' }}</div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Violations Table -->
+    <div class="glass-card">
+        <div class="card-header">
+            <h2>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                Danh sách vi phạm chi tiết
+            </h2>
+        </div>
+        <div class="table-wrapper" data-paginate>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Thời gian</th>
+                        <th>Loại vi phạm</th>
+                        <th>Mức độ</th>
+                        <th>Cảm xúc</th>
+                        <th>Yaw (°)</th>
+                        <th>Gaze</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for v in report.violations %}
+                    <tr>
+                        <td class="font-mono text-muted">{{ loop.index }}</td>
+                        <td class="font-mono" style="font-size:11px;">{{ v.created_at }}</td>
+                        <td>
+                            {% if v.severity == 'danger' %}
+                            <span class="tag tag-danger">🔴 {{ v.type }}</span>
+                            {% else %}
+                            <span class="tag tag-warning">🟡 {{ v.type }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ v.severity }}</td>
+                        <td>{{ v.emotion or '—' }}</td>
+                        <td class="font-mono">{{ v.head_yaw }}°</td>
+                        <td class="font-mono">{{ v.gaze_score }}</td>
+                    </tr>
+                    {% endfor %}
+                    {% if not report.violations %}
+                    <tr><td colspan="7" class="empty-row">Không có vi phạm nào</td></tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<!-- ── Lightbox nâng cấp với Prev/Next ─────────────── -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+    <div class="lightbox-content" onclick="event.stopPropagation()">
+        <button class="lightbox-close" onclick="closeLightbox()">×</button>
+        <img class="lightbox-img" id="lightbox-img" src="" alt="Vi phạm">
+        <div class="lightbox-caption" id="lightbox-caption"></div>
+        <div class="lightbox-nav">
+            <button class="lightbox-btn" id="lb-prev" onclick="lightboxNav(-1)">‹</button>
+            <span class="lightbox-counter" id="lb-counter">1 / 1</span>
+            <button class="lightbox-btn" id="lb-next" onclick="lightboxNav(1)">›</button>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// ── Lightbox với Prev/Next ────────────────────────────
+let lbImages = [];
+let lbIndex  = 0;
+
+(function buildImageList() {
+    document.querySelectorAll('.gallery-item[data-src]').forEach(function(el) {
+        lbImages.push({ src: el.dataset.src, caption: el.dataset.caption || '' });
+    });
+})();
+
+function openLightbox(idx) {
+    lbIndex = idx;
+    renderLightbox();
+    document.getElementById('lightbox').classList.add('active');
+}
+
+function renderLightbox() {
+    const img = document.getElementById('lightbox-img');
+    img.style.opacity = '0';
+    setTimeout(function() {
+        img.src = lbImages[lbIndex].src;
+        img.style.opacity = '1';
+    }, 100);
+    document.getElementById('lightbox-caption').textContent = lbImages[lbIndex].caption;
+    document.getElementById('lb-counter').textContent = (lbIndex + 1) + ' / ' + lbImages.length;
+    document.getElementById('lb-prev').disabled = lbIndex === 0;
+    document.getElementById('lb-next').disabled = lbIndex === lbImages.length - 1;
+}
+
+function lightboxNav(dir) {
+    const next = lbIndex + dir;
+    if (next >= 0 && next < lbImages.length) {
+        lbIndex = next;
+        renderLightbox();
+    }
+}
+
+function closeLightbox() {
+    document.getElementById('lightbox').classList.remove('active');
+    document.getElementById('lightbox-img').src = '';
+}
+
+document.addEventListener('keydown', function(e) {
+    if (!document.getElementById('lightbox').classList.contains('active')) return;
+    if (e.key === 'Escape')      closeLightbox();
+    if (e.key === 'ArrowLeft')   lightboxNav(-1);
+    if (e.key === 'ArrowRight')  lightboxNav(1);
+});
+
+// ── Charts ────────────────────────────────────────────
+const COLORS = ['#6366f1','#ef4444','#f59e0b','#10b981','#3b82f6','#a855f7','#06b6d4','#f97316','#ec4899'];
+Chart.defaults.color = '#94a3b8';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.07)';
+
+const timelineData = {{ report.timeline | tojson }};
+if (timelineData.length > 0) {
+    new Chart(document.getElementById('report-timeline-chart'), {
+        type: 'bar',
+        data: {
+            labels: timelineData.map(d => d.minute),
+            datasets: [{
+                label: 'Vi phạm',
+                data: timelineData.map(d => d.count),
+                backgroundColor: 'rgba(239,68,68,0.5)',
+                borderColor: '#ef4444',
+                borderWidth: 1,
+                borderRadius: 4,
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: 'rgba(255,255,255,0.05)' } },
+                x: { grid: { display: false } }
+            }
+        }
+    });
+}
+
+const typeData = {{ report.type_distribution | tojson }};
+if (typeData.length > 0) {
+    new Chart(document.getElementById('report-type-chart'), {
+        type: 'doughnut',
+        data: {
+            labels: typeData.map(d => d.type),
+            datasets: [{
+                data: typeData.map(d => d.count),
+                backgroundColor: COLORS,
+                borderColor: '#111827',
+                borderWidth: 2,
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: 'right', labels: { font: { size: 10 }, padding: 8, boxWidth: 12 } } },
+            cutout: '65%',
+        }
+    });
+}
+</script>
+{% endblock %}

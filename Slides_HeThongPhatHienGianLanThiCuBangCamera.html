@@ -1,0 +1,3073 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Exam Proctoring System — Thuyết Trình Đồ Án</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@300;400;500;600;700&display=swap"
+    rel="stylesheet">
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
+
+    :root {
+      --accent: #6366f1;
+      --accent2: #8b5cf6;
+      --accent3: #06b6d4;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --pink: #ec4899;
+      --bg: #05080f;
+      --card: rgba(255, 255, 255, .04);
+      --card2: rgba(255, 255, 255, .06);
+      --border: rgba(255, 255, 255, .07);
+      --border2: rgba(255, 255, 255, .13);
+      --text: #f1f5f9;
+      --muted: #64748b;
+      --muted2: #94a3b8;
+      --mono: 'JetBrains Mono', monospace;
+      --sans: 'Space Grotesk', 'Inter', sans-serif;
+      --r: 14px;
+      --r2: 20px;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    #canvas-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .grid-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image: linear-gradient(rgba(99, 102, 241, .04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(99, 102, 241, .04) 1px, transparent 1px);
+      background-size: 60px 60px;
+    }
+
+    .deck {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 36px 72px;
+      opacity: 0;
+      pointer-events: none;
+      overflow: hidden;
+      transition: opacity .4s cubic-bezier(.4, 0, .2, 1), transform .4s cubic-bezier(.4, 0, .2, 1);
+      transform: translateY(20px);
+    }
+
+    .slide.active {
+      opacity: 1;
+      pointer-events: all;
+      transform: translateY(0);
+    }
+
+    .slide.exit-up {
+      opacity: 0;
+      transform: translateY(-20px);
+    }
+
+    .slide.exit-down {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+
+    /* School Logo - fixed top right */
+    .school-logo {
+      position: fixed;
+      top: 12px;
+      right: 80px;
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(5, 8, 15, .55);
+      border: 1px solid rgba(255, 255, 255, .06);
+      backdrop-filter: blur(12px);
+      border-radius: 10px;
+      padding: 3px 10px 3px 3px;
+    }
+
+    .school-logo-name {
+      font-size: 8.5px;
+      line-height: 1.4;
+      color: rgba(255, 255, 255, .7);
+      max-width: 100px;
+      font-weight: 600;
+    }
+
+    .school-logo-name span {
+      display: block;
+      color: rgba(255, 255, 255, .4);
+      font-weight: 400;
+      font-size: 7.5px;
+    }
+
+    .nav {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(5, 8, 15, .88);
+      border: 1px solid var(--border2);
+      backdrop-filter: blur(24px);
+      border-radius: 50px;
+      padding: 8px 18px;
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 6px 13px;
+      border-radius: 30px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: var(--sans);
+      transition: .2s;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .nav-btn:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, .08);
+    }
+
+    .nav-btn:disabled {
+      opacity: .3;
+      cursor: default;
+    }
+
+    .slide-counter {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: var(--mono);
+      min-width: 46px;
+      text-align: center;
+    }
+
+    .dots {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--muted);
+      cursor: pointer;
+      transition: .3s;
+    }
+
+    .dot.active {
+      background: var(--accent);
+      width: 16px;
+      border-radius: 3px;
+    }
+
+    .progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--accent3));
+      transition: width .4s ease;
+      z-index: 200;
+      box-shadow: 0 0 12px rgba(99, 102, 241, .5);
+    }
+
+    .slide-num {
+      position: fixed;
+      top: 18px;
+      right: 22px;
+      font-size: 10px;
+      color: var(--muted);
+      font-family: var(--mono);
+      z-index: 100;
+      background: rgba(5, 8, 15, .8);
+      padding: 4px 10px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+    }
+
+    .section-badge {
+      position: fixed;
+      top: 18px;
+      left: 22px;
+      font-size: 10px;
+      font-weight: 700;
+      font-family: var(--sans);
+      z-index: 100;
+      padding: 4px 12px;
+      border-radius: 20px;
+      background: rgba(99, 102, 241, .12);
+      color: var(--accent);
+      border: 1px solid rgba(99, 102, 241, .25);
+      letter-spacing: .7px;
+      text-transform: uppercase;
+      transition: .3s;
+    }
+
+    .key-hint {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      font-size: 10px;
+      color: var(--muted);
+      display: flex;
+      gap: 5px;
+      align-items: center;
+      z-index: 100;
+    }
+
+    .key {
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, .07);
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 12px;
+      border-radius: 20px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .7px;
+      text-transform: uppercase;
+    }
+
+    .tag-a {
+      background: rgba(99, 102, 241, .13);
+      color: var(--accent);
+      border: 1px solid rgba(99, 102, 241, .3);
+    }
+
+    .tag-s {
+      background: rgba(16, 185, 129, .13);
+      color: var(--success);
+      border: 1px solid rgba(16, 185, 129, .3);
+    }
+
+    .tag-w {
+      background: rgba(245, 158, 11, .13);
+      color: var(--warning);
+      border: 1px solid rgba(245, 158, 11, .3);
+    }
+
+    .tag-d {
+      background: rgba(239, 68, 68, .13);
+      color: var(--danger);
+      border: 1px solid rgba(239, 68, 68, .3);
+    }
+
+    .tag-c {
+      background: rgba(6, 182, 212, .13);
+      color: var(--accent3);
+      border: 1px solid rgba(6, 182, 212, .3);
+    }
+
+    .tag-p {
+      background: rgba(236, 72, 153, .13);
+      color: var(--pink);
+      border: 1px solid rgba(236, 72, 153, .3);
+    }
+
+    h1.hero {
+      font-size: clamp(30px, 4.2vw, 64px);
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -2px;
+      background: linear-gradient(135deg, #fff 0%, var(--accent) 45%, var(--accent3) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    h2.st {
+      font-size: clamp(18px, 2.6vw, 34px);
+      font-weight: 700;
+      letter-spacing: -.8px;
+      margin-bottom: 6px;
+    }
+
+    .sub {
+      font-size: 14px;
+      color: var(--muted2);
+      line-height: 1.65;
+    }
+
+    .dvd {
+      width: 38px;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent), var(--accent3));
+      border-radius: 2px;
+      margin: 8px 0;
+    }
+
+    .glass {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+    }
+
+    .slide.active .anim {
+      animation: fadeUp .45s cubic-bezier(.4, 0, .2, 1) both;
+    }
+
+    .slide.active .anim:nth-child(1) {
+      animation-delay: .05s
+    }
+
+    .slide.active .anim:nth-child(2) {
+      animation-delay: .12s
+    }
+
+    .slide.active .anim:nth-child(3) {
+      animation-delay: .19s
+    }
+
+    .slide.active .anim:nth-child(4) {
+      animation-delay: .26s
+    }
+
+    .slide.active .anim:nth-child(5) {
+      animation-delay: .33s
+    }
+
+    .slide.active .anim:nth-child(6) {
+      animation-delay: .40s
+    }
+
+    .slide.active .anim:nth-child(7) {
+      animation-delay: .47s
+    }
+
+    .slide.active .anim:nth-child(8) {
+      animation-delay: .54s
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(16px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0)
+      }
+    }
+
+    @keyframes float {
+
+      0%,
+      100% {
+        transform: translateY(0) rotate(0);
+      }
+
+      50% {
+        transform: translateY(-10px) rotate(2deg);
+      }
+    }
+
+    @keyframes pulseRing {
+      0% {
+        box-shadow: 0 0 0 0 rgba(99, 102, 241, .4)
+      }
+
+      70% {
+        box-shadow: 0 0 0 14px rgba(99, 102, 241, 0)
+      }
+
+      100% {
+        box-shadow: 0 0 0 0 rgba(99, 102, 241, 0)
+      }
+    }
+
+    @keyframes scan {
+      0% {
+        transform: translateY(-100%)
+      }
+
+      100% {
+        transform: translateY(100%)
+      }
+    }
+
+    @keyframes blink {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: .3
+      }
+    }
+
+    /* S1 */
+    .s1-logo {
+      width: 84px;
+      height: 84px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 60px rgba(99, 102, 241, .5);
+      animation: float 5s ease-in-out infinite;
+      position: relative;
+    }
+
+    .s1-ring {
+      position: absolute;
+      inset: -8px;
+      border-radius: 30px;
+      border: 1px solid rgba(99, 102, 241, .3);
+      animation: pulseRing 3s infinite;
+    }
+
+    .s1-badges {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin: 16px 0 18px;
+    }
+
+    .s1-stats {
+      display: flex;
+      border: 1px solid var(--border2);
+      border-radius: var(--r2);
+      overflow: hidden;
+      background: var(--card);
+    }
+
+    .s1-stat {
+      padding: 16px 28px;
+      text-align: center;
+      border-right: 1px solid var(--border);
+    }
+
+    .s1-stat:last-child {
+      border-right: none;
+    }
+
+    .s1-stat-v {
+      font-size: 28px;
+      font-weight: 800;
+      font-family: var(--mono);
+      background: linear-gradient(135deg, var(--accent), var(--accent3));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .s1-stat-l {
+      font-size: 9px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      margin-top: 2px;
+    }
+
+    .s1-author {
+      margin-top: 18px;
+      padding: 12px 24px;
+      border-radius: var(--r);
+      background: rgba(255, 255, 255, .03);
+      border: 1px solid var(--border2);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .s1-author-row {
+      font-size: 11.5px;
+      color: var(--muted2);
+      line-height: 1.7;
+      text-align: center;
+    }
+
+    .s1-author-row strong {
+      color: var(--text);
+    }
+
+    .s1-author-row .sep {
+      color: var(--muted);
+      margin: 0 6px;
+    }
+
+    /* S2 */
+    .pg {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 11px;
+      width: 100%;
+      max-width: 960px;
+    }
+
+    .pc {
+      padding: 18px 20px;
+      border-radius: var(--r);
+      border: 1px solid var(--border);
+      background: linear-gradient(135deg, rgba(255, 255, 255, .03), rgba(255, 255, 255, .01));
+      position: relative;
+      overflow: hidden;
+    }
+
+    .pc::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(239, 68, 68, .5), transparent);
+    }
+
+    .pc-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      background: rgba(239, 68, 68, .1);
+      border: 1px solid rgba(239, 68, 68, .2);
+      margin-bottom: 10px;
+    }
+
+    .pc h3 {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 7px;
+    }
+
+    .pc p {
+      font-size: 11.5px;
+      color: var(--muted2);
+      line-height: 1.6;
+    }
+
+    .pc-stat {
+      margin-top: 8px;
+      font-size: 18px;
+      font-weight: 800;
+      font-family: var(--mono);
+      color: var(--danger);
+    }
+
+    .pc-sl {
+      font-size: 9px;
+      color: var(--muted);
+    }
+
+    .sol {
+      margin-top: 12px;
+      padding: 14px 22px;
+      border-radius: var(--r);
+      width: 100%;
+      max-width: 960px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, .09), rgba(99, 102, 241, .07));
+      border: 1px solid rgba(16, 185, 129, .25);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .sol h3 {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .sol p {
+      font-size: 11px;
+      color: var(--muted2);
+    }
+
+    /* S3 */
+    .gls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      width: 100%;
+      max-width: 940px;
+    }
+
+    .gc {
+      padding: 18px 20px;
+      border-radius: var(--r);
+      border: 1px solid var(--border);
+      background: var(--card);
+      display: flex;
+      gap: 12px;
+      transition: .25s;
+    }
+
+    .gc:hover {
+      border-color: var(--border2);
+      background: var(--card2);
+    }
+
+    .gi {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .gt {
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 5px;
+    }
+
+    .gd {
+      font-size: 10.5px;
+      color: var(--muted2);
+      line-height: 1.6;
+    }
+
+    .scope {
+      margin-top: 10px;
+      padding: 12px 20px;
+      border-radius: var(--r);
+      border: 1px solid var(--border2);
+      background: rgba(99, 102, 241, .05);
+      display: flex;
+      gap: 0;
+      width: 100%;
+      max-width: 940px;
+      align-items: center;
+    }
+
+    .sc {
+      flex: 1;
+      text-align: center;
+    }
+
+    .sc:not(:last-child) {
+      border-right: 1px solid var(--border);
+    }
+
+    .sc-v {
+      font-size: 20px;
+      font-weight: 800;
+      font-family: var(--mono);
+      color: var(--accent);
+    }
+
+    .sc-l {
+      font-size: 8px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .6px;
+      margin-top: 2px;
+    }
+
+    /* S4 */
+    .tl {
+      display: grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap: 14px;
+      width: 100%;
+      max-width: 960px;
+    }
+
+    .tlay {
+      padding: 16px;
+      border-radius: var(--r);
+      border: 1px solid var(--border);
+      background: var(--card);
+      margin-bottom: 10px;
+    }
+
+    .tlay:last-child {
+      margin-bottom: 0;
+    }
+
+    .tlay-t {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .6px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tlay-t::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 10.5px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, .04);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      transition: .2s;
+    }
+
+    .chip:hover {
+      background: rgba(255, 255, 255, .08);
+    }
+
+    .chip-req {
+      border-color: rgba(16, 185, 129, .35);
+      background: rgba(16, 185, 129, .05);
+    }
+
+    .chip-req::before {
+      content: '★ ';
+      color: var(--success);
+      font-size: 9px;
+    }
+
+    .compare-box {
+      padding: 9px 11px;
+      border-radius: 9px;
+      margin-bottom: 8px;
+    }
+
+    .compare-box:last-child {
+      margin-bottom: 0;
+    }
+
+    .cb-t {
+      font-size: 10.5px;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .cb-d {
+      font-size: 9.5px;
+      color: var(--muted2);
+    }
+
+    /* S5 */
+    .aw {
+      width: 100%;
+      max-width: 1000px;
+    }
+
+    .pipeline {
+      display: flex;
+      align-items: stretch;
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    .ps {
+      flex: 1;
+      padding: 12px 8px;
+      text-align: center;
+      border-right: 1px solid var(--border);
+    }
+
+    .ps:last-child {
+      border-right: none;
+    }
+
+    .ps-i {
+      font-size: 20px;
+      margin-bottom: 4px;
+    }
+
+    .ps-n {
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+
+    .ps-t {
+      font-size: 8.5px;
+      color: var(--muted);
+      font-family: var(--mono);
+      margin-top: 2px;
+    }
+
+    .ps.hl {
+      background: rgba(99, 102, 241, .07);
+    }
+
+    .dg {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .dc {
+      padding: 9px 5px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      text-align: center;
+      transition: .2s;
+    }
+
+    .dc:hover {
+      border-color: var(--border2);
+      transform: translateY(-2px);
+    }
+
+    .dc-i {
+      font-size: 15px;
+      margin-bottom: 3px;
+    }
+
+    .dc-n {
+      font-size: 8px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .dc-t {
+      font-size: 7px;
+      color: var(--muted);
+      font-family: var(--mono);
+      margin-top: 1px;
+    }
+
+    .or {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+    }
+
+    .oc {
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      text-align: center;
+    }
+
+    .oc-i {
+      font-size: 15px;
+      margin-bottom: 3px;
+    }
+
+    .oc-t {
+      font-size: 9.5px;
+      font-weight: 700;
+    }
+
+    .oc-d {
+      font-size: 8px;
+      color: var(--muted);
+      margin-top: 2px;
+      line-height: 1.4;
+    }
+
+    .arch-lbl {
+      font-size: 9px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .6px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .arch-lbl::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* S6 */
+    .pat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      width: 100%;
+      max-width: 960px;
+    }
+
+    .pat {
+      padding: 18px;
+      border-radius: var(--r);
+      border: 1px solid var(--border);
+      background: var(--card);
+    }
+
+    .pat-h {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .pat-ico {
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      flex-shrink: 0;
+    }
+
+    .pat-name {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .pat-type {
+      font-size: 9px;
+      font-family: var(--mono);
+    }
+
+    .pat-desc {
+      font-size: 11px;
+      color: var(--muted2);
+      line-height: 1.6;
+      margin-bottom: 10px;
+    }
+
+    .code {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      color: var(--muted2);
+      line-height: 1.9;
+      background: rgba(0, 0, 0, .35);
+      padding: 10px 12px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+    }
+
+    .kw {
+      color: var(--accent)
+    }
+
+    .fn {
+      color: var(--accent3)
+    }
+
+    .cm {
+      color: var(--muted)
+    }
+
+    .st2 {
+      color: var(--success)
+    }
+
+    .nm {
+      color: var(--warning)
+    }
+
+    /* S7 */
+    .aig {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      width: 100%;
+      max-width: 1040px;
+    }
+
+    .ai {
+      padding: 13px 12px;
+      border-radius: var(--r);
+      border: 1px solid var(--border);
+      background: var(--card);
+      position: relative;
+      overflow: hidden;
+      transition: .25s;
+    }
+
+    .ai:hover {
+      transform: translateY(-2px);
+    }
+
+    .ai-num {
+      position: absolute;
+      top: 7px;
+      right: 9px;
+      font-size: 22px;
+      font-weight: 900;
+      color: rgba(255, 255, 255, .04);
+      font-family: var(--mono);
+    }
+
+    .ai-i {
+      font-size: 20px;
+      margin-bottom: 6px;
+    }
+
+    .ai-n {
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .ai-lib {
+      font-size: 8.5px;
+      font-family: var(--mono);
+      margin-bottom: 5px;
+    }
+
+    .ai-d {
+      font-size: 9.5px;
+      color: var(--muted2);
+      line-height: 1.5;
+    }
+
+    .ai-m {
+      margin-top: 6px;
+      font-size: 9px;
+      font-weight: 700;
+    }
+
+    .c1 {
+      border-color: rgba(99, 102, 241, .3);
+      background: rgba(99, 102, 241, .05);
+    }
+
+    .c1 .ai-lib {
+      color: var(--accent);
+    }
+
+    .c2 {
+      border-color: rgba(6, 182, 212, .3);
+      background: rgba(6, 182, 212, .05);
+    }
+
+    .c2 .ai-lib {
+      color: var(--accent3);
+    }
+
+    .c3 {
+      border-color: rgba(168, 85, 247, .3);
+      background: rgba(168, 85, 247, .05);
+    }
+
+    .c3 .ai-lib {
+      color: #a855f7;
+    }
+
+    .c4 {
+      border-color: rgba(16, 185, 129, .3);
+      background: rgba(16, 185, 129, .05);
+    }
+
+    .c4 .ai-lib {
+      color: var(--success);
+    }
+
+    .c5 {
+      border-color: rgba(245, 158, 11, .3);
+      background: rgba(245, 158, 11, .05);
+    }
+
+    .c5 .ai-lib {
+      color: var(--warning);
+    }
+
+    .c6 {
+      border-color: rgba(239, 68, 68, .3);
+      background: rgba(239, 68, 68, .05);
+    }
+
+    .c6 .ai-lib {
+      color: var(--danger);
+    }
+
+    .c7 {
+      border-color: rgba(249, 115, 22, .3);
+      background: rgba(249, 115, 22, .05);
+    }
+
+    .c7 .ai-lib {
+      color: #f97316;
+    }
+
+    .c8 {
+      border-color: rgba(236, 72, 153, .3);
+      background: rgba(236, 72, 153, .05);
+    }
+
+    .c8 .ai-lib {
+      color: var(--pink);
+    }
+
+    /* S8 */
+    .rl {
+      display: grid;
+      grid-template-columns: 1fr 280px;
+      gap: 18px;
+      width: 100%;
+      max-width: 960px;
+    }
+
+    .rfc {
+      padding: 20px;
+      border-radius: var(--r);
+      border: 1px solid var(--border);
+      background: var(--card);
+    }
+
+    .rform {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted2);
+      line-height: 2;
+      background: rgba(0, 0, 0, .3);
+      padding: 12px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      margin: 10px 0;
+    }
+
+    .vw-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 10px;
+      margin-bottom: 5px;
+    }
+
+    .vw-n {
+      flex: 1;
+      color: var(--muted2);
+    }
+
+    .vw-b {
+      height: 4px;
+      border-radius: 2px;
+    }
+
+    .vw-v {
+      font-family: var(--mono);
+      font-size: 9px;
+      font-weight: 700;
+      width: 26px;
+      text-align: right;
+    }
+
+    .rlevs {
+      padding: 16px;
+      border-radius: var(--r);
+      border: 1px solid var(--border);
+      background: var(--card);
+    }
+
+    .rlev {
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 7px;
+    }
+
+    .rlev:last-child {
+      margin-bottom: 0;
+    }
+
+    .rdot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .rn {
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .rrange {
+      font-size: 9.5px;
+      font-family: var(--mono);
+      font-weight: 700;
+    }
+
+    .ract {
+      font-size: 9px;
+      color: var(--muted2);
+      margin-top: 1px;
+    }
+
+    .rring-wrap {
+      text-align: center;
+      padding: 10px 0;
+    }
+
+    .rring {
+      position: relative;
+      width: 110px;
+      height: 110px;
+      margin: 0 auto;
+    }
+
+    .rring svg {
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+    }
+
+    .rring-val {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .rring-n {
+      font-size: 28px;
+      font-weight: 900;
+      font-family: var(--mono);
+      color: var(--warning);
+    }
+
+    .rring-l {
+      font-size: 8px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .5px;
+    }
+
+    /* S9 */
+    .demo-lay {
+      display: grid;
+      grid-template-columns: 1fr 200px;
+      gap: 11px;
+      width: 100%;
+      max-width: 1020px;
+    }
+
+    .cam {
+      border-radius: var(--r);
+      border: 1px solid var(--border);
+      background: #000;
+      overflow: hidden;
+      aspect-ratio: 16/10;
+      position: relative;
+    }
+
+    .cam-in {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #090e1c, #121c30);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .cam-face {
+      width: 110px;
+      height: 130px;
+      border: 1.5px solid rgba(99, 102, 241, .5);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .cam-face::before {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      border: 1px dashed rgba(99, 102, 241, .22);
+    }
+
+    .cam-face-em {
+      font-size: 58px;
+    }
+
+    .scan-ln {
+      position: absolute;
+      width: 100%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(99, 102, 241, .8), transparent);
+      animation: scan 2.5s linear infinite;
+    }
+
+    .hud-tl {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+    }
+
+    .hud-tr {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      text-align: right;
+    }
+
+    .hud-bl {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+    }
+
+    .hud-br {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      text-align: right;
+    }
+
+    .hv {
+      font-family: var(--mono);
+      font-size: 9px;
+      color: rgba(99, 102, 241, .9);
+      font-weight: 600;
+    }
+
+    .hl {
+      font-size: 7.5px;
+      color: rgba(255, 255, 255, .35);
+    }
+
+    .cnr {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border-color: rgba(99, 102, 241, .7);
+      border-style: solid;
+    }
+
+    .cnr-tl {
+      top: 8px;
+      left: 8px;
+      border-width: 2px 0 0 2px;
+    }
+
+    .cnr-tr {
+      top: 8px;
+      right: 8px;
+      border-width: 2px 2px 0 0;
+    }
+
+    .cnr-bl {
+      bottom: 8px;
+      left: 8px;
+      border-width: 0 0 2px 2px;
+    }
+
+    .cnr-br {
+      bottom: 8px;
+      right: 8px;
+      border-width: 0 2px 2px 0;
+    }
+
+    .cam-status {
+      position: absolute;
+      top: 50%;
+      right: 10px;
+      transform: translateY(-50%);
+      padding: 3px 9px;
+      border-radius: 20px;
+      font-size: 8px;
+      font-weight: 700;
+      background: rgba(16, 185, 129, .2);
+      color: #10b981;
+      border: 1px solid rgba(16, 185, 129, .4);
+    }
+
+    .side {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .sw {
+      padding: 10px;
+      border-radius: var(--r);
+      border: 1px solid var(--border);
+      background: var(--card);
+    }
+
+    .sw-t {
+      font-size: 7.5px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      margin-bottom: 7px;
+    }
+
+    .mg {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+    }
+
+    .mk {
+      padding: 6px 7px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, .03);
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+
+    .mk-v {
+      font-size: 13px;
+      font-weight: 800;
+      font-family: var(--mono);
+    }
+
+    .mk-l {
+      font-size: 7px;
+      color: var(--muted);
+    }
+
+    .vf {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .vi {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 6px;
+      border-radius: 6px;
+      background: rgba(239, 68, 68, .06);
+      border: 1px solid rgba(239, 68, 68, .15);
+      font-size: 7.5px;
+    }
+
+    .vd {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--danger);
+      flex-shrink: 0;
+      animation: blink 1s infinite;
+    }
+
+    .vtx {
+      color: var(--muted2);
+      flex: 1;
+    }
+
+    .vt {
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    /* S10 */
+    .rep-lay {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      width: 100%;
+      max-width: 960px;
+    }
+
+    .rc {
+      padding: 16px;
+      border-radius: var(--r);
+      border: 1px solid var(--border);
+      background: var(--card);
+    }
+
+    .rc-t {
+      font-size: 10.5px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .kpi-r {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin-bottom: 9px;
+    }
+
+    .kb {
+      padding: 8px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, .03);
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+
+    .kv {
+      font-size: 18px;
+      font-weight: 800;
+      font-family: var(--mono);
+    }
+
+    .kl {
+      font-size: 8px;
+      color: var(--muted);
+    }
+
+    .bar-chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 50px;
+      padding: 3px;
+      background: rgba(0, 0, 0, .2);
+      border-radius: 7px;
+      border: 1px solid var(--border);
+    }
+
+    .bc-bar {
+      flex: 1;
+      border-radius: 2px 2px 0 0;
+    }
+
+    .donut-w {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .donut-m {
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: conic-gradient(#ef4444 0% 38%, #f59e0b 38% 58%, #6366f1 58% 78%, #10b981 78% 92%, #a855f7 92% 100%);
+    }
+
+    .donut-hole {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: #0e1520;
+    }
+
+    .leg {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 8.5px;
+    }
+
+    .leg-r {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .leg-d {
+      width: 6px;
+      height: 6px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    .exp-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, .03);
+      font-size: 10px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .exp-btn:last-child {
+      margin-bottom: 0;
+    }
+
+    .exp-ico {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+    }
+
+    .exp-info {
+      flex: 1;
+    }
+
+    .exp-name {
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .exp-desc {
+      font-size: 8px;
+      color: var(--muted);
+    }
+
+    .sec-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: 7px;
+      margin-bottom: 5px;
+    }
+
+    .sec-row:last-child {
+      margin-bottom: 0;
+    }
+
+    /* S11 */
+    .cmp-wrap {
+      width: 100%;
+      max-width: 940px;
+      border-radius: var(--r);
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .ct {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+
+    .ct th {
+      padding: 11px 14px;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: .3px;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+      background: rgba(255, 255, 255, .025);
+    }
+
+    .ct th:first-child {
+      text-align: left;
+    }
+
+    .ct th.ou {
+      background: rgba(99, 102, 241, .1);
+      color: var(--accent);
+    }
+
+    .ct td {
+      padding: 9px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, .04);
+      color: var(--muted2);
+    }
+
+    .ct td:first-child {
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .ct td:not(:first-child) {
+      text-align: center;
+    }
+
+    .ct tr:last-child td {
+      border-bottom: none;
+    }
+
+    .ct tr:hover td {
+      background: rgba(255, 255, 255, .02);
+    }
+
+    .ou-col {
+      background: rgba(99, 102, 241, .04);
+    }
+
+    .ck {
+      color: var(--success);
+      font-size: 14px;
+    }
+
+    .xm {
+      color: var(--danger);
+      font-size: 12px;
+    }
+
+    .pt {
+      color: var(--warning);
+      font-size: 11px;
+    }
+
+    .ph {
+      color: var(--success);
+      font-weight: 800;
+      font-family: var(--mono);
+    }
+
+    .cn {
+      margin-top: 9px;
+      padding: 9px 16px;
+      border-radius: var(--r);
+      width: 100%;
+      max-width: 940px;
+      background: rgba(16, 185, 129, .06);
+      border: 1px solid rgba(16, 185, 129, .2);
+      font-size: 10.5px;
+      color: var(--muted2);
+      text-align: center;
+    }
+
+    /* S12 */
+    .res-g {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      width: 100%;
+      max-width: 940px;
+      margin-bottom: 14px;
+    }
+
+    .res-c {
+      padding: 20px 16px;
+      border-radius: var(--r);
+      border: 1px solid var(--border);
+      background: var(--card);
+      text-align: center;
+    }
+
+    .res-i {
+      font-size: 26px;
+      margin-bottom: 9px;
+    }
+
+    .res-v {
+      font-size: 26px;
+      font-weight: 900;
+      font-family: var(--mono);
+      background: linear-gradient(135deg, var(--accent), var(--accent3));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .res-l {
+      font-size: 10px;
+      color: var(--muted2);
+      margin-top: 4px;
+      line-height: 1.5;
+    }
+
+    .ach-w {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+      width: 100%;
+      max-width: 940px;
+    }
+
+    .ach {
+      padding: 6px 13px;
+      border-radius: 20px;
+      font-size: 10.5px;
+      font-weight: 600;
+      background: rgba(16, 185, 129, .09);
+      color: var(--success);
+      border: 1px solid rgba(16, 185, 129, .22);
+    }
+
+    /* S13 */
+    #s13 {
+      text-align: center;
+    }
+
+    .ty {
+      font-size: clamp(42px, 6vw, 78px);
+      font-weight: 900;
+      letter-spacing: -3px;
+      background: linear-gradient(135deg, #fff, var(--accent), var(--accent3));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 6px;
+    }
+
+    .qa-g {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      margin-top: 20px;
+      max-width: 740px;
+      width: 100%;
+    }
+
+    .qa-c {
+      padding: 13px 16px;
+      border-radius: var(--r);
+      border: 1px solid var(--border);
+      background: var(--card);
+      text-align: left;
+    }
+
+    .qa-q {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 5px;
+    }
+
+    .qa-a {
+      font-size: 10px;
+      color: var(--muted2);
+      line-height: 1.6;
+    }
+
+    .cbar {
+      margin-top: 18px;
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .ci {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10.5px;
+      color: var(--muted2);
+      padding: 6px 12px;
+      border-radius: 20px;
+      background: var(--card);
+      border: 1px solid var(--border);
+    }
+  </style>
+</head>
+
+<body>
+  <canvas id="canvas-bg"></canvas>
+  <div class="grid-overlay"></div>
+  <div class="progress-bar" id="progress"></div>
+  <div class="slide-num" id="slideNum">01 / 13</div>
+  <div class="section-badge" id="sectionBadge">Mở đầu</div>
+
+  <!-- School Logo - Fixed Top Right on ALL slides -->
+  <div class="school-logo">
+    <img
+      src="data:image/png;base64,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"
+      width="52" height="52" style="width:52px;height:52px;object-fit:contain;flex-shrink:0;" alt="Logo truong">
+    <div class="school-logo-name">CĐ Công nghệ<br>Thông tin TP.HCM<span>Information Technology College</span></div>
+  </div>
+
+  <div class="key-hint">
+    <span class="key">&#8592;</span><span class="key">&#8594;</span>
+    <span style="font-size:10px;color:var(--muted);">điều hướng</span>
+    <span class="key">F</span><span style="font-size:10px;color:var(--muted);">toàn màn hình</span>
+  </div>
+  <div class="deck" id="deck">
+
+    <!-- S1 COVER -->
+    <section class="slide active" id="s1" data-section="Mở đầu">
+      <div style="position:relative;display:inline-block;margin-bottom:24px;" class="anim">
+        <div class="s1-logo"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="white"
+            stroke-width="1.6">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+            <circle cx="12" cy="13" r="4" />
+          </svg></div>
+        <div class="s1-ring"></div>
+      </div>
+      <div class="s1-badges anim">
+        <span class="tag tag-a">Đồ Án Môn Học</span>
+        <span class="tag tag-c">Python · Flask · AI</span>
+        <span class="tag tag-s">8 Mô Hình AI</span>
+        <span class="tag tag-w">Thời Gian Thực</span>
+      </div>
+      <h1 class="hero anim">AI Exam Proctoring<br>System</h1>
+      <p class="anim"
+        style="font-size:15px;color:var(--muted2);max-width:560px;margin:12px auto 22px;text-align:center;line-height:1.7;">
+        Hệ thống <span style="color:var(--accent);">giám sát thi cử thông minh</span> bằng Trí tuệ Nhân tạo<br>
+        Phát hiện vi phạm real-time · Risk Score · Báo cáo tự động
+      </p>
+      <div class="s1-stats anim">
+        <div class="s1-stat">
+          <div class="s1-stat-v counter" data-target="8">0</div>
+          <div class="s1-stat-l">AI Detectors</div>
+        </div>
+        <div class="s1-stat">
+          <div class="s1-stat-v">~30 FPS</div>
+          <div class="s1-stat-l">Thời gian thực</div>
+        </div>
+        <div class="s1-stat">
+          <div class="s1-stat-v">97.4%</div>
+          <div class="s1-stat-l">Độ chính xác</div>
+        </div>
+        <div class="s1-stat">
+          <div class="s1-stat-v counter" data-target="100">0</div>
+          <div class="s1-stat-l">Risk Score Max</div>
+        </div>
+      </div>
+      <div class="s1-author anim">
+        <div class="s1-author-row">
+          <strong>Sinh viên:</strong> Nguyễn Anh Đô<span class="sep">-</span>MSSV: 501250347<span
+            class="sep">|</span>Lớp: CD25CT_CLC<span class="sep">-</span>GVHD: Thầy Trần Phương Duy
+        </div>
+        <div class="s1-author-row">
+          <strong>Sinh viên:</strong> Lê Trí Kiệt<span class="sep">-</span>MSSV: 501250154<span class="sep">|</span>Lớp:
+          CD25CT_CLC<span class="sep">-</span>GVHD: Thầy Trần Phương Duy
+        </div>
+      </div>
+    </section>
+
+    <!-- S2 PHÂN CÔNG -->
+    <section class="slide" id="s2_team" data-section="Phân công">
+      <div style="text-align:center;margin-bottom:20px;">
+        <span class="tag tag-s anim">Task Division</span>
+        <h2 class="st anim" style="margin-top:10px;">Phân công công việc</h2>
+        <p class="sub anim">Tối ưu hóa nguồn lực: Phân chia theo chuyên môn Frontend/AI và Backend</p>
+      </div>
+      <div class="pg" style="display:flex;gap:20px;justify-content:center;margin-top:20px;">
+        <div class="pc anim"
+          style="flex:1;text-align:left;background:rgba(255,255,255,0.03);padding:25px;border-radius:12px;border:1px solid rgba(255,255,255,0.08);">
+          <div style="font-size:24px;margin-bottom:10px;">🧑‍💻 Nguyễn Trí Kiệt</div>
+          <h3 style="color:var(--accent);">Frontend & Tích hợp AI</h3>
+          <ul style="color:var(--muted);font-size:15px;line-height:1.8;padding-left:20px;margin-top:15px;">
+            <li>Thiết kế Giao diện <strong>Dual-Dashboard</strong> (HTML/CSS Glassmorphism).</li>
+            <li>Tích hợp mô hình AI <strong>YOLOv8 & MediaPipe</strong> vào luồng xử lý Computer Vision.</li>
+            <li>Phát triển luồng truyền <strong>Camera điện thoại góc rộng</strong> (JS/Fetch).</li>
+            <li>Xử lý sự kiện Real-time hiển thị lỗi (Socket.IO client).</li>
+          </ul>
+        </div>
+        <div class="pc anim"
+          style="flex:1;text-align:left;background:rgba(255,255,255,0.03);padding:25px;border-radius:12px;border:1px solid rgba(255,255,255,0.08);">
+          <div style="font-size:24px;margin-bottom:10px;">👨‍💻 Nguyễn Anh Đô</div>
+          <h3 style="color:var(--accent3);">Backend Architecture & Tối ưu</h3>
+          <ul style="color:var(--muted);font-size:15px;line-height:1.8;padding-left:20px;margin-top:15px;">
+            <li>Thiết lập Server với <strong>Flask & Flask-SocketIO</strong> (WebSockets).</li>
+            <li>Thiết kế Database <strong>SQLite</strong> (Lưu lịch sử vi phạm, logic xuất CSV).</li>
+            <li>Quản lý <strong>Multithreading & Async</strong> (Ngăn Server sập do MemoryError).</li>
+            <li>Phát triển thuật toán <strong>Risk Score</strong> & Cơ chế <strong>Anti-Spam Cooldown 5s</strong>.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- S3 ĐẶT VẤN ĐỀ -->
+    <section class="slide" id="s2" data-section="Đặt vấn đề">
+      <div style="text-align:center;margin-bottom:16px;">
+        <span class="tag tag-d anim">Bối cảnh &amp; Vấn đề</span>
+        <h2 class="st anim" style="margin-top:10px;">Gian lận thi cử — Thách thức chưa được giải quyết</h2>
+        <div class="dvd anim" style="margin:8px auto;"></div>
+      </div>
+      <div class="pg">
+        <div class="pc anim">
+          <div class="pc-icon">&#128065;&#65039;</div>
+          <h3>Giám thị không đủ năng lực quan sát</h3>
+          <p>Một giám thị phải theo dõi 30–40 thí sinh đồng thời. Xác suất bỏ sót hành vi vi phạm rất cao, đặc biệt khi
+            kỳ thi kéo dài nhiều giờ.</p>
+          <div class="pc-stat">1:40</div>
+          <div class="pc-sl">tỷ lệ giám thị : thí sinh</div>
+        </div>
+        <div class="pc anim">
+          <div class="pc-icon">&#128241;</div>
+          <h3>Thiết bị gian lận ngày càng tinh vi</h3>
+          <p>Tai nghe Bluetooth siêu nhỏ, smartwatch, điện thoại màn hình nhỏ — rất khó phát hiện bằng mắt thường trong
+            phòng thi.</p>
+          <div class="pc-stat">68%</div>
+          <div class="pc-sl">sinh viên thừa nhận từng gian lận (khảo sát)</div>
+        </div>
+        <div class="pc anim">
+          <div class="pc-icon">&#9878;&#65039;</div>
+          <h3>Thiếu bằng chứng khách quan</h3>
+          <p>Không có ảnh hoặc video ghi lại hành vi → rất khó xử lý kỷ luật. Tranh chấp giữa giám thị và thí sinh không
+            có cơ sở giải quyết.</p>
+          <div class="pc-stat">0%</div>
+          <div class="pc-sl">phòng thi có hệ thống ghi nhận vi phạm tự động</div>
+        </div>
+        <div class="pc anim">
+          <div class="pc-icon">&#128184;</div>
+          <h3>Giải pháp quốc tế quá đắt</h3>
+          <p>ProctorU: $15–25/giờ, Examity: $12–20/giờ, Respondus: phí license. Không phù hợp với ngữ cảnh trường đại
+            học Việt Nam.</p>
+          <div class="pc-stat">$20+</div>
+          <div class="pc-sl">chi phí mỗi giờ thi / thí sinh</div>
+        </div>
+      </div>
+      <div class="sol anim">
+        <div style="font-size:26px;flex-shrink:0;">&#128640;</div>
+        <div>
+          <h3>Giải pháp: AI Exam Proctoring System</h3>
+          <p>Camera + 8 Mô hình AI · Phát hiện vi phạm real-time · Miễn phí · Chạy offline trên CPU phổ thông · Ghi bằng
+            chứng tự động</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- S3 MỤC TIÊU -->
+    <section class="slide" id="s3" data-section="Mục tiêu">
+      <div style="text-align:center;margin-bottom:16px;">
+        <span class="tag tag-a anim">Mục tiêu đề tài</span>
+        <h2 class="st anim" style="margin-top:10px;">Những gì hệ thống cần đạt được</h2>
+        <div class="dvd anim" style="margin:8px auto;"></div>
+      </div>
+      <div class="gls">
+        <div class="gc anim">
+          <div class="gi" style="background:rgba(99,102,241,.12);border:1px solid rgba(99,102,241,.25);">&#127919;</div>
+          <div>
+            <div class="gt">Phát hiện vi phạm đa phương thức</div>
+            <div class="gd">Nhận diện tự động ≥7 loại vi phạm: nhìn ngoài, dùng điện thoại, thì thầm, tráo thí sinh,
+              nhiều người, không có mặt, cử chỉ tay bất thường — chạy song song real-time.</div>
+          </div>
+        </div>
+        <div class="gc anim">
+          <div class="gi" style="background:rgba(6,182,212,.12);border:1px solid rgba(6,182,212,.25);">&#9889;</div>
+          <div>
+            <div class="gt">Xử lý real-time không độ trễ</div>
+            <div class="gd">Video stream MJPEG 30fps, cập nhật trạng thái mỗi 300ms qua WebSocket (SocketIO), không
+              block camera feed khi AI model chậm (ThreadPool timeout 3s).</div>
+          </div>
+        </div>
+        <div class="gc anim">
+          <div class="gi" style="background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.25);">&#128202;</div>
+          <div>
+            <div class="gt">Risk Score &amp; Báo cáo tự động</div>
+            <div class="gd">Tổng hợp mức độ vi phạm thành chỉ số Risk Score 0–100, xuất báo cáo biểu đồ Chart.js,
+              gallery ảnh bằng chứng, CSV/PDF download.</div>
+          </div>
+        </div>
+        <div class="gc anim">
+          <div class="gi" style="background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.25);">&#128187;</div>
+          <div>
+            <div class="gt">Giao diện quản trị hoàn chỉnh</div>
+            <div class="gd">Dashboard admin web, quản lý thí sinh, tạo phiên thi, đăng ký khuôn mặt qua webcam, cảnh báo
+              âm thanh, hỗ trợ Dark/Light mode, Responsive mobile.</div>
+          </div>
+        </div>
+      </div>
+      <div class="scope anim">
+        <div class="sc">
+          <div class="sc-v">8</div>
+          <div class="sc-l">AI Detectors</div>
+        </div>
+        <div class="sc">
+          <div class="sc-v">5</div>
+          <div class="sc-l">Flask Blueprints</div>
+        </div>
+        <div class="sc">
+          <div class="sc-v">~30 FPS</div>
+          <div class="sc-l">Tốc độ xử lý</div>
+        </div>
+        <div class="sc">
+          <div class="sc-v">97.4%</div>
+          <div class="sc-l">Face Accuracy</div>
+        </div>
+        <div class="sc">
+          <div class="sc-v">CPU only</div>
+          <div class="sc-l">Phần cứng</div>
+        </div>
+        <div class="sc">
+          <div class="sc-v">$0</div>
+          <div class="sc-l">Chi phí</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- S4 CÔNG NGHỆ -->
+    <section class="slide" id="s4" data-section="Công nghệ">
+      <div style="text-align:center;margin-bottom:16px;">
+        <span class="tag tag-c anim">Tech Stack</span>
+        <h2 class="st anim" style="margin-top:10px;">Công nghệ &amp; Thư viện sử dụng</h2>
+        <div class="dvd anim" style="margin:8px auto;"></div>
+      </div>
+      <div class="tl anim">
+        <div>
+          <div class="tlay">
+            <div class="tlay-t" style="color:var(--accent);">AI / Machine Learning Layer</div>
+            <div class="chips">
+              <div class="chip chip-req">&#129504; MediaPipe</div>
+              <div class="chip chip-req">&#128100; DeepFace</div>
+              <div class="chip chip-req">&#127919; YOLOv8-nano</div>
+              <div class="chip chip-req">&#129302; TensorFlow</div>
+              <div class="chip">&#128208; OpenCV solvePnP</div>
+              <div class="chip">&#128290; NumPy</div>
+            </div>
+          </div>
+          <div class="tlay">
+            <div class="tlay-t" style="color:var(--accent3);">Backend / Web Layer</div>
+            <div class="chips">
+              <div class="chip chip-req">&#127758; Flask 3.1</div>
+              <div class="chip chip-req">&#128268; Flask-SocketIO</div>
+              <div class="chip">&#128274; Flask-Login</div>
+              <div class="chip">&#128737;&#65039; Flask-WTF CSRF</div>
+              <div class="chip">&#128190; SQLite WAL</div>
+              <div class="chip">&#128013; Python 3.12</div>
+            </div>
+          </div>
+          <div class="tlay">
+            <div class="tlay-t" style="color:var(--success);">Frontend / Export Layer</div>
+            <div class="chips">
+              <div class="chip chip-req">&#128202; Chart.js 4</div>
+              <div class="chip">&#128196; ReportLab PDF</div>
+              <div class="chip">&#128247; OpenCV 4.11</div>
+              <div class="chip">&#128707; CSS Variables</div>
+              <div class="chip">&#128279; Jinja2</div>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:9px;">
+          <div style="font-size:10.5px;font-weight:700;color:var(--warning);margin-bottom:2px;">Lý do chọn công nghệ
+          </div>
+          <div class="compare-box" style="background:rgba(99,102,241,.08);border:1px solid rgba(99,102,241,.2);">
+            <div class="cb-t" style="color:var(--accent);">MediaPipe vs Dlib</div>
+            <div class="cb-d">MediaPipe: 30fps GPU-optimized, 468 landmarks 3D, iris tracking — Dlib: chậm, chỉ 68 điểm
+              2D</div>
+          </div>
+          <div class="compare-box" style="background:rgba(6,182,212,.08);border:1px solid rgba(6,182,212,.2);">
+            <div class="cb-t" style="color:var(--accent3);">YOLOv8-nano vs SSD MobileNet</div>
+            <div class="cb-d">YOLOv8-nano: 6MB model, 45fps CPU, mAP50=37.3 — SSD: nặng hơn, accuracy thấp hơn trên CPU
+            </div>
+          </div>
+          <div class="compare-box" style="background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2);">
+            <div class="cb-t" style="color:var(--success);">Flask vs Django</div>
+            <div class="cb-d">Flask: microframework linh hoạt, SocketIO tích hợp dễ, blueprint pattern tổ chức sạch
+            </div>
+          </div>
+          <div class="compare-box" style="background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.2);">
+            <div class="cb-t" style="color:var(--warning);">MJPEG vs WebRTC</div>
+            <div class="cb-d">MJPEG: đơn giản, không cần signaling server, hoạt động tốt trong LAN phòng thi</div>
+          </div>
+          <div style="font-size:9px;color:var(--muted);text-align:right;">&#9733; = Yêu cầu đề tài</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- S5 KIẾN TRÚC -->
+    <section class="slide" id="s5" data-section="Kiến trúc">
+      <div style="text-align:center;margin-bottom:12px;">
+        <span class="tag tag-a anim">System Architecture</span>
+        <h2 class="st anim" style="margin-top:8px;">Kiến trúc hệ thống &amp; Luồng dữ liệu</h2>
+      </div>
+      <div class="aw anim">
+        <div class="arch-lbl">Pipeline xử lý real-time</div>
+        <div class="pipeline">
+          <div class="ps" style="background:rgba(6,182,212,.06);">
+            <div class="ps-i">&#128247;</div>
+            <div class="ps-n">Dual Camera</div>
+            <div class="ps-t">Webcam + Phone (Góc rộng)</div>
+          </div>
+          <div class="ps hl">
+            <div class="ps-i">&#9881;&#65039;</div>
+            <div class="ps-n">Processor</div>
+            <div class="ps-t">Facade Pattern</div>
+          </div>
+          <div class="ps" style="background:rgba(168,85,247,.06);">
+            <div class="ps-i">&#129504;</div>
+            <div class="ps-n">AI Pipeline</div>
+            <div class="ps-t">8 Detectors</div>
+          </div>
+          <div class="ps" style="background:rgba(245,158,11,.06);">
+            <div class="ps-i">&#128202;</div>
+            <div class="ps-n">Risk Engine</div>
+            <div class="ps-t">Score 0–100</div>
+          </div>
+          <div class="ps" style="background:rgba(16,185,129,.06);">
+            <div class="ps-i">&#128268;</div>
+            <div class="ps-n">SocketIO</div>
+            <div class="ps-t">WebSocket</div>
+          </div>
+          <div class="ps" style="background:rgba(99,102,241,.06);">
+            <div class="ps-i">&#128187;</div>
+            <div class="ps-n">Dashboard</div>
+            <div class="ps-t">Flask Jinja2</div>
+          </div>
+        </div>
+        <div class="arch-lbl" style="margin-top:10px;">8 AI Detectors — chạy song song trong ThreadPoolExecutor (timeout
+          3s)</div>
+        <div class="dg">
+          <div class="dc">
+            <div class="dc-i">&#128566;</div>
+            <div class="dc-n">Face Detect</div>
+            <div class="dc-t">MediaPipe</div>
+          </div>
+          <div class="dc">
+            <div class="dc-i">&#128208;</div>
+            <div class="dc-n">Head Pose 3D</div>
+            <div class="dc-t">solvePnP</div>
+          </div>
+          <div class="dc">
+            <div class="dc-i">&#128065;&#65039;</div>
+            <div class="dc-n">Gaze Track</div>
+            <div class="dc-t">Iris LM</div>
+          </div>
+          <div class="dc">
+            <div class="dc-i">&#128522;</div>
+            <div class="dc-n">Emotion AI</div>
+            <div class="dc-t">DeepFace</div>
+          </div>
+          <div class="dc">
+            <div class="dc-i">&#9995;</div>
+            <div class="dc-n">Hand Detect</div>
+            <div class="dc-t">MP Hands</div>
+          </div>
+          <div class="dc">
+            <div class="dc-i">&#128241;</div>
+            <div class="dc-n">Object Detect</div>
+            <div class="dc-t">YOLOv8n</div>
+          </div>
+          <div class="dc">
+            <div class="dc-i">&#128272;</div>
+            <div class="dc-n">Face Recog</div>
+            <div class="dc-t">VGG-Face</div>
+          </div>
+          <div class="dc">
+            <div class="dc-i">&#128483;&#65039;</div>
+            <div class="dc-n">Lip Move</div>
+            <div class="dc-t">MAR Algo</div>
+          </div>
+        </div>
+        <div class="arch-lbl" style="margin-top:10px;">Output</div>
+        <div class="or">
+          <div class="oc" style="border-color:rgba(239,68,68,.3);background:rgba(239,68,68,.05);">
+            <div class="oc-i">&#128680;</div>
+            <div class="oc-t" style="color:#ef4444;">Violation Alert</div>
+            <div class="oc-d">Lưu ảnh JPG + DB + cảnh báo âm thanh</div>
+          </div>
+          <div class="oc" style="border-color:rgba(245,158,11,.3);background:rgba(245,158,11,.05);">
+            <div class="oc-i">&#128202;</div>
+            <div class="oc-t" style="color:#f59e0b;">Risk Score</div>
+            <div class="oc-d">Điểm gian lận 0–100 real-time SocketIO</div>
+          </div>
+          <div class="oc" style="border-color:rgba(99,102,241,.3);background:rgba(99,102,241,.05);">
+            <div class="oc-i">&#127909;</div>
+            <div class="oc-t" style="color:var(--accent);">MJPEG Stream</div>
+            <div class="oc-d">Frame AI overlay qua HTTP multipart</div>
+          </div>
+          <div class="oc" style="border-color:rgba(16,185,129,.3);background:rgba(16,185,129,.05);">
+            <div class="oc-i">&#128203;</div>
+            <div class="oc-t" style="color:#10b981;">Report</div>
+            <div class="oc-d">SQLite → Chart.js + CSV/PDF export</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- S6 DESIGN PATTERNS -->
+    <section class="slide" id="s6" data-section="Thiết kế">
+      <div style="text-align:center;margin-bottom:16px;">
+        <span class="tag tag-p anim">Software Design</span>
+        <h2 class="st anim" style="margin-top:10px;">Design Patterns áp dụng</h2>
+        <div class="dvd anim" style="margin:8px auto;"></div>
+      </div>
+      <div class="pat-grid anim">
+        <div class="pat">
+          <div class="pat-h">
+            <div class="pat-ico" style="background:rgba(99,102,241,.12);border:1px solid rgba(99,102,241,.25);">
+              &#127963;&#65039;</div>
+            <div>
+              <div class="pat-name">Facade Pattern</div>
+              <div class="pat-type" style="color:var(--accent);">processor.py — FrameProcessor</div>
+            </div>
+          </div>
+          <div class="pat-desc">Che giấu độ phức tạp của 8 AI detectors đằng sau 1 interface duy nhất. Controller chỉ
+            cần gọi processor.process(frame).</div>
+          <div class="code">
+            <span class="cm"># Facade — ẩn 8 detector</span>
+            <span class="kw">class</span> <span class="fn">FrameProcessor</span>:
+            <span class="kw">def</span> <span class="fn">__init__</span>(self):
+            self.detectors = [
+            <span class="fn">FaceMeshDetector</span>(), <span class="cm"># MediaPipe</span>
+            <span class="fn">GazeDetector</span>(), <span class="cm"># Iris LM</span>
+            <span class="fn">ObjectDetector</span>(), <span class="cm"># YOLOv8</span>
+            <span class="fn">FaceRecognizer</span>() <span class="cm"># +4 more</span>
+            ]
+            <span class="kw">def</span> <span class="fn">process</span>(self, frame):
+            <span class="kw">for</span> det <span class="kw">in</span> self.detectors:
+            frame = det.<span class="fn">process</span>(frame)
+            <span class="kw">return</span> frame
+          </div>
+        </div>
+        <div class="pat">
+          <div class="pat-h">
+            <div class="pat-ico" style="background:rgba(6,182,212,.12);border:1px solid rgba(6,182,212,.25);">&#128311;
+            </div>
+            <div>
+              <div class="pat-name">Blueprint Pattern</div>
+              <div class="pat-type" style="color:var(--accent3);">Flask — Modular Routing</div>
+            </div>
+          </div>
+          <div class="pat-desc">Phân chia ứng dụng thành 5 module độc lập, mỗi module là 1 Blueprint riêng. Dễ bảo trì,
+            mở rộng, kiểm thử.</div>
+          <div class="code">
+            <span class="cm"># 5 Blueprints — phân tách rõ ràng</span>
+            app.<span class="fn">register_blueprint</span>(auth_bp)
+            <span class="cm"># /login, /logout</span>
+            app.<span class="fn">register_blueprint</span>(dashboard_bp)
+            <span class="cm"># / (camera + real-time)</span>
+            app.<span class="fn">register_blueprint</span>(admin_bp)
+            <span class="cm"># /admin (CRUD)</span>
+            app.<span class="fn">register_blueprint</span>(api_bp)
+            <span class="cm"># /api/* (REST JSON)</span>
+            app.<span class="fn">register_blueprint</span>(report_bp)
+            <span class="cm"># /export CSV+PDF</span>
+          </div>
+        </div>
+        <div class="pat">
+          <div class="pat-h">
+            <div class="pat-ico" style="background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.25);">
+              &#9201;&#65039;</div>
+            <div>
+              <div class="pat-name">Async Thread Safety</div>
+              <div class="pat-type" style="color:var(--success);">threading.Lock() + ThreadPoolExecutor</div>
+            </div>
+          </div>
+          <div class="pat-desc">DeepFace chạy async trong thread riêng, dùng Lock bảo vệ state. gen_frames dùng executor
+            chia sẻ với timeout 3s — tránh crash stream.</div>
+          <div class="code">
+            <span class="cm"># Timeout protection</span>
+            executor = <span class="fn">ThreadPoolExecutor</span>(max_workers=<span class="nm">1</span>)
+            <span class="kw">try</span>:
+            future = executor.<span class="fn">submit</span>(
+            processor.process, frame)
+            result = future.<span class="fn">result</span>(timeout=<span class="nm">3.0</span>)
+            <span class="kw">except</span> TimeoutError:
+            future.<span class="fn">cancel</span>()
+            result = frame <span class="cm"># skip frame</span>
+          </div>
+        </div>
+        <div class="pat">
+          <div class="pat-h">
+            <div class="pat-ico" style="background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.25);">
+              &#128274;</div>
+            <div>
+              <div class="pat-name">Security Layers</div>
+              <div class="pat-type" style="color:var(--warning);">Flask-Login + Flask-WTF CSRF</div>
+            </div>
+          </div>
+          <div class="pat-desc">Xác thực session Flask-Login (@login_required), CSRF token tự động trên mỗi form POST,
+            API JSON được exempt (Same-Origin).</div>
+          <div class="code">
+            <span class="cm"># 3 lớp bảo mật</span>
+            csrf = <span class="fn">CSRFProtect</span>(app)
+            <span class="cm"># Auto validate token mỗi POST</span>
+            csrf.<span class="fn">exempt</span>(api_bp)
+            <span class="cm"># JSON API: Same-Origin bảo vệ</span>
+
+            <span class="kw">@</span>admin_bp.route(<span class="st2">"/students/add"</span>)
+            <span class="kw">@</span><span class="fn">login_required</span> <span class="cm"># Auth check</span>
+            <span class="kw">def</span> <span class="fn">add_student</span>():
+            <span class="cm"># CSRF tự động check</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- S7 AI MODULES -->
+    <section class="slide" id="s7" data-section="AI Modules">
+      <div style="text-align:center;margin-bottom:14px;">
+        <span class="tag tag-a anim">AI Core</span>
+        <h2 class="st anim" style="margin-top:8px;">8 AI Modules — Hoạt động song song</h2>
+        <p class="sub anim">Mỗi module xử lý 1 khía cạnh vi phạm, kết quả tổng hợp vào Risk Score</p>
+      </div>
+      <div class="aig">
+        <div class="ai c1 anim">
+          <div class="ai-num">01</div>
+          <div class="ai-i">&#128566;</div>
+          <div class="ai-n">Face Detection</div>
+          <div class="ai-lib">MediaPipe Face Mesh</div>
+          <div class="ai-d">468 landmarks 3D, phát hiện 0/1/nhiều khuôn mặt, xác định vùng mặt bằng bounding box</div>
+          <div class="ai-m" style="color:var(--accent);">→ WRONG_COUNT</div>
+        </div>
+        <div class="ai c2 anim">
+          <div class="ai-num">02</div>
+          <div class="ai-i">&#128208;</div>
+          <div class="ai-n">Head Pose 3D</div>
+          <div class="ai-lib">OpenCV solvePnP</div>
+          <div class="ai-d">Chiếu 6 điểm 3D model lên landmarks 2D, tính Pitch/Yaw/Roll chính xác &lt;5° sai số</div>
+          <div class="ai-m" style="color:var(--accent3);">Yaw &gt;25° → HEAD_TURNED</div>
+        </div>
+        <div class="ai c3 anim">
+          <div class="ai-num">03</div>
+          <div class="ai-i">&#128065;&#65039;</div>
+          <div class="ai-n">Gaze Tracking</div>
+          <div class="ai-lib">MediaPipe Iris LM</div>
+          <div class="ai-d">Phát hiện iris center trong eye bounds, tính tỷ lệ lệch X/Y — Gaze Score &gt;0.35 = nhìn
+            ngoài</div>
+          <div class="ai-m" style="color:#a855f7;">→ LOOKING_AWAY</div>
+        </div>
+        <div class="ai c4 anim">
+          <div class="ai-num">04</div>
+          <div class="ai-i">&#128522;</div>
+          <div class="ai-n">Emotion AI</div>
+          <div class="ai-lib">DeepFace (async thread)</div>
+          <div class="ai-d">Nhận diện 7 cảm xúc (happy/sad/angry/fear/disgust/surprise/neutral), chạy async không block
+            cam</div>
+          <div class="ai-m" style="color:var(--success);">cập nhật mỗi 2s</div>
+        </div>
+        <div class="ai c5 anim">
+          <div class="ai-num">05</div>
+          <div class="ai-i">&#9995;</div>
+          <div class="ai-n">Hand Detection</div>
+          <div class="ai-lib">MediaPipe Hands</div>
+          <div class="ai-d">21 landmarks mỗi bàn tay, phát hiện tay trong frame — hành vi truyền phao, viết giấy bất
+            thường</div>
+          <div class="ai-m" style="color:var(--warning);">→ HAND_DETECTED</div>
+        </div>
+        <div class="ai c6 anim">
+          <div class="ai-num">06</div>
+          <div class="ai-i">&#128241;</div>
+          <div class="ai-n">Object Detection</div>
+          <div class="ai-lib">YOLOv8-nano (6MB)</div>
+          <div class="ai-d">COCO 80 classes, confidence ≥50%, phát hiện phone/book/laptop trong vùng thi</div>
+          <div class="ai-m" style="color:var(--danger);">→ PHONE (+20pt)</div>
+        </div>
+        <div class="ai c7 anim">
+          <div class="ai-num">07</div>
+          <div class="ai-i">&#128272;</div>
+          <div class="ai-n">Face Recognition</div>
+          <div class="ai-lib">DeepFace VGG-Face</div>
+          <div class="ai-d">So sánh khuôn mặt với ảnh đăng ký, cosine similarity, xác thực mỗi 10s — độ chính xác 97.4%
+          </div>
+          <div class="ai-m" style="color:#f97316;">→ FACE_MISMATCH (+15pt)</div>
+        </div>
+        <div class="ai c8 anim">
+          <div class="ai-num">08</div>
+          <div class="ai-i">&#128483;&#65039;</div>
+          <div class="ai-n">Lip Movement</div>
+          <div class="ai-lib">Mouth Aspect Ratio (MAR)</div>
+          <div class="ai-d">MAR = khoảng cách dọc / ngang miệng từ 6 landmarks, ngưỡng MAR &gt;0.3 kéo dài ≥20 frames
+          </div>
+          <div class="ai-m" style="color:var(--pink);">→ WHISPERING (+8pt)</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- S8 RISK SCORE -->
+    <section class="slide" id="s8" data-section="Thuật toán">
+      <div style="text-align:center;margin-bottom:16px;">
+        <span class="tag tag-w anim">Điểm sáng tạo</span>
+        <h2 class="st anim" style="margin-top:10px;">Risk Score Algorithm — Điểm Gian Lận Tổng Hợp</h2>
+        <div class="dvd anim" style="margin:8px auto;"></div>
+      </div>
+      <div class="rl anim">
+        <div>
+          <div class="rfc">
+            <div style="font-size:11px;font-weight:700;margin-bottom:7px;">Công thức tính Risk Score</div>
+            <div class="rform">
+              <span class="cm"># Trọng số mỗi loại vi phạm:</span>
+              WEIGHTS = {
+              <span class="st2">"PHONE_DETECTED"</span>: <span class="nm">20</span>, <span class="cm"># Nguy hiểm
+                nhất</span>
+              <span class="st2">"FACE_MISMATCH"</span>: <span class="nm">15</span>, <span class="cm"># Tráo thí
+                sinh</span>
+              <span class="st2">"WRONG_COUNT"</span>: <span class="nm">12</span>, <span class="cm"># Nhiều người</span>
+              <span class="st2">"HEAD_TURNED"</span>: <span class="nm">8</span>, <span class="cm"># Nhìn ngoài</span>
+              <span class="st2">"WHISPERING"</span>: <span class="nm">8</span>, <span class="cm"># Thì thầm</span>
+              <span class="st2">"LOOKING_AWAY"</span>: <span class="nm">6</span>, <span class="cm"># Nhìn lệch</span>
+              <span class="st2">"HAND_DETECTED"</span>: <span class="nm">5</span>, <span class="cm"># Tay lạ</span>
+              }
+              risk = <span class="fn">min</span>(<span class="nm">100</span>, <span class="fn">sum</span>(WEIGHTS[v]
+              <span class="kw">for</span> v <span class="kw">in</span> viols))
+            </div>
+            <div style="font-size:10px;font-weight:700;margin-bottom:7px;margin-top:9px;">Trọng số vi phạm</div>
+            <div class="vw-row"><span class="vw-n">PHONE_DETECTED</span>
+              <div class="vw-b" style="background:linear-gradient(90deg,#ef4444,#f87171);flex:2;"></div><span
+                class="vw-v" style="color:#ef4444;">20</span>
+            </div>
+            <div class="vw-row"><span class="vw-n">FACE_MISMATCH</span>
+              <div class="vw-b" style="background:linear-gradient(90deg,#f97316,#fb923c);flex:1.5;"></div><span
+                class="vw-v" style="color:#f97316;">15</span>
+            </div>
+            <div class="vw-row"><span class="vw-n">WRONG_COUNT</span>
+              <div class="vw-b" style="background:linear-gradient(90deg,#f59e0b,#fbbf24);flex:1.2;"></div><span
+                class="vw-v" style="color:#f59e0b;">12</span>
+            </div>
+            <div class="vw-row"><span class="vw-n">HEAD_TURNED</span>
+              <div class="vw-b" style="background:linear-gradient(90deg,#6366f1,#818cf8);flex:.8;"></div><span
+                class="vw-v" style="color:#6366f1;">8</span>
+            </div>
+            <div class="vw-row"><span class="vw-n">WHISPERING</span>
+              <div class="vw-b" style="background:linear-gradient(90deg,#a855f7,#c084fc);flex:.8;"></div><span
+                class="vw-v" style="color:#a855f7;">8</span>
+            </div>
+            <div class="vw-row"><span class="vw-n">LOOKING_AWAY</span>
+              <div class="vw-b" style="background:linear-gradient(90deg,#06b6d4,#22d3ee);flex:.6;"></div><span
+                class="vw-v" style="color:#06b6d4;">6</span>
+            </div>
+            <div class="vw-row"><span class="vw-n">HAND_DETECTED</span>
+              <div class="vw-b" style="background:linear-gradient(90deg,#10b981,#34d399);flex:.5;"></div><span
+                class="vw-v" style="color:#10b981;">5</span>
+            </div>
+          </div>
+        </div>
+        <div class="rlevs">
+          <div style="font-size:10.5px;font-weight:700;margin-bottom:10px;">Mức độ cảnh báo</div>
+          <div class="rring-wrap">
+            <div class="rring">
+              <svg viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="10" />
+                <circle cx="60" cy="60" r="50" fill="none" stroke="url(#rg)" stroke-width="10" stroke-dasharray="314"
+                  stroke-dashoffset="157" stroke-linecap="round" />
+                <defs>
+                  <linearGradient id="rg" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" style="stop-color:#10b981" />
+                    <stop offset="50%" style="stop-color:#f59e0b" />
+                    <stop offset="100%" style="stop-color:#ef4444" />
+                  </linearGradient>
+                </defs>
+              </svg>
+              <div class="rring-val">
+                <div class="rring-n">47</div>
+                <div class="rring-l">DEMO</div>
+              </div>
+            </div>
+          </div>
+          <div class="rlev" style="border-color:rgba(16,185,129,.3);background:rgba(16,185,129,.05);">
+            <div class="rdot" style="background:#10b981;"></div>
+            <div>
+              <div class="rn">NORMAL</div>
+              <div class="ract">Theo dõi bình thường</div>
+            </div>
+            <div class="rrange" style="color:#10b981;">0–39</div>
+          </div>
+          <div class="rlev" style="border-color:rgba(245,158,11,.3);background:rgba(245,158,11,.05);">
+            <div class="rdot" style="background:#f59e0b;"></div>
+            <div>
+              <div class="rn">WARNING</div>
+              <div class="ract">Cảnh báo âm thanh Tone 1 (440Hz)</div>
+            </div>
+            <div class="rrange" style="color:#f59e0b;">40–69</div>
+          </div>
+          <div class="rlev" style="border-color:rgba(239,68,68,.3);background:rgba(239,68,68,.05);">
+            <div class="rdot" style="background:#ef4444;animation:pulseRing 2s infinite;"></div>
+            <div>
+              <div class="rn">DANGER</div>
+              <div class="ract">Cảnh báo gấp Tone 2 + Flash UI</div>
+            </div>
+            <div class="rrange" style="color:#ef4444;">70–100</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- S9 DASHBOARD -->
+    <section class="slide" id="s9" data-section="Giao diện">
+      <div style="text-align:center;margin-bottom:12px;">
+        <span class="tag tag-s anim">Dashboard Live</span>
+        <h2 class="st anim" style="margin-top:8px;">Giao diện Dual-Dashboard — Giám sát real-time</h2>
+        <p class="sub anim">Theo dõi đồng thời Camera mặt đối mặt & Camera điện thoại góc rộng</p>
+      </div>
+      <div class="demo-lay anim">
+        <div class="cam">
+          <div class="cam-in">
+            <div class="hud-tl">
+              <div class="hl">FACE DETECTED</div>
+              <div class="hv">1 person · conf 0.97</div>
+              <div class="hl" style="margin-top:3px;">HEAD POSE</div>
+              <div class="hv">Yaw: 12.3° Pitch: -5.1°</div>
+            </div>
+            <div class="hud-tr">
+              <div class="hl" style="text-align:right;">EMOTION</div>
+              <div class="hv">neutral</div>
+              <div class="hl" style="margin-top:3px;text-align:right;">GAZE SCORE</div>
+              <div class="hv">0.18 — OK</div>
+            </div>
+            <div class="hud-bl">
+              <div class="hv" style="color:rgba(16,185,129,.9);">● ĐANG GHI</div>
+              <div class="hl">Phiên #5 · 00:12:34</div>
+            </div>
+            <div class="hud-br">
+              <div class="hl" style="text-align:right;">MAR</div>
+              <div class="hv">0.12 — closed</div>
+              <div class="hl" style="margin-top:3px;text-align:right;">YOLO</div>
+              <div class="hv">no objects</div>
+            </div>
+            <div class="cam-face">
+              <div class="cam-face-em">&#129489;</div>
+              <div class="scan-ln"></div>
+            </div>
+            <div class="cnr cnr-tl"></div>
+            <div class="cnr cnr-tr"></div>
+            <div class="cnr cnr-bl"></div>
+            <div class="cnr cnr-br"></div>
+            <div class="cam-status">● BÌNH THƯỜNG</div>
+          </div>
+        </div>
+        <div class="side">
+          <div class="sw">
+            <div class="sw-t">Risk Score · Thời gian thực</div>
+            <div class="mg">
+              <div class="mk">
+                <div class="mk-v" style="color:#10b981;">12</div>
+                <div class="mk-l">Risk Score</div>
+              </div>
+              <div class="mk">
+                <div class="mk-v" style="color:var(--accent);">3</div>
+                <div class="mk-l">Vi phạm</div>
+              </div>
+              <div class="mk">
+                <div class="mk-v" style="color:#06b6d4;">1</div>
+                <div class="mk-l">Khuôn mặt</div>
+              </div>
+              <div class="mk">
+                <div class="mk-v" style="color:#a855f7;">0</div>
+                <div class="mk-l">Đối tượng</div>
+              </div>
+            </div>
+            <div style="height:4px;border-radius:2px;background:rgba(255,255,255,.06);overflow:hidden;margin-top:6px;">
+              <div style="width:12%;height:100%;background:linear-gradient(90deg,#10b981,#34d399);border-radius:2px;">
+              </div>
+            </div>
+          </div>
+          <div class="sw">
+            <div class="sw-t">Vi phạm gần đây</div>
+            <div class="vf">
+              <div class="vi">
+                <div class="vd"></div>
+                <div class="vtx">HEAD_TURNED</div>
+                <div class="vt">14:23:05</div>
+              </div>
+              <div class="vi">
+                <div class="vd"></div>
+                <div class="vtx">LOOKING_AWAY</div>
+                <div class="vt">14:22:51</div>
+              </div>
+              <div class="vi">
+                <div class="vd"></div>
+                <div class="vtx">HAND_DETECT</div>
+                <div class="vt">14:21:30</div>
+              </div>
+            </div>
+          </div>
+          <div class="sw">
+            <div class="sw-t">Thí sinh</div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div
+                style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;">
+                &#129489;</div>
+              <div>
+                <div style="font-size:10px;font-weight:700;">Nguyễn Văn A</div>
+                <div style="font-size:8px;color:var(--muted);">SV001 · ✓ Đã xác thực</div>
+              </div>
+            </div>
+          </div>
+          <div class="sw">
+            <div class="sw-t">Cảnh báo âm thanh</div>
+            <div style="display:flex;gap:4px;">
+              <div
+                style="flex:1;padding:5px;border-radius:6px;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.2);text-align:center;font-size:8px;color:var(--warning);">
+                &#128276; CẢNH BÁO<br>440Hz</div>
+              <div
+                style="flex:1;padding:5px;border-radius:6px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);text-align:center;font-size:8px;color:var(--danger);">
+                &#128680; NGUY HIỂM<br>880Hz</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- S10 BÁO CÁO -->
+    <section class="slide" id="s10" data-section="Báo cáo">
+      <div style="text-align:center;margin-bottom:16px;">
+        <span class="tag tag-c anim">Analytics &amp; Export</span>
+        <h2 class="st anim" style="margin-top:10px;">Báo cáo phiên thi &amp; Xuất dữ liệu</h2>
+        <div class="dvd anim" style="margin:8px auto;"></div>
+      </div>
+      <div class="rep-lay anim">
+        <div class="rc">
+          <div class="rc-t">&#128202; Tổng hợp phiên thi</div>
+          <div class="kpi-r">
+            <div class="kb">
+              <div class="kv" style="color:#ef4444;">24</div>
+              <div class="kl">Vi phạm</div>
+            </div>
+            <div class="kb">
+              <div class="kv" style="color:#f59e0b;">67</div>
+              <div class="kl">Risk Score</div>
+            </div>
+            <div class="kb">
+              <div class="kv" style="color:var(--accent);">45'</div>
+              <div class="kl">Thời gian</div>
+            </div>
+            <div class="kb">
+              <div class="kv" style="color:var(--success);">18</div>
+              <div class="kl">Ảnh lưu</div>
+            </div>
+          </div>
+          <div style="font-size:8.5px;color:var(--muted);margin-bottom:3px;">Timeline vi phạm theo phút (Chart.js)</div>
+          <div class="bar-chart">
+            <div class="bc-bar"
+              style="height:20%;background:linear-gradient(180deg,rgba(99,102,241,.7),rgba(99,102,241,.2));"></div>
+            <div class="bc-bar"
+              style="height:35%;background:linear-gradient(180deg,rgba(99,102,241,.7),rgba(99,102,241,.2));"></div>
+            <div class="bc-bar"
+              style="height:60%;background:linear-gradient(180deg,rgba(245,158,11,.8),rgba(245,158,11,.2));"></div>
+            <div class="bc-bar"
+              style="height:45%;background:linear-gradient(180deg,rgba(99,102,241,.7),rgba(99,102,241,.2));"></div>
+            <div class="bc-bar"
+              style="height:85%;background:linear-gradient(180deg,rgba(239,68,68,.9),rgba(239,68,68,.2));"></div>
+            <div class="bc-bar"
+              style="height:55%;background:linear-gradient(180deg,rgba(245,158,11,.8),rgba(245,158,11,.2));"></div>
+            <div class="bc-bar"
+              style="height:40%;background:linear-gradient(180deg,rgba(99,102,241,.7),rgba(99,102,241,.2));"></div>
+            <div class="bc-bar"
+              style="height:70%;background:linear-gradient(180deg,rgba(239,68,68,.9),rgba(239,68,68,.2));"></div>
+          </div>
+        </div>
+        <div class="rc">
+          <div class="rc-t">&#127769; Phân bố loại vi phạm</div>
+          <div class="donut-w">
+            <div class="donut-m">
+              <div class="donut-hole"></div>
+            </div>
+            <div class="leg">
+              <div class="leg-r">
+                <div class="leg-d" style="background:#ef4444;"></div><span>HEAD_TURNED (38%)</span>
+              </div>
+              <div class="leg-r">
+                <div class="leg-d" style="background:#f59e0b;"></div><span>LOOKING_AWAY (20%)</span>
+              </div>
+              <div class="leg-r">
+                <div class="leg-d" style="background:#6366f1;"></div><span>WHISPERING (20%)</span>
+              </div>
+              <div class="leg-r">
+                <div class="leg-d" style="background:#10b981;"></div><span>HAND (14%)</span>
+              </div>
+              <div class="leg-r">
+                <div class="leg-d" style="background:#a855f7;"></div><span>PHONE (8%)</span>
+              </div>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:8px;">
+            <div
+              style="padding:5px;border-radius:6px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);text-align:center;font-size:9px;color:var(--muted2);">
+              &#128248; Gallery ảnh</div>
+            <div
+              style="padding:5px;border-radius:6px;background:rgba(99,102,241,.08);border:1px solid rgba(99,102,241,.2);text-align:center;font-size:9px;color:var(--muted2);">
+              &#128064; Lightbox</div>
+            <div
+              style="padding:5px;border-radius:6px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2);text-align:center;font-size:9px;color:var(--muted2);">
+              &#8644; Phím điều hướng</div>
+          </div>
+        </div>
+        <div class="rc">
+          <div class="rc-t">&#11015;&#65039; Xuất báo cáo</div>
+          <div class="exp-btn">
+            <div class="exp-ico" style="background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.25);">
+              &#128202;</div>
+            <div class="exp-info">
+              <div class="exp-name">Xuất CSV</div>
+              <div class="exp-desc">UTF-8 BOM · Tương thích Excel · Header đầy đủ</div>
+            </div>
+            <span
+              style="font-size:8px;font-weight:700;padding:2px 6px;border-radius:7px;background:rgba(16,185,129,.12);color:var(--success);">CSV</span>
+          </div>
+          <div class="exp-btn">
+            <div class="exp-ico" style="background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.25);">&#128196;
+            </div>
+            <div class="exp-info">
+              <div class="exp-name">Xuất PDF</div>
+              <div class="exp-desc">ReportLab A4 · Bảng màu · Tổng hợp + chi tiết</div>
+            </div>
+            <span
+              style="font-size:8px;font-weight:700;padding:2px 6px;border-radius:7px;background:rgba(239,68,68,.12);color:var(--danger);">PDF</span>
+          </div>
+          <div class="exp-btn">
+            <div class="exp-ico" style="background:rgba(99,102,241,.12);border:1px solid rgba(99,102,241,.25);">
+              &#128203;</div>
+            <div class="exp-info">
+              <div class="exp-name">Lọc phiên thi</div>
+              <div class="exp-desc">Lọc theo trạng thái: Tất cả / Đang thi / Kết thúc</div>
+            </div>
+            <span
+              style="font-size:8px;font-weight:700;padding:2px 6px;border-radius:7px;background:rgba(99,102,241,.12);color:var(--accent);">MỚI</span>
+          </div>
+        </div>
+        <div class="rc">
+          <div class="rc-t">&#128272; Bảo mật &amp; Quản lý</div>
+          <div class="sec-row" style="background:rgba(16,185,129,.06);border:1px solid rgba(16,185,129,.2);">
+            <span>&#9989;</span>
+            <div>
+              <div style="font-size:9.5px;font-weight:700;">CSRF Protection</div>
+              <div style="font-size:8px;color:var(--muted2);">Flask-WTF · Token ẩn mỗi form POST</div>
+            </div>
+          </div>
+          <div class="sec-row" style="background:rgba(99,102,241,.06);border:1px solid rgba(99,102,241,.2);">
+            <span>&#128273;</span>
+            <div>
+              <div style="font-size:9.5px;font-weight:700;">Session Auth</div>
+              <div style="font-size:8px;color:var(--muted2);">Flask-Login · @login_required mỗi route</div>
+            </div>
+          </div>
+          <div class="sec-row" style="background:rgba(6,182,212,.06);border:1px solid rgba(6,182,212,.2);">
+            <span>&#127761;</span>
+            <div>
+              <div style="font-size:9.5px;font-weight:700;">Dark / Light Mode</div>
+              <div style="font-size:8px;color:var(--muted2);">CSS Variables · localStorage persist</div>
+            </div>
+          </div>
+          <div class="sec-row" style="background:rgba(168,85,247,.06);border:1px solid rgba(168,85,247,.2);">
+            <span>&#128241;</span>
+            <div>
+              <div style="font-size:9.5px;font-weight:700;">Responsive UI</div>
+              <div style="font-size:8px;color:var(--muted2);">Hamburger menu · Phân trang tự động</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- S11 SO SÁNH -->
+    <section class="slide" id="s11" data-section="So sánh">
+      <div style="text-align:center;margin-bottom:16px;">
+        <span class="tag tag-w anim">Competitive Analysis</span>
+        <h2 class="st anim" style="margin-top:10px;">So sánh với các giải pháp hiện có</h2>
+        <div class="dvd anim" style="margin:8px auto;"></div>
+      </div>
+      <div class="cmp-wrap anim">
+        <table class="ct">
+          <thead>
+            <tr>
+              <th>Tiêu chí</th>
+              <th>ProctorU</th>
+              <th>Respondus</th>
+              <th>Examity</th>
+              <th class="ou">AI Proctoring System<br><span style="font-size:8px;font-weight:400;">(Đồ án này)</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Chi phí</td>
+              <td>$15–25/giờ</td>
+              <td>$40 license</td>
+              <td>$12–20/giờ</td>
+              <td class="ou-col"><span class="ph">Miễn phí</span></td>
+            </tr>
+            <tr>
+              <td>Offline / Online</td>
+              <td><span class="xm">&#10005; Online</span></td>
+              <td><span class="pt">~ Hybrid</span></td>
+              <td><span class="xm">&#10005; Online</span></td>
+              <td class="ou-col"><span class="ck">&#10003; Offline LAN</span></td>
+            </tr>
+            <tr>
+              <td>Phát hiện vi phạm</td>
+              <td>Screen, gaze</td>
+              <td>Screen only</td>
+              <td>Human review</td>
+              <td class="ou-col"><span class="ck">&#10003; 8 AI modules</span></td>
+            </tr>
+            <tr>
+              <td>Face Recognition</td>
+              <td><span class="ck">&#10003;</span></td>
+              <td><span class="xm">&#10005;</span></td>
+              <td><span class="ck">&#10003; Human</span></td>
+              <td class="ou-col"><span class="ck">&#10003; VGG 97.4%</span></td>
+            </tr>
+            <tr>
+              <td>Object Detection</td>
+              <td><span class="xm">&#10005;</span></td>
+              <td><span class="xm">&#10005;</span></td>
+              <td><span class="pt">~ Human</span></td>
+              <td class="ou-col"><span class="ck">&#10003; YOLOv8 real-time</span></td>
+            </tr>
+            <tr>
+              <td>Risk Score tự động</td>
+              <td><span class="xm">&#10005;</span></td>
+              <td><span class="xm">&#10005;</span></td>
+              <td><span class="xm">&#10005;</span></td>
+              <td class="ou-col"><span class="ck">&#10003; 0–100 real-time</span></td>
+            </tr>
+            <tr>
+              <td>Xuất PDF báo cáo</td>
+              <td><span class="pt">~ Có phí</span></td>
+              <td><span class="xm">&#10005;</span></td>
+              <td><span class="pt">~ Có phí</span></td>
+              <td class="ou-col"><span class="ck">&#10003; ReportLab miễn phí</span></td>
+            </tr>
+            <tr>
+              <td>Phần cứng</td>
+              <td>Internet+Cam</td>
+              <td>Windows</td>
+              <td>Internet+Cam</td>
+              <td class="ou-col"><span class="ck">&#10003; CPU phổ thông</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="cn anim">
+        &#10003; Đây là giải pháp <strong>duy nhất</strong> tích hợp đồng thời: Object Detection (YOLOv8) + Head Pose 3D
+        (solvePnP) + Lip Movement (MAR) + Risk Score — chạy offline, miễn phí
+      </div>
+    </section>
+
+    <!-- S12 KẾT QUẢ -->
+    <section class="slide" id="s12" data-section="Kết quả">
+      <div style="text-align:center;margin-bottom:16px;">
+        <span class="tag tag-s anim">Kết quả đạt được</span>
+        <h2 class="st anim" style="margin-top:10px;">Những gì hệ thống đã hoàn thành</h2>
+        <div class="dvd anim" style="margin:8px auto;"></div>
+      </div>
+      <div class="res-g">
+        <div class="res-c anim">
+          <div class="res-i">&#129504;</div>
+          <div class="res-v counter" data-target="8">0</div>
+          <div class="res-l">AI Detectors<br>hoạt động song song real-time</div>
+        </div>
+        <div class="res-c anim">
+          <div class="res-i">&#9889;</div>
+          <div class="res-v">~30 FPS</div>
+          <div class="res-l">Tốc độ xử lý video<br>ThreadPool timeout 3s</div>
+        </div>
+        <div class="res-c anim">
+          <div class="res-i">&#127919;</div>
+          <div class="res-v">97.4%</div>
+          <div class="res-l">Độ chính xác Face ID<br>DeepFace VGG-Face</div>
+        </div>
+        <div class="res-c anim">
+          <div class="res-i">&#128176;</div>
+          <div class="res-v">$0</div>
+          <div class="res-l">Chi phí triển khai<br>Open-source, CPU only</div>
+        </div>
+        <div class="res-c anim">
+          <div class="res-i">&#128203;</div>
+          <div class="res-v">2</div>
+          <div class="res-l">Định dạng xuất báo cáo<br>CSV + PDF (ReportLab A4)</div>
+        </div>
+        <div class="res-c anim">
+          <div class="res-i">&#128737;&#65039;</div>
+          <div class="res-v">3</div>
+          <div class="res-l">Lớp bảo mật<br>CSRF + Login + Role Auth</div>
+        </div>
+      </div>
+      <div class="ach-w">
+        <div class="ach anim">✓ MJPEG real-time stream</div>
+        <div class="ach anim">✓ WebSocket SocketIO</div>
+        <div class="ach anim">✓ Flask Blueprint pattern</div>
+        <div class="ach anim">✓ Facade AI Processor</div>
+        <div class="ach anim">✓ CSRF Protection</div>
+        <div class="ach anim">✓ Risk Score 0–100</div>
+        <div class="ach anim">✓ Đăng ký khuôn mặt qua webcam</div>
+        <div class="ach anim">✓ Xuất PDF + CSV</div>
+        <div class="ach anim">✓ Lọc phiên thi</div>
+        <div class="ach anim">✓ Dark / Light Mode</div>
+        <div class="ach anim">✓ Responsive mobile</div>
+        <div class="ach anim">✓ Cảnh báo âm thanh Web Audio</div>
+      </div>
+    </section>
+
+
+  </div>
+
+  <nav class="nav">
+    <button class="nav-btn" id="prevBtn" onclick="changeSlide(-1)" disabled>
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <polyline points="15 18 9 12 15 6" />
+      </svg>Trước
+    </button>
+    <div class="dots" id="dots"></div>
+    <span class="slide-counter" id="counter">1 / 13</span>
+    <button class="nav-btn" id="nextBtn" onclick="changeSlide(1)">
+      Tiếp<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <polyline points="9 18 15 12 9 6" />
+      </svg>
+    </button>
+  </nav>
+
+  <script>
+    const TOTAL = 13, SECS = ["Mở đầu", "Đặt vấn đề", "Mục tiêu", "Công nghệ", "Kiến trúc", "Thiết kế", "AI Modules", "Thuật toán", "Giao diện", "Báo cáo", "So sánh", "Kết quả", "Q&A"];
+    let cur = 0, busy = false;
+    const cv = document.getElementById('canvas-bg'), cx = cv.getContext('2d');
+    let W, H, pts = [];
+    function rsz() { W = cv.width = window.innerWidth; H = cv.height = window.innerHeight; }
+    function initPts() { pts = []; const n = Math.min(55, Math.floor(W * H / 18000)); for (let i = 0; i < n; i++)pts.push({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - .5) * .28, vy: (Math.random() - .5) * .28, r: Math.random() * 1.4 + .3, a: Math.random() * .35 + .08 }); }
+    function draw() { cx.clearRect(0, 0, W, H); pts.forEach(p => { p.x += p.vx; p.y += p.vy; if (p.x < 0) p.x = W; if (p.x > W) p.x = 0; if (p.y < 0) p.y = H; if (p.y > H) p.y = 0; cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, Math.PI * 2); cx.fillStyle = `rgba(99,102,241,${p.a})`; cx.fill(); }); for (let i = 0; i < pts.length; i++)for (let j = i + 1; j < pts.length; j++) { const dx = pts[i].x - pts[j].x, dy = pts[i].y - pts[j].y, d = Math.sqrt(dx * dx + dy * dy); if (d < 110) { cx.beginPath(); cx.strokeStyle = `rgba(99,102,241,${.07 * (1 - d / 110)})`; cx.lineWidth = .5; cx.moveTo(pts[i].x, pts[i].y); cx.lineTo(pts[j].x, pts[j].y); cx.stroke(); } } requestAnimationFrame(draw); }
+    window.addEventListener('resize', () => { rsz(); initPts(); }); rsz(); initPts(); draw();
+    const dotsEl = document.getElementById('dots');
+    for (let i = 0; i < TOTAL; i++) { const d = document.createElement('div'); d.className = 'dot' + (i === 0 ? ' active' : ''); d.onclick = () => goTo(i); dotsEl.appendChild(d); }
+    function ui() { document.getElementById('progress').style.width = `${((cur + 1) / TOTAL) * 100}%`; document.getElementById('slideNum').textContent = String(cur + 1).padStart(2, '0') + ' / ' + String(TOTAL).padStart(2, '0'); document.getElementById('counter').textContent = `${cur + 1} / ${TOTAL}`; document.getElementById('sectionBadge').textContent = SECS[cur]; document.querySelectorAll('.dot').forEach((d, i) => d.className = 'dot' + (i === cur ? ' active' : '')); document.getElementById('prevBtn').disabled = cur === 0; document.getElementById('nextBtn').disabled = cur === TOTAL - 1; }
+    function goTo(n) { if (busy || n === cur || n < 0 || n >= TOTAL) return; busy = true; const dir = n > cur ? 'up' : 'down'; const sl = document.querySelectorAll('.slide'); sl[cur].classList.remove('active'); sl[cur].classList.add(dir === 'up' ? 'exit-up' : 'exit-down'); setTimeout(() => { sl[cur].classList.remove('exit-up', 'exit-down'); cur = n; sl[cur].classList.add('active'); ui(); ctr(); setTimeout(() => busy = false, 450); }, 420); }
+    function changeSlide(d) { goTo(cur + d); }
+    function ctr() { document.querySelectorAll('.slide.active .counter').forEach(el => { const t = parseInt(el.dataset.target) || 0; const s = performance.now(); const f = parseInt(el.textContent) || 0; (function tick(now) { const p = Math.min((now - s) / 1100, 1); el.textContent = Math.round(f + (t - f) * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(tick); })(s); }); }
+    document.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); changeSlide(1); } if (e.key === 'ArrowLeft') { e.preventDefault(); changeSlide(-1); } if (e.key === 'f' || e.key === 'F') document.documentElement.requestFullscreen?.(); const n = parseInt(e.key); if (n >= 1 && n <= 9) goTo(n - 1); });
+    let ts = null; document.addEventListener('touchstart', e => ts = e.touches[0].clientX);
+    document.addEventListener('touchend', e => { if (!ts) return; const dx = e.changedTouches[0].clientX - ts; if (Math.abs(dx) > 50) changeSlide(dx < 0 ? 1 : -1); ts = null; });
+    ui(); ctr();
+  </script>
+</body>
+
+</html>

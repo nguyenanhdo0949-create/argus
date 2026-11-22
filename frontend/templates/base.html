@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}AI Proctoring System{% endblock %}</title>
+    <meta name="description" content="Hệ thống giám sát thi cử thông minh bằng AI — AI Exam Proctoring System v2.0">
+    <meta name="author" content="AI Proctoring Team">
+    <!-- CSRF token — dùng cho Ajax fetch() gửi POST request -->
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%236366f1'><path d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z'/></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css?v=2.2">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+<!-- ── Hamburger Button (mobile) ────────────────────── -->
+<button class="hamburger" id="hamburger-btn" aria-label="Toggle menu">
+    <span></span>
+    <span></span>
+    <span></span>
+</button>
+
+<!-- ── Sidebar Overlay (mobile backdrop) ─────────────── -->
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+<div class="app-layout">
+
+    <!-- ── Sidebar ─────────────────────────────────────────── -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                    <circle cx="12" cy="13" r="4"/>
+                </svg>
+            </div>
+            <div class="brand-text">
+                <div class="brand-name">AI Proctoring</div>
+                <div class="brand-version">v2.0 International</div>
+            </div>
+            <span class="live-badge">
+                <span class="live-dot"></span>LIVE
+            </span>
+        </div>
+
+        <nav class="sidebar-nav">
+            <div class="nav-section-label">Giám sát</div>
+
+            <a href="/" class="nav-item {% if request.path == '/' %}active{% endif %}">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
+                </svg>
+                Dashboard
+            </a>
+
+            <div class="nav-section-label">Quản lý</div>
+
+            <a href="/admin" class="nav-item {% if request.path == '/admin' %}active{% endif %}">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+                </svg>
+                Quản trị
+            </a>
+
+            <a href="/admin/register-face" class="nav-item {% if 'register' in request.path %}active{% endif %}">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+                </svg>
+                Face ID
+            </a>
+
+            <div class="nav-section-label">Phân tích</div>
+
+            <a href="/api/stats" class="nav-item" target="_blank">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+                </svg>
+                API Stats
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            {% if current_user.is_authenticated %}
+            <div class="sidebar-user">
+                <div class="user-avatar">{{ current_user.full_name[0] if current_user.full_name else 'A' }}</div>
+                <div class="user-info">
+                    <div class="user-name truncate">{{ current_user.full_name or current_user.username }}</div>
+                    <div class="user-role">{{ current_user.role }}</div>
+                </div>
+            </div>
+            <!-- Dark/Light mode toggle -->
+            <button class="btn btn-ghost btn-sm" id="theme-toggle" style="width:100%; justify-content:center; margin-bottom:6px;"
+                    onclick="toggleTheme()" title="Đổi giao diện">
+                <svg id="theme-icon-dark" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                    <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+                </svg>
+                <svg id="theme-icon-light" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+                <span id="theme-label">Light mode</span>
+            </button>
+            <a href="/logout" class="btn btn-ghost btn-sm" style="width:100%; justify-content:center;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
+                </svg>
+                Đăng xuất
+            </a>
+            {% endif %}
+        </div>
+    </aside>
+
+    <!-- ── Main Content ──────────────────────────────────── -->
+    <main class="main-content {% block body_class %}{% endblock %}">
+
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="flash-container">
+            {% for category, message in messages %}
+            <div class="flash flash-{{ category }}">
+                <span>{{ message }}</span>
+                <button class="flash-close" onclick="this.parentElement.remove()">×</button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/socket.io@4.7.5/dist/socket.io.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="/static/js/base.js"></script>
+<script>
+// Auto-hide flash messages after 4s
+document.querySelectorAll('.flash').forEach(el => {
+    setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.4s';
+        setTimeout(() => el.remove(), 400);
+    }, 4000);
+});
+
+// ── Dark / Light Mode Toggle ──────────────────────────
+function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('theme', theme);
+    const isDark = theme === 'dark';
+    const iconDark  = document.getElementById('theme-icon-dark');
+    const iconLight = document.getElementById('theme-icon-light');
+    const label     = document.getElementById('theme-label');
+    if (iconDark)  iconDark.style.display  = isDark ? '' : 'none';
+    if (iconLight) iconLight.style.display = isDark ? 'none' : '';
+    if (label)     label.textContent       = isDark ? 'Light mode' : 'Dark mode';
+}
+
+function toggleTheme() {
+    const current = document.documentElement.getAttribute('data-theme') || 'dark';
+    applyTheme(current === 'dark' ? 'light' : 'dark');
+}
+
+// Load saved theme on page load
+(function() {
+    const saved = localStorage.getItem('theme') || 'dark';
+    applyTheme(saved);
+})();
+
+// ── CSRF helper cho fetch() ────────────────────────────
+window.getCsrfToken = function() {
+    return document.querySelector('meta[name="csrf-token"]')?.content || '';
+};
+</script>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

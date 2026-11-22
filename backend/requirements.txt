@@ -1,0 +1,18 @@
+# ── Core ──
+flask==3.1.1
+flask-socketio==5.5.1
+flask-login==0.6.3
+werkzeug>=3.0.0
+
+# ── AI / Computer Vision ──
+opencv-python==4.11.0.86
+mediapipe==0.10.21
+deepface==0.0.93
+ultralytics==8.3.145
+
+# ── Utilities ──
+numpy<2
+scipy
+Pillow
+# Protobuf: dùng version mới cho TF, mediapipe chạy với PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python
+protobuf>=6.31.1

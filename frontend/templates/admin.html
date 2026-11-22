@@ -1,0 +1,332 @@
+{% extends "base.html" %}
+{% block title %}Quản trị — AI Proctoring v2.0{% endblock %}
+
+{% block content %}
+<div class="admin-layout">
+
+    <!-- Stats Overview -->
+    <div class="admin-stats">
+        <div class="glass-card stat-overview">
+            <div class="stat-icon" style="background: linear-gradient(135deg, #6366f1, #8b5cf6);">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </div>
+            <div>
+                <div class="stat-big-value">{{ stats.total_students }}</div>
+                <div class="stat-big-label">Thí sinh</div>
+            </div>
+        </div>
+        <div class="glass-card stat-overview">
+            <div class="stat-icon" style="background: linear-gradient(135deg, #10b981, #34d399);">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            </div>
+            <div>
+                <div class="stat-big-value">{{ stats.total_sessions }}</div>
+                <div class="stat-big-label">Phiên thi</div>
+            </div>
+        </div>
+        <div class="glass-card stat-overview">
+            <div class="stat-icon" style="background: linear-gradient(135deg, #ef4444, #f97316);">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            </div>
+            <div>
+                <div class="stat-big-value">{{ stats.total_violations }}</div>
+                <div class="stat-big-label">Vi phạm</div>
+            </div>
+        </div>
+        <div class="glass-card stat-overview">
+            <div class="stat-icon" style="background: linear-gradient(135deg, #f59e0b, #fcd34d);">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            </div>
+            <div>
+                <div class="stat-big-value">{{ stats.active_sessions }}</div>
+                <div class="stat-big-label">Đang thi</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row — dùng class thay inline style -->
+    <div class="admin-charts-row">
+        <div class="glass-card">
+            <div class="card-header">
+                <h2>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                    Phân bố loại vi phạm
+                </h2>
+            </div>
+            <div style="padding: 12px 20px 16px; height: 200px; position: relative;">
+                <canvas id="violation-type-chart"></canvas>
+            </div>
+        </div>
+        <div class="glass-card">
+            <div class="card-header">
+                <h2>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                    Vi phạm gần đây
+                </h2>
+            </div>
+            <div style="padding: 12px 20px 16px; height: 200px; position: relative;">
+                <canvas id="recent-violations-chart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Grid -->
+    <div class="admin-grid">
+        <!-- Students Section -->
+        <div class="glass-card">
+            <div class="card-header">
+                <h2>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                    Quản lý thí sinh
+                </h2>
+                <span class="tag tag-info">{{ students|length }} thí sinh</span>
+            </div>
+            <form method="POST" action="/admin/students/add" class="inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-row">
+                    <input type="text" name="student_code" placeholder="Mã SV (VD: SV001)" required class="form-input">
+                    <input type="text" name="full_name" placeholder="Họ tên đầy đủ" required class="form-input">
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        Thêm
+                    </button>
+                </div>
+            </form>
+            <div class="search-bar">
+                <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" id="student-search" placeholder="Tìm kiếm thí sinh..." oninput="filterTable('student-table', this.value)">
+            </div>
+            <!-- data-paginate bật pagination JS tự động -->
+            <div class="table-wrapper" data-paginate>
+                <table class="data-table" id="student-table">
+                    <thead>
+                        <tr>
+                            <th>Mã SV</th>
+                            <th>Họ tên</th>
+                            <th>Face ID</th>
+                            <th>Hành động</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in students %}
+                        <tr>
+                            <td><code>{{ s.student_code }}</code></td>
+                            <td>{{ s.full_name }}</td>
+                            <td>
+                                {% if s.face_image %}
+                                <span class="tag tag-success">✓ Đã đăng ký</span>
+                                {% else %}
+                                <span class="tag tag-warning">Chưa có</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div style="display:flex; gap:4px;">
+                                    <!-- Fix: truyền student_code để pre-select trên trang Face ID -->
+                                    <a href="/admin/register-face?code={{ s.student_code }}" class="btn btn-sm btn-ghost">Face ID</a>
+                                    <form method="POST" action="/admin/students/delete/{{ s.id }}" style="display:inline;">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Xóa thí sinh {{ s.full_name }}?')">Xóa</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        {% if not students %}
+                        <tr><td colspan="4" class="empty-row">Chưa có thí sinh nào</td></tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Sessions Section -->
+        <div class="glass-card">
+            <div class="card-header">
+                <h2>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                    Phiên thi
+                </h2>
+                <span class="tag tag-success pulse-tag">● {{ stats.active_sessions }} đang chạy</span>
+            </div>
+            <form method="POST" action="/admin/sessions/create" class="inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-row">
+                    <input type="text" name="title" placeholder="Tên phiên thi" required class="form-input">
+                    <select name="student_id" class="form-input">
+                        <option value="">-- Chọn thí sinh --</option>
+                        {% for s in students %}
+                        <option value="{{ s.id }}">{{ s.student_code }} — {{ s.full_name }}</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                        Bắt đầu
+                    </button>
+                </div>
+            </form>
+            <!-- Filter sessions theo trạng thái -->
+            <div style="padding: 8px 16px; border-bottom: 1px solid var(--border); display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                <span style="font-size:10px; color:var(--text-muted); font-weight:600; text-transform:uppercase;">Lọc:</span>
+                <button class="btn btn-sm active-filter" id="filter-all"    onclick="filterSessionsStatus('all')">Tất cả</button>
+                <button class="btn btn-ghost btn-sm"    id="filter-active"  onclick="filterSessionsStatus('active')">Đang thi</button>
+                <button class="btn btn-ghost btn-sm"    id="filter-ended"   onclick="filterSessionsStatus('ended')">Kết thúc</button>
+            </div>
+            <div class="table-wrapper" data-paginate id="sessions-table-wrapper">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Phiên thi</th>
+                            <th>Thí sinh</th>
+                            <th>Trạng thái</th>
+                            <th>Vi phạm</th>
+                            <th>Risk</th>
+                            <th>Hành động</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in sessions %}
+                        <tr>
+                            <td><code>#{{ s.id }}</code></td>
+                            <td>{{ s.title }}</td>
+                            <td>{{ s.student_name or '—' }}</td>
+                            <td>
+                                {% if s.status == 'active' %}
+                                <span class="tag tag-success pulse-tag">● Đang thi</span>
+                                {% else %}
+                                <span class="tag tag-muted">Kết thúc</span>
+                                {% endif %}
+                            </td>
+                            <td><span class="violation-num">{{ s.violation_count or 0 }}</span></td>
+                            <td>
+                                {% set risk = s.risk_score or 0 %}
+                                {% if risk >= 80 %}
+                                <span class="tag tag-danger">{{ risk|round(0)|int }}%</span>
+                                {% elif risk >= 40 %}
+                                <span class="tag tag-warning">{{ risk|round(0)|int }}%</span>
+                                {% else %}
+                                <span class="tag tag-success">{{ risk|round(0)|int }}%</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div style="display:flex; gap:4px; flex-wrap:wrap;">
+                                    {% if s.status == 'active' %}
+                                    <form method="POST" action="/admin/sessions/end/{{ s.id }}" style="display:inline;">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm btn-warning">Kết thúc</button>
+                                    </form>
+                                    {% endif %}
+                                    <a href="/admin/report/{{ s.id }}" class="btn btn-sm btn-ghost">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                                        Báo cáo
+                                    </a>
+                                    <a href="/admin/export/csv/{{ s.id }}" class="btn btn-sm btn-success">↓ CSV</a>
+                                    <a href="/admin/export/pdf/{{ s.id }}" class="btn btn-sm" style="background:rgba(239,68,68,0.15);color:#ef4444;border:1px solid rgba(239,68,68,0.3);">↓ PDF</a>
+                                    <form method="POST" action="/admin/sessions/delete/{{ s.id }}" style="display:inline;">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Xóa phiên thi #{{ s.id }} và toàn bộ vi phạm?')">Xóa</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        {% if not sessions %}
+                        <tr><td colspan="7" class="empty-row">Chưa có phiên thi nào</td></tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Violations Detail -->
+    {% if violations is defined and violations %}
+    <div class="glass-card">
+        <div class="card-header">
+            <h2>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+                Chi tiết vi phạm {% if selected_session %}(Phiên #{{ selected_session }}){% endif %}
+            </h2>
+            <a href="/admin/export/csv/{{ selected_session }}" class="btn btn-sm btn-success">↓ Xuất CSV</a>
+        </div>
+        <div class="table-wrapper" data-paginate>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Thời gian</th>
+                        <th>Loại</th>
+                        <th>Mức độ</th>
+                        <th>Cảm xúc</th>
+                        <th>Yaw (°)</th>
+                        <th>Gaze</th>
+                        <th>Ảnh</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for v in violations %}
+                    <tr>
+                        <td class="font-mono" style="font-size:11px;">{{ v.created_at }}</td>
+                        <td><span class="tag tag-danger">{{ v.type }}</span></td>
+                        <td>{{ v.severity }}</td>
+                        <td>{{ v.emotion or '—' }}</td>
+                        <td class="font-mono">{{ v.head_yaw }}°</td>
+                        <td class="font-mono">{{ v.gaze_score }}</td>
+                        <td>
+                            {% if v.image_path %}
+                            {% set img_name = v.image_path.replace('\\', '/').split('/')[-1] %}
+                            <a href="/violations/{{ img_name }}" target="_blank" class="btn btn-sm btn-ghost">Xem</a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// ── Filter sessions theo trạng thái ──────────────────
+function filterSessionsStatus(status) {
+    // Cập nhật active button
+    document.querySelectorAll('#filter-all, #filter-active, #filter-ended').forEach(btn => {
+        btn.className = 'btn btn-ghost btn-sm';
+    });
+    const activeBtn = document.getElementById('filter-' + (status === 'all' ? 'all' : status));
+    if (activeBtn) activeBtn.style.cssText = 'background:var(--accent-glow);color:var(--accent-light);border:1px solid var(--border-accent);';
+
+    // Filter rows
+    const wrapper = document.getElementById('sessions-table-wrapper');
+    if (!wrapper) return;
+    wrapper.querySelectorAll('tbody tr').forEach(row => {
+        if (status === 'all') {
+            row.style.display = '';
+        } else {
+            const statusCell = row.querySelector('td:nth-child(4)');
+            if (!statusCell) return;
+            const text = statusCell.textContent.trim().toLowerCase();
+            if (status === 'active') {
+                row.style.display = text.includes('đang') ? '' : 'none';
+            } else {
+                row.style.display = text.includes('kết') ? '' : 'none';
+            }
+        }
+    });
+
+    // Re-init pagination sau khi filter
+    if (wrapper && typeof paginateTable === 'function') {
+        // paginateTable là hàm internal của base.js — gọi qua trigger
+        const event = new CustomEvent('repaginate', { detail: wrapper });
+        document.dispatchEvent(event);
+    }
+}
+
+// Init: set nút Tất cả active
+document.getElementById('filter-all').style.cssText = 'background:var(--accent-glow);color:var(--accent-light);border:1px solid var(--border-accent);';
+</script>
+{% endblock %}
+

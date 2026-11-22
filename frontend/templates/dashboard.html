@@ -1,0 +1,295 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — AI Proctoring v2.0{% endblock %}
+{% block body_class %}dashboard-page{% endblock %}
+
+{% block content %}
+<div class="dashboard-grid" style="height: calc(100vh - 32px);">
+
+    <!-- CỘT TRÁI: 2 camera xếp dọc -->
+    <div class="cam-column">
+
+        <!-- Webcam chính (AI analysis) -->
+        <div class="cam-section">
+            <div class="cam-header">
+                <div class="cam-title">
+                    <div class="live-dot"></div>
+                    <span>Camera Chính — Real-time AI Analysis</span>
+                </div>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <a href="/wide" target="_blank" class="btn btn-primary" style="font-size: 11px; padding: 4px 8px; text-decoration: none; background: rgba(59,130,246,0.2); color: #60a5fa; border: 1px solid rgba(59,130,246,0.3); display: flex; align-items: center; gap: 4px;">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+                        Mở Dashboard Góc Rộng
+                    </a>
+                    <span class="cam-resolution" id="cam-info">1280×720</span>
+                </div>
+            </div>
+            <div class="cam-box">
+                <img id="cam-feed" src="/video_feed" alt="Camera feed">
+                <div class="cam-overlay-top" id="cam-status-overlay">
+                    <span class="cam-status-text normal" id="cam-status-text">NORMAL</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Phone Camera đã được tách sang Dashboard 2 (/wide) -->
+
+    </div>
+
+    <!-- Side Panel -->
+    <div class="side-panel">
+
+        <!-- Status Card -->
+        <div class="glass-card">
+            <div class="card-header">
+                <h2>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                    Trạng thái
+                </h2>
+            </div>
+            <div class="status-badge-wrapper">
+                <span class="status-badge badge-normal" id="status-badge">NORMAL</span>
+            </div>
+            <div class="face-match-info" id="face-match-info"></div>
+        </div>
+
+        <!-- Risk Score Card -->
+        <div class="glass-card">
+            <div class="card-header">
+                <h2>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    Risk Score — Điểm Gian Lận
+                </h2>
+            </div>
+            <div class="risk-meter-wrapper">
+                <div class="risk-label">
+                    <span class="risk-label-text">Mức độ rủi ro</span>
+                    <span class="risk-value text-success" id="risk-value">0</span>
+                </div>
+                <div class="risk-bar-track">
+                    <div class="risk-bar-fill risk-low" id="risk-bar" style="width:0%"></div>
+                </div>
+                <div style="display:flex; justify-content:space-between; margin-top:5px;">
+                    <span style="font-size:9px; color:var(--text-muted)">AN TOÀN</span>
+                    <span style="font-size:9px; color:var(--text-muted)">NGUY HIỂM</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Card -->
+        <div class="glass-card">
+            <div class="card-header">
+                <h2>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                    Thống kê phiên
+                </h2>
+            </div>
+            <div class="stat-grid">
+                <div class="stat-item">
+                    <div class="stat-value text-danger" id="vcount">0</div>
+                    <div class="stat-label">Vi phạm</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="elapsed">0:00</div>
+                    <div class="stat-label">Thời gian</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="emotion">--</div>
+                    <div class="stat-label">Cảm xúc</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value font-mono" id="gaze">0.00</div>
+                    <div class="stat-label">Gaze Score</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="face-count">0</div>
+                    <div class="stat-label">Khuôn mặt</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="objects">--</div>
+                    <div class="stat-label">Vật thể</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Head Pose Card -->
+        <div class="glass-card">
+            <div class="card-header">
+                <h2>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                    Góc đầu & Nhìn
+                </h2>
+            </div>
+            <div class="pose-info">
+                <div class="pose-row">
+                    <span class="pose-label">Pitch (gật)</span>
+                    <span class="pose-value" id="pitch">0.0°</span>
+                </div>
+                <div class="pose-row">
+                    <span class="pose-label">Yaw (quay)</span>
+                    <span class="pose-value" id="yaw">0.0°</span>
+                </div>
+                <div class="pose-row">
+                    <span class="pose-label">Roll (nghiêng)</span>
+                    <span class="pose-value" id="roll">0.0°</span>
+                </div>
+                <div class="meter-wrapper">
+                    <div class="meter-label">Độ lệch hướng nhìn</div>
+                    <div class="meter">
+                        <div class="meter-fill" id="yaw-meter"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Lip Movement Card -->
+        <div class="glass-card">
+            <div class="card-header">
+                <h2>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 4C20 4 17 8 12 8 7 8 4 4 4 4"/><path d="M4 20C4 20 7 16 12 16C17 16 20 20 20 20"/><path d="M12 8v8"/></svg>
+                    Lip Movement
+                </h2>
+            </div>
+            <div class="lip-indicator">
+                <div class="lip-dot" id="lip-dot"></div>
+                <span class="lip-text" id="lip-text">Bình thường</span>
+                <span class="lip-mar" id="lip-mar">MAR: 0.00</span>
+            </div>
+        </div>
+
+        <!-- Timeline Chart Card -->
+        <div class="glass-card">
+            <div class="card-header">
+                <h2>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                    Timeline Vi Phạm
+                </h2>
+            </div>
+            <div class="chart-container">
+                <canvas id="timeline-chart"></canvas>
+            </div>
+        </div>
+
+        <!-- Violations Log Card -->
+        <div class="glass-card">
+            <div class="card-header" style="justify-content: space-between;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <h2>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+                        Lịch sử vi phạm
+                    </h2>
+                    <span class="violation-counter" id="viol-counter">0</span>
+                </div>
+                <a href="/admin/export/csv/current" class="btn btn-primary" style="font-size: 12px; padding: 4px 8px; text-decoration: none;" id="export-csv-btn">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px; vertical-align: middle;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                    Xuất CSV
+                </a>
+            </div>
+            <div class="violation-list" id="viol-list">
+                <div class="violation-empty">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.4"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                    <p>Chưa có vi phạm</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="/static/js/dashboard.js"></script>
+
+<!-- IP Webcam modal -->
+<div id="ipwebcam-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75);
+     z-index:9999; align-items:center; justify-content:center;" onclick="this.style.display='none'">
+    <div style="background:#1e293b; border:1px solid #334155; border-radius:16px;
+                padding:24px; max-width:380px; width:92%;"
+         onclick="event.stopPropagation()">
+
+        <div style="font-size:17px; font-weight:700; margin-bottom:4px;">📡 Kết nối Phone Camera</div>
+        <div style="font-size:12px; color:#64748b; margin-bottom:18px;">Dùng app IP Webcam (miễn phí)</div>
+
+        <!-- Hướng dẫn -->
+        <div style="background:#0f172a; border-radius:10px; padding:14px; margin-bottom:16px; font-size:12px; line-height:1.9;">
+            <div><span style="color:#22c55e;">①</span> Cài <b style="color:#93c5fd;">IP Webcam</b> trên Play Store</div>
+            <div><span style="color:#22c55e;">②</span> Mở app → kéo xuống → nhấn <b style="color:#fbbf24;">Start server</b></div>
+            <div><span style="color:#22c55e;">③</span> App hiển thị địa chỉ dạng: <code style="color:#f472b6;">http://192.168.1.x:8080</code></div>
+            <div><span style="color:#22c55e;">④</span> Nhập địa chỉ đó vào ô bên dưới và nhấn Kết nối</div>
+        </div>
+
+        <!-- Input URL -->
+        <div style="margin-bottom:14px;">
+            <label style="font-size:11px; color:#94a3b8; margin-bottom:6px; display:block;">URL của IP Webcam app:</label>
+            <input id="ipwebcam-url-input" type="text"
+                   placeholder="http://192.168.1.20:8080"
+                   style="width:100%; padding:10px 12px; background:#0f172a;
+                          border:1px solid #3b82f6; border-radius:8px; color:#f1f5f9;
+                          font-family:monospace; font-size:13px; outline:none; box-sizing:border-box;">
+        </div>
+
+        <!-- Buttons -->
+        <div style="display:flex; gap:8px;">
+            <button onclick="connectIpWebcam()"
+                    style="flex:1; padding:10px; background:#22c55e; color:#fff; border:none;
+                           border-radius:8px; font-weight:700; cursor:pointer; font-size:13px;">
+                📡 Kết nối
+            </button>
+            <button onclick="disconnectIpWebcam()"
+                    style="padding:10px 14px; background:rgba(239,68,68,0.15);
+                           border:1px solid rgba(239,68,68,0.3); color:#f87171;
+                           border-radius:8px; cursor:pointer; font-size:13px;">
+                ✕ Ngắt
+            </button>
+            <button onclick="document.getElementById('ipwebcam-modal').style.display='none'"
+                    style="padding:10px 14px; background:rgba(100,116,139,0.15);
+                           border:1px solid #334155; color:#94a3b8;
+                           border-radius:8px; cursor:pointer; font-size:13px;">
+                Đóng
+            </button>
+        </div>
+
+        <div id="ipwebcam-msg" style="font-size:11px; margin-top:10px; min-height:16px; color:#94a3b8;"></div>
+    </div>
+</div>
+
+<script>
+function showIpWebcamModal() {
+    document.getElementById('ipwebcam-modal').style.display = 'flex';
+    // Hiển thị URL đang dùng nếu có
+    fetch('/phone/status').then(r=>r.json()).then(d=>{
+        if (d.pull_url) document.getElementById('ipwebcam-url-input').value = d.pull_url;
+    }).catch(()=>{});
+}
+
+function connectIpWebcam() {
+    const url = document.getElementById('ipwebcam-url-input').value.trim();
+    const msg = document.getElementById('ipwebcam-msg');
+    if (!url) { msg.textContent = '⚠ Vui lòng nhập URL'; msg.style.color='#f59e0b'; return; }
+
+    msg.textContent = '⏳ Đang kết nối...'; msg.style.color='#94a3b8';
+    fetch('/phone/set_url', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({url: url})
+    }).then(r=>r.json()).then(d=>{
+        if (d.ok) {
+            msg.textContent = '✅ Đang kết nối — chờ stream xuất hiện (~3 giây)';
+            msg.style.color = '#22c55e';
+        }
+    }).catch(e => {
+        msg.textContent = '❌ Lỗi: ' + e.message; msg.style.color='#ef4444';
+    });
+}
+
+function disconnectIpWebcam() {
+    fetch('/phone/set_url', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({url: ''})
+    }).then(()=>{
+        document.getElementById('ipwebcam-msg').textContent = '🔴 Đã ngắt kết nối';
+        document.getElementById('ipwebcam-msg').style.color = '#f87171';
+    });
+}
+</script>
+{% endblock %}

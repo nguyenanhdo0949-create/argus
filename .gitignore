@@ -1,0 +1,93 @@
+# ═══════════════════════════════════════════════════════════
+#  ARGUS — .gitignore
+#  Nguyên tắc: KHÔNG BAO GIỜ commit dữ liệu người thật (ảnh khuôn mặt,
+#  ảnh/video vi phạm, CSDL), bí mật (.env, khóa), hay file nhị phân lớn (model).
+# ═══════════════════════════════════════════════════════════
+
+# ── Python ──
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# ── Môi trường ảo ──
+.venv/
+.venv312/
+venv/
+env/
+ENV/
+
+# ── Node / Next.js ──
+node_modules/
+.next/
+out/
+.turbo/
+*.tsbuildinfo
+next-env.d.ts
+playwright-report/
+test-results/
+
+# ── IDE / OS ──
+.idea/
+.vscode/
+*.sublime-project
+*.sublime-workspace
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── Bí mật ──
+.env
+.env.*
+!.env.example
+secrets.py
+*.pem
+*.key
+!infra/**/*.example.pem
+
+# ── Dữ liệu người thật & dữ liệu runtime (KHÔNG commit) ──
+violations/
+face_db/
+reports/
+recordings/
+evidence/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite3
+stderr.txt
+*.log
+*.log.*
+ml/data/raw/
+ml/data/interim/
+ml/data/processed/
+ml/runs/
+runs/
+mlruns/
+
+# ── Model & media nhị phân lớn (tải bằng script, không commit) ──
+*.pt
+*.pth
+*.onnx
+*.engine
+*.task
+*.tflite
+*.mp4
+*.avi
+*.mkv
+*.ts
+!apps/web/**/*.ts
+!packages/**/*.ts
+models/
+*.cache

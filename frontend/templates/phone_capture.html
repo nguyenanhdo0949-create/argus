@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>📱 Phone Camera — AI Proctoring</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg:       #0f172a;
+            --surface:  #1e293b;
+            --border:   #334155;
+            --green:    #22c55e;
+            --red:      #ef4444;
+            --amber:    #f59e0b;
+            --blue:     #3b82f6;
+            --text:     #f1f5f9;
+            --muted:    #94a3b8;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* ── Header ── */
+        .header {
+            padding: 12px 16px;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+        .header-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+            font-size: 15px;
+        }
+        .live-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: var(--red);
+            animation: pulse 1.5s infinite;
+        }
+        .live-dot.active { background: var(--green); }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50%       { opacity: 0.5; transform: scale(0.8); }
+        }
+
+        /* ── Video ── */
+        .video-wrapper {
+            flex: 1;
+            position: relative;
+            background: #000;
+            overflow: hidden;
+        }
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            /* Flip video horizontally so overlay text is readable */
+            transform: scaleX(-1);
+            display: block;
+        }
+        /* Canvas ẩn dùng để chụp frame */
+        canvas { display: none; }
+
+        /* Overlay thông tin trên video */
+        .video-overlay {
+            position: absolute;
+            top: 10px; left: 10px; right: 10px;
+            display: flex;
+            justify-content: space-between;
+            pointer-events: none;
+        }
+        .overlay-badge {
+            background: rgba(0,0,0,0.6);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 4px 10px;
+            font-size: 12px;
+            font-weight: 600;
+            backdrop-filter: blur(4px);
+        }
+
+        /* ── Bottom Bar ── */
+        .bottom-bar {
+            background: var(--surface);
+            border-top: 1px solid var(--border);
+            padding: 12px 16px;
+            flex-shrink: 0;
+        }
+
+        /* Status Row */
+        .status-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .status-icon { font-size: 20px; }
+        .status-text { flex: 1; }
+        .status-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text);
+        }
+        .status-sub {
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 1px;
+        }
+
+        /* Stats row */
+        .stats-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .stat-pill {
+            flex: 1;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 6px 10px;
+            text-align: center;
+        }
+        .stat-pill .val {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--green);
+            font-variant-numeric: tabular-nums;
+        }
+        .stat-pill .lbl {
+            font-size: 10px;
+            color: var(--muted);
+            margin-top: 1px;
+        }
+
+        /* Button */
+        .btn-toggle {
+            width: 100%;
+            padding: 13px;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .btn-toggle.start {
+            background: var(--green);
+            color: #fff;
+        }
+        .btn-toggle.stop {
+            background: var(--red);
+            color: #fff;
+        }
+        .btn-toggle:active { opacity: 0.85; transform: scale(0.98); }
+        .btn-toggle:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        /* Warning modal */
+        .warn-banner {
+            display: none;
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid var(--red);
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 12px;
+            color: #fca5a5;
+            margin-bottom: 10px;
+        }
+        .warn-banner.show { display: block; }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <div class="header">
+        <div class="header-title">
+            <div class="live-dot" id="live-dot"></div>
+            <span>📱 Phone Camera</span>
+        </div>
+        <span id="fps-badge" style="font-size:12px; color:var(--muted);">0 FPS</span>
+    </div>
+
+    <!-- Video feed (camera sau) -->
+    <div class="video-wrapper">
+        <video id="video" autoplay playsinline muted></video>
+        <canvas id="canvas"></canvas>
+
+        <!-- Overlay -->
+        <div class="video-overlay">
+            <div class="overlay-badge" id="status-overlay" style="color:var(--amber);">
+                ⏸ Chưa bắt đầu
+            </div>
+            <div class="overlay-badge" id="res-badge">--</div>
+        </div>
+    </div>
+
+    <!-- Bottom controls -->
+    <div class="bottom-bar">
+
+        <!-- Warning banner -->
+        <div class="warn-banner" id="warn-banner"></div>
+
+        <!-- Status -->
+        <div class="status-row">
+            <div class="status-icon" id="status-icon">📵</div>
+            <div class="status-text">
+                <div class="status-label" id="status-label">Chưa kết nối</div>
+                <div class="status-sub" id="status-sub">Nhấn "Bắt đầu" để bật camera</div>
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-row">
+            <div class="stat-pill">
+                <div class="val" id="stat-fps">0</div>
+                <div class="lbl">FPS gửi</div>
+            </div>
+            <div class="stat-pill">
+                <div class="val" id="stat-frames">0</div>
+                <div class="lbl">Frames</div>
+            </div>
+            <div class="stat-pill">
+                <div class="val" id="stat-kb">0</div>
+                <div class="lbl">KB/frame</div>
+            </div>
+        </div>
+
+        <!-- Button -->
+        <button class="btn-toggle start" id="btn-toggle" onclick="toggleStream()">
+            🎥 Bắt đầu stream
+        </button>
+    </div>
+
+    <script>
+    'use strict';
+
+    // ── State ────────────────────────────────────────────────
+    let streaming    = false;
+    let mediaStream  = null;
+    let sendTimer    = null;
+    let frameCount   = 0;
+    let bytesSent    = 0;
+    let fpsCounter   = 0;
+    let lastFpsTime  = Date.now();
+    // Tự động dùng đúng origin (HTTPS port 5443 hoặc HTTP port 5000)
+    // Nếu truy cập qua HTTPS (5443) → gửi frame lên 5443
+    // Nếu truy cập qua HTTP (5000) → gửi frame lên 5000
+    let serverUrl    = window.location.origin;
+
+    // ── DOM ─────────────────────────────────────────────────
+    const video     = document.getElementById('video');
+    const canvas    = document.getElementById('canvas');
+    const ctx       = canvas.getContext('2d');
+    const btnToggle = document.getElementById('btn-toggle');
+
+    function $(id) { return document.getElementById(id); }
+
+    // ── Toggle stream ────────────────────────────────────────
+    async function toggleStream() {
+        if (!streaming) {
+            await startStream();
+        } else {
+            stopStream();
+        }
+    }
+
+    async function startStream() {
+        showWarn('');
+        btnToggle.disabled = true;
+        btnToggle.textContent = '⏳ Đang bật camera...';
+
+        try {
+            // Yêu cầu camera sau với độ phân giải cao nhất có thể
+            mediaStream = await navigator.mediaDevices.getUserMedia({
+                video: {
+                    facingMode: { ideal: 'environment' },  // Cam sau
+                    width:  { ideal: 1280 },
+                    height: { ideal: 720 },
+                },
+                audio: false,
+            });
+
+            video.srcObject = mediaStream;
+            await video.play();
+
+            // Cài canvas theo đúng kích thước video
+            const track    = mediaStream.getVideoTracks()[0];
+            const settings = track.getSettings();
+            canvas.width   = settings.width  || 1280;
+            canvas.height  = settings.height || 720;
+            $('res-badge').textContent = canvas.width + '×' + canvas.height;
+
+            streaming = true;
+            setUI(true);
+
+            // Bắt đầu gửi frame mỗi 200ms (~5 FPS) để chống sập server (MemoryError)
+            sendTimer = setInterval(sendFrame, 200);
+
+            // FPS counter update mỗi giây
+            setInterval(updateFps, 1000);
+
+        } catch (err) {
+            console.error('Camera error:', err);
+            let msg = 'Không mở được camera.';
+            if (err.name === 'NotAllowedError')  msg = '❌ Bạn chưa cấp quyền camera. Vào Cài đặt → trình duyệt → cho phép Camera.';
+            if (err.name === 'NotFoundError')    msg = '❌ Không tìm thấy camera.';
+            if (err.name === 'NotReadableError') msg = '❌ Camera đang được dùng bởi app khác.';
+            showWarn(msg);
+            setUI(false);
+        } finally {
+            btnToggle.disabled = false;
+        }
+    }
+
+    function stopStream() {
+        clearInterval(sendTimer);
+        sendTimer = null;
+        if (mediaStream) {
+            mediaStream.getTracks().forEach(t => t.stop());
+            mediaStream = null;
+        }
+        video.srcObject = null;
+        streaming = false;
+        setUI(false);
+    }
+
+    // ── Chụp và gửi frame ───────────────────────────────────
+    async function sendFrame() {
+        if (!streaming || video.readyState < 2) return;
+
+        // Vẽ frame video lên canvas
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+        // Chuyển canvas → Blob JPEG → gửi POST
+        canvas.toBlob(async function(blob) {
+            if (!blob) return;
+            try {
+                const res = await fetch(serverUrl + '/phone/upload', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'image/jpeg' },
+                    body: blob,
+                });
+                if (res.ok) {
+                    frameCount++;
+                    fpsCounter++;
+                    bytesSent += blob.size;
+                    $('stat-frames').textContent = frameCount;
+                    $('stat-kb').textContent = (blob.size / 1024).toFixed(1);
+                }
+            } catch (e) {
+                // Network error — thử lại frame sau
+                console.warn('Upload error:', e.message);
+            }
+        }, 'image/jpeg', 0.75);  // Quality 0.75 = cân bằng chất lượng/tốc độ
+    }
+
+    // ── FPS ─────────────────────────────────────────────────
+    function updateFps() {
+        const now     = Date.now();
+        const elapsed = (now - lastFpsTime) / 1000;
+        const fps     = Math.round(fpsCounter / elapsed);
+        fpsCounter   = 0;
+        lastFpsTime   = now;
+
+        $('stat-fps').textContent = fps;
+        $('fps-badge').textContent = fps + ' FPS';
+    }
+
+    // ── UI Helper ────────────────────────────────────────────
+    function setUI(active) {
+        if (active) {
+            btnToggle.className = 'btn-toggle stop';
+            btnToggle.innerHTML = '⏹ Dừng stream';
+            $('live-dot').classList.add('active');
+            $('status-overlay').textContent = '🔴 LIVE';
+            $('status-overlay').style.color = '#22c55e';
+            $('status-icon').textContent    = '📡';
+            $('status-label').textContent   = 'Đang stream lên Dashboard';
+            $('status-sub').textContent     = 'Camera sau đang hoạt động';
+        } else {
+            btnToggle.className = 'btn-toggle start';
+            btnToggle.innerHTML = '🎥 Bắt đầu stream';
+            $('live-dot').classList.remove('active');
+            $('status-overlay').textContent = '⏸ Đã dừng';
+            $('status-overlay').style.color = 'var(--amber)';
+            $('status-icon').textContent    = '📵';
+            $('status-label').textContent   = 'Chưa kết nối';
+            $('status-sub').textContent     = 'Nhấn "Bắt đầu" để bật camera';
+        }
+    }
+
+    function showWarn(msg) {
+        const el = $('warn-banner');
+        if (msg) {
+            el.textContent = msg;
+            el.classList.add('show');
+        } else {
+            el.classList.remove('show');
+        }
+    }
+
+    // Prevent screen sleep khi đang stream
+    let wakeLock = null;
+    async function keepAwake() {
+        try {
+            if ('wakeLock' in navigator) {
+                wakeLock = await navigator.wakeLock.request('screen');
+            }
+        } catch(e) { /* không hỗ trợ — bỏ qua */ }
+    }
+    keepAwake();
+    </script>
+
+</body>
+</html>
