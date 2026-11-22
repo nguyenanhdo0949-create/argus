@@ -8,6 +8,7 @@ Có thể thay bằng mô hình Apache-2.0 cùng định dạng (V.7) mà không
 
 from __future__ import annotations
 
+import threading
 from pathlib import Path
 
 import cv2
@@ -115,10 +116,13 @@ class _Base:
         shape = self.session.get_inputs()[0].shape
         self.size = int(shape[2]) if isinstance(shape[2], int) else size
         self.conf, self.iou = conf, iou
+        # DirectML không hỗ trợ gọi Run song song trên cùng một session ⇒ tuần tự hóa
+        self._lock = threading.Lock()
 
     def _run(self, img: npt.NDArray[np.uint8]) -> tuple[Arr, float, tuple[float, float]]:
         blob, r, (dx, dy) = letterbox(img, self.size)
-        raw = self.session.run(None, {self.input: blob})[0][0]
+        with self._lock:
+            raw = self.session.run(None, {self.input: blob})[0][0]
         return raw, r, (dx, dy)
 
 

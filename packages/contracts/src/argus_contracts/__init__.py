@@ -23,11 +23,18 @@ from argus_contracts.events import (
     EvidenceRef,
     SignalMinute,
 )
-from argus_contracts.policy import BehaviorParams, PolicyProfile, SessionPhase, default_policy
+from argus_contracts.policy import (
+    DEFAULT_BEHAVIOR_PARAMS,
+    BehaviorParams,
+    PolicyProfile,
+    SessionPhase,
+    default_policy,
+)
 from argus_contracts.session_config import CameraConfig, EdgeSessionConfig, SeatConfig
 
 __all__ = [
     "BEHAVIOR_META",
+    "DEFAULT_BEHAVIOR_PARAMS",
     "Behavior",
     "BehaviorFamily",
     "BehaviorMeta",

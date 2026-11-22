@@ -1352,46 +1352,46 @@ Next.js App Router · TypeScript strict · client API sinh tự động từ Ope
 
 #### P0 — Khởi động & nền móng · Tuần 1 (23/11 – 29/11/2026)
 
-- [ ] P0.1 `git init` tại thư mục dự án, commit nguyên trạng v1, gắn tag `v1.0-legacy`; liên kết repo GitHub của bạn; rà soát lịch sử repo xem đã đẩy ảnh khuôn mặt/ảnh vi phạm/CSDL lên public chưa (nếu có: gỡ bằng `git filter-repo` — **chỉ làm khi bạn đồng ý**).
-- [ ] P0.2 Chuyển v1 vào `legacy/v1/` (vẫn chạy được để đối chiếu); dọn file thừa (`yolov8n.pt` trùng, `debug_logo.py`, `embed_logo.py`, `stderr.txt`).
-- [ ] P0.3 Dựng monorepo: `uv` workspace (Python 3.12), `pnpm` workspace (Node 24), cấu trúc thư mục Phần III.4; task runner `just` (chạy được trên Windows và Linux).
-- [ ] P0.4 Chuẩn chất lượng: ruff, mypy, pytest, pre-commit, ESLint/Prettier, commitlint, EditorConfig.
-- [ ] P0.5 `infra/compose/dev.yml`: PostgreSQL 16, Valkey, NATS JetStream, S3-compatible storage, MediaMTX, Mailpit; Prometheus/Grafana (profile tùy chọn).
-- [ ] P0.6 Cài PyTorch bản CUDA (huấn luyện) + ONNX Runtime GPU (suy luận); script kiểm tra GPU (sửa B16).
-- [ ] P0.7 GitHub Actions: lint/type/test Python & TS, build Docker, quét bảo mật (gitleaks, pip-audit, npm audit, Trivy).
-- [ ] P0.8 Tài liệu: `docs/architecture/` (C4 mức 1–3 bằng Mermaid), 12 ADR (III.2), `CONTRIBUTING.md`, quy ước nhánh (trunk-based + nhánh tính năng ngắn), PR template, Definition of Done.
+- [x] P0.1 `git init` tại thư mục dự án, commit nguyên trạng v1, gắn tag `v1.0-legacy`; liên kết repo GitHub của bạn; rà soát lịch sử repo xem đã đẩy ảnh khuôn mặt/ảnh vi phạm/CSDL lên public chưa (nếu có: gỡ bằng `git filter-repo` — **chỉ làm khi bạn đồng ý**). — ✅ git init, commit v1, tag `v1.0-legacy` · ⏳ còn: liên kết repo GitHub + rà lịch sử (cần URL repo và sự đồng ý của bạn)
+- [x] P0.2 Chuyển v1 vào `legacy/v1/` (vẫn chạy được để đối chiếu); dọn file thừa (`yolov8n.pt` trùng, `debug_logo.py`, `embed_logo.py`, `stderr.txt`). — ✅
+- [ ] P0.3 Dựng monorepo: `uv` workspace (Python 3.12), `pnpm` workspace (Node 24), cấu trúc thư mục Phần III.4; task runner `just` (chạy được trên Windows và Linux). — ⏳ đã có uv workspace (Core) + môi trường riêng cho Edge và ML; còn pnpm workspace (làm cùng P3) và `just`
+- [ ] P0.4 Chuẩn chất lượng: ruff, mypy, pytest, pre-commit, ESLint/Prettier, commitlint, EditorConfig. — ⏳ đã có ruff + pytest (sạch); còn pre-commit, EditorConfig, ESLint/Prettier (P3), mypy chặt
+- [x] P0.5 `infra/compose/dev.yml`: PostgreSQL 16, Valkey, NATS JetStream, S3-compatible storage, MediaMTX, Mailpit; Prometheus/Grafana (profile tùy chọn). — ✅ (Prometheus/Grafana để P6)
+- [x] P0.6 Cài PyTorch bản CUDA (huấn luyện) + ONNX Runtime GPU (suy luận); script kiểm tra GPU (sửa B16). — ✅ PyTorch 2.11 + CUDA 12.8 (RTX 4050) trong `ml/`; ONNX Runtime DirectML cho Edge; `argus-edge doctor`/`bench`
+- [ ] P0.7 GitHub Actions: lint/type/test Python & TS, build Docker, quét bảo mật (gitleaks, pip-audit, npm audit, Trivy). — ⏳ để P7
+- [ ] P0.8 Tài liệu: `docs/architecture/` (C4 mức 1–3 bằng Mermaid), 12 ADR (III.2), `CONTRIBUTING.md`, quy ước nhánh (trunk-based + nhánh tính năng ngắn), PR template, Definition of Done. — ⏳ để P7
 
 **Bàn giao**: một lệnh dựng toàn bộ hạ tầng; CI xanh; tài liệu kiến trúc. **DoD**: máy mới clone về chạy được hạ tầng trong ≤ 15 phút theo README.
 
 #### P1 — Core Platform · Tuần 2–4 (30/11 – 20/12/2026)
 
-- [ ] P1.1 Khung FastAPI: cấu hình `pydantic-settings` (.env), log JSON (structlog), lỗi chuẩn RFC 9457, request-id, OpenTelemetry, health/readiness.
-- [ ] P1.2 CSDL: SQLAlchemy 2.0 async + asyncpg + Alembic; lược đồ Phần IV với đầy đủ FK, CHECK, UNIQUE, EXCLUDE; RLS đa tổ chức; dữ liệu mẫu (không dùng người thật).
-- [ ] P1.3 Identity & Access: Argon2id, JWT + refresh xoay vòng, TOTP 2FA, khóa lũy tiến, rate limit, RBAC + ABAC theo phạm vi và khung giờ, khởi tạo admin bằng CLI.
-- [ ] P1.4 Audit log bất biến (chuỗi băm) + middleware ghi hành động nhạy cảm + API xác minh toàn vẹn.
-- [ ] P1.5 Crypto service: envelope AES-256-GCM, blind index, xoay vòng khóa, crypto-shredding.
-- [ ] P1.6 Module Tổ chức & Hạ tầng: điểm thi, phòng, sơ đồ ghế, thiết bị, vòng đời Edge node.
-- [ ] P1.7 Module Thí sinh: CRUD, nhập Excel/CSV có báo cáo lỗi từng dòng, consent, API đăng ký khuôn mặt (nhận embedding, lưu mã hóa).
-- [ ] P1.8 Module Kỳ thi: kỳ thi, ca thi (máy trạng thái), mã đề, xếp phòng, xếp chỗ, phân công (ràng buộc CSDL).
-- [ ] P1.9 Module Vụ việc & Bằng chứng: máy trạng thái vụ việc, S3 + URL ký + SHA-256, xem xét, khiếu nại, niêm phong Merkle + Ed25519.
-- [ ] P1.10 Contracts & ingestion: lược đồ sự kiện dùng chung (Phụ lục C), consumer NATS idempotent, transactional outbox.
-- [ ] P1.11 Realtime Gateway: WebSocket có xác thực, đăng ký kênh theo ABAC, back-pressure.
-- [ ] P1.12 Kiểm thử: unit + integration (Testcontainers) + contract (Schemathesis); coverage domain ≥ 80%.
+- [x] P1.1 Khung FastAPI: cấu hình `pydantic-settings` (.env), log JSON (structlog), lỗi chuẩn RFC 9457, request-id, OpenTelemetry, health/readiness. — ✅ (OpenTelemetry để P6)
+- [x] P1.2 CSDL: SQLAlchemy 2.0 async + asyncpg + Alembic; lược đồ Phần IV với đầy đủ FK, CHECK, UNIQUE, EXCLUDE; RLS đa tổ chức; dữ liệu mẫu (không dùng người thật). — ✅ RLS trên 44 bảng, ràng buộc EXCLUDE/CHECK, trigger trạng thái & chỉ-ghi-thêm
+- [x] P1.3 Identity & Access: Argon2id, JWT + refresh xoay vòng, TOTP 2FA, khóa lũy tiến, rate limit, RBAC + ABAC theo phạm vi và khung giờ, khởi tạo admin bằng CLI. — ✅
+- [x] P1.4 Audit log bất biến (chuỗi băm) + middleware ghi hành động nhạy cảm + API xác minh toàn vẹn. — ✅ chuỗi băm + gốc Merkle theo ngày ký Ed25519
+- [x] P1.5 Crypto service: envelope AES-256-GCM, blind index, xoay vòng khóa, crypto-shredding. — ✅
+- [x] P1.6 Module Tổ chức & Hạ tầng: điểm thi, phòng, sơ đồ ghế, thiết bị, vòng đời Edge node. — ✅
+- [x] P1.7 Module Thí sinh: CRUD, nhập Excel/CSV có báo cáo lỗi từng dòng, consent, API đăng ký khuôn mặt (nhận embedding, lưu mã hóa). — ✅
+- [x] P1.8 Module Kỳ thi: kỳ thi, ca thi (máy trạng thái), mã đề, xếp phòng, xếp chỗ, phân công (ràng buộc CSDL). — ✅
+- [x] P1.9 Module Vụ việc & Bằng chứng: máy trạng thái vụ việc, S3 + URL ký + SHA-256, xem xét, khiếu nại, niêm phong Merkle + Ed25519. — ✅
+- [x] P1.10 Contracts & ingestion: lược đồ sự kiện dùng chung (Phụ lục C), consumer NATS idempotent, transactional outbox. — ✅ ingest HTTPS idempotent (event_id) + transactional outbox → NATS; thêm vụ việc cấp phòng (V16) và ngưỡng P_c cho hành vi mềm
+- [x] P1.11 Realtime Gateway: WebSocket có xác thực, đăng ký kênh theo ABAC, back-pressure. — ✅
+- [ ] P1.12 Kiểm thử: unit + integration (Testcontainers) + contract (Schemathesis); coverage domain ≥ 80%. — ⏳ 79 test unit+integration đều qua trên PostgreSQL thật; còn Schemathesis, đo coverage
 
 **Bàn giao**: API v1 có tài liệu OpenAPI; kịch bản "tạo kỳ thi → xếp chỗ → phân công → mở ca → nhận sự kiện giả lập → tạo vụ việc → xem xét → niêm phong" chạy được qua API. **DoD**: test xanh; 0 lỗi mức cao từ Bandit/Semgrep; mọi route có test 401/403.
 
 #### P2 — Edge AI Engine v2 · Tuần 4–8 (14/12/2026 – 17/01/2027)
 
-- [ ] P2.1 `vision-core`: trừu tượng nguồn (USB/RTSP/WebRTC/file), frame bus shared memory, đồng hồ đơn điệu + NTP, sức khỏe camera (che/mờ/đóng băng/dịch chuyển).
-- [ ] P2.2 Runtime suy luận: ONNX Runtime (CUDA → DirectML → CPU), model registry, script xuất ONNX FP16, benchmark tự động.
-- [ ] P2.3 Mô hình: detector người + vật thể (bản huấn luyện sẵn, fine-tune ở P4), pose, Face Landmarker (góc đầu từ ma trận biến đổi), embedding + cổng chất lượng, liveness thụ động.
-- [ ] P2.4 ByteTrack; công cụ hiệu chuẩn (homography mặt bàn + ngoại tham số); gán ghế Hungarian + hysteresis.
-- [ ] P2.5 Lớp tín hiệu: máy trạng thái theo giây cho V01–V10 và V16; baseline cá nhân; giai đoạn ca thi.
-- [ ] P2.6 Fusion engine (log-odds suy giảm theo thời gian, trọng số cấu hình) + Incident builder + hàng đợi ưu tiên.
-- [ ] P2.7 Recorder: segment H.264 2 giây, ring buffer, cắt clip pre/post-roll không mã hóa lại, ghi liên tục bitrate thấp, SHA-256, tải lên qua URL ký (sửa B1).
-- [ ] P2.8 Uplink: NATS store-and-forward; nhận cấu hình/chính sách từ Core; heartbeat + metrics Prometheus; supervisor & chế độ suy giảm.
-- [ ] P2.9 Replay harness: chạy pipeline tất định trên video ghi sẵn → JSON sự kiện (nền tảng cho P4 và kiểm thử hồi quy).
-- [ ] P2.10 Chế độ desk-cam (CBT/Remote): WebRTC/WHIP từ trình duyệt → MediaMTX → Edge; "phát hiện đang nói" theo phổ chuyển động môi (kế thừa ý tưởng MAR của v1).
+- [ ] P2.1 `vision-core`: trừu tượng nguồn (USB/RTSP/WebRTC/file), frame bus shared memory, đồng hồ đơn điệu + NTP, sức khỏe camera (che/mờ/đóng băng/dịch chuyển). — ⏳ đã có: nguồn RTSP/USB/file (luồng riêng, giữ khung mới nhất, tự kết nối lại), sức khỏe camera che/tối/mờ/đóng băng/xoay (tương quan pha); còn: WebRTC, shared memory
+- [x] P2.2 Runtime suy luận: ONNX Runtime (CUDA → DirectML → CPU), model registry, script xuất ONNX FP16, benchmark tự động. — ✅ CUDA → DirectML → CPU, manifest SHA-256, `scripts/export_yolo.py`, benchmark (FP32; FP16/TensorRT để P6)
+- [ ] P2.3 Mô hình: detector người + vật thể (bản huấn luyện sẵn, fine-tune ở P4), pose, Face Landmarker (góc đầu từ ma trận biến đổi), embedding + cổng chất lượng, liveness thụ động. — ⏳ đã có YOLO11n-pose, YOLO11n/YOLO11s-ROI, FaceLandmarker (hướng đầu từ 478 điểm 3D + blendshape), YuNet+SFace có cổng chất lượng; còn liveness thụ động
+- [x] P2.4 ByteTrack; công cụ hiệu chuẩn (homography mặt bàn + ngoại tham số); gán ghế Hungarian + hysteresis. — ✅ ByteTrack hai tầng, homography từ API hiệu chuẩn, Hungarian + trễ, chế độ ghế ảo khi chưa hiệu chuẩn (wizard giao diện ở P3.6)
+- [x] P2.5 Lớp tín hiệu: máy trạng thái theo giây cho V01–V10 và V16; baseline cá nhân; giai đoạn ca thi. — ✅ máy trạng thái theo giây (V01–V10, V12, V16), đường cơ sở cá nhân, giai đoạn phát/làm/thu bài
+- [x] P2.6 Fusion engine (log-odds suy giảm theo thời gian, trọng số cấu hình) + Incident builder + hàng đợi ưu tiên. — ✅ log-odds có bán rã + điều chỉnh theo nhu cầu đặc biệt; Core gộp vụ việc + hàng đợi ưu tiên
+- [ ] P2.7 Recorder: segment H.264 2 giây, ring buffer, cắt clip pre/post-roll không mã hóa lại, ghi liên tục bitrate thấp, SHA-256, tải lên qua URL ký (sửa B1). — ⏳ đã có: bộ đệm vòng, clip MP4 H.264 pre/post-roll + ảnh khoảnh khắc có chú thích, SHA-256, tải qua URL ký, Core tự băm lại; còn: segment 2 s không mã hóa lại, ghi liên tục
+- [x] P2.8 Uplink: NATS store-and-forward; nhận cấu hình/chính sách từ Core; heartbeat + metrics Prometheus; supervisor & chế độ suy giảm. — ✅ lưu-và-chuyển tiếp bằng SQLite + HTTPS (thay NATS ở Edge: đơn giản hơn, cùng đảm bảo), cấu hình/trạng thái ca từ Core, heartbeat, CPU fallback (metrics Prometheus để P6)
+- [x] P2.9 Replay harness: chạy pipeline tất định trên video ghi sẵn → JSON sự kiện (nền tảng cho P4 và kiểm thử hồi quy). — ✅ `argus-edge replay` → JSONL sự kiện + video chú thích
+- [ ] P2.10 Chế độ desk-cam (CBT/Remote): WebRTC/WHIP từ trình duyệt → MediaMTX → Edge; "phát hiện đang nói" theo phổ chuyển động môi (kế thừa ý tưởng MAR của v1). — ⏳ đã có chế độ desk-cam (người chính + người thừa, detector toàn khung) và hoạt động miệng; còn WebRTC/WHIP từ trình duyệt
 
 **Bàn giao**: laptop chạy Edge Agent với webcam + 1–2 điện thoại làm camera phòng; sự kiện → Core → vụ việc kèm clip. **DoD**: đo được FPS/luồng và độ trễ p95; RAM ổn định sau soak test 2 giờ; test hồi quy trên ≥ 10 video mẫu.
 
@@ -1456,6 +1456,20 @@ Next.js App Router · TypeScript strict · client API sinh tự động từ Ope
 - [ ] P7.4 GitHub: README chuyên nghiệp (kiến trúc, ảnh chụp, benchmark, license), release `v2.0.0`, CHANGELOG, bài viết kỹ thuật; cập nhật CV (Phụ lục F).
 
 **DoD**: cài mới trên máy sạch ≤ 30 phút theo tài liệu; có báo cáo pilot.
+
+### XII.2b Trạng thái thực hiện (cập nhật 22/11/2026)
+
+| Hạng mục | Kết quả đo/kiểm chứng |
+|---|---|
+| Core API (P0–P1) | 79 test unit + integration qua trên PostgreSQL 16 thật (RLS, mã hóa, audit, luồng Edge → vụ việc → niêm phong) |
+| Thư viện thị giác + Edge (P2) | 59 test qua (47 đơn vị có đáp án tổng hợp, 4 tích hợp mô hình ONNX thật, 8 Edge: SQLite, uplink, clip H.264, replay đầu-cuối) |
+| Độ trễ suy luận — RTX 4050 Laptop (DirectML) | pose@640 **10,3 ms** · detect@640 **11,0 ms** · ROI@320 **4,5 ms** (trung vị, 40 lần) |
+| Độ trễ suy luận — i7-13620H (CPU) | pose@640 32,2 ms · detect@640 29,2 ms · ROI@320 23,7 ms |
+| Chạy thử đầu–cuối (`scripts/e2e_edge.py`) | Core thật + Edge thật trên GPU: đúng 2 vụ việc kỳ vọng (V02 gắn đúng ghế A2 + thí sinh; V16 cấp phòng), 4/4 bằng chứng VERIFIED (Core tự băm lại), 0 thư chết, 0 vụ việc ngoài kịch bản |
+| Báo giả phát hiện & đã sửa | V10 kích hoạt khi hai người đứng sát nhau (ảnh mẫu) ⇒ thêm khoảng cách tối thiểu 1,8 × bề rộng vai + yêu cầu tay vươn ra |
+
+Lưu ý trung thực: số đo độ chính xác hành vi (P/R/F1, FAPH) CHƯA có — cần bộ dữ liệu ghi hình có nhãn ở P4;
+các ngưỡng hiện tại là giá trị khởi điểm do chuyên gia đặt, sẽ hiệu chuẩn bằng dữ liệu.
 
 ### XII.3 Biểu đồ Gantt
 

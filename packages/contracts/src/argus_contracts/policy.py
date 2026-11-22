@@ -93,7 +93,7 @@ DEFAULT_BEHAVIOR_PARAMS: dict[Behavior, BehaviorParams] = {
         theta_on=0.6, theta_off=0.35, t_on=2.0, t_off=3.0, log_lr=3.0, half_life_s=1800
     ),
     Behavior.V08_LOOKING_AT_NEIGHBOR: BehaviorParams(
-        theta_on=0.65, theta_off=0.4, t_on=2.0, t_off=1.5, log_lr=1.2, half_life_s=300
+        theta_on=0.65, theta_off=0.4, t_on=2.0, t_off=1.5, log_lr=1.4, half_life_s=300
     ),
     Behavior.V09_TALKING: BehaviorParams(
         theta_on=0.6, theta_off=0.35, t_on=2.0, t_off=3.0, log_lr=2.0, half_life_s=600

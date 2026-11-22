@@ -61,7 +61,7 @@ extend-immutable-calls = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"**/tests/**" = ["S", "PT011", "PT012", "N806"]
+"**/tests/**" = ["S", "PT011", "PT012", "PT018", "N806"]
 "**/migrations/**" = ["E501"]
 # random có seed là CỐ Ý (xáo trộn tái lập được, ghi seed vào audit); bí mật luôn dùng `secrets`
 "packages/optimizer/**" = ["S311", "N806"]

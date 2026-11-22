@@ -156,6 +156,7 @@ async def config(
                         homography=cal.homography if cal else None,
                         yaw_deg=cal.yaw_deg if cal else float(d.config.get("yaw_deg", 0.0)),
                         desk_line_y=d.config.get("desk_line_y"),
+                        seat_ids=_uuids(d.config.get("seat_ids", [])),
                     )
                 )
             for sess, alloc in rows:
@@ -216,6 +217,16 @@ async def config(
     return out
 
 
+def _uuids(values: Any) -> list[uuid.UUID]:
+    out = []
+    for v in values if isinstance(values, list) else []:
+        try:
+            out.append(uuid.UUID(str(v)))
+        except ValueError:
+            continue
+    return out
+
+
 class SessionState(BaseModel):
     session_id: uuid.UUID
     status: str
@@ -257,6 +268,7 @@ class IngestOut(BaseModel):
     rejected: int
     incidents_created: int
     incidents_updated: int
+    suppressed: int
     reasons: dict[str, int]
 
 
@@ -279,6 +291,7 @@ async def post_events(
         rejected=res.rejected,
         incidents_created=res.incidents_created,
         incidents_updated=res.incidents_updated,
+        suppressed=res.suppressed,
         reasons=res.reasons,
     )
 

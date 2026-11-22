@@ -22,11 +22,14 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from argus_vision.types import L_EAR, L_EYE, NOSE, R_EAR, R_EYE, Person
+from argus_vision.types import L_EAR, L_EYE, L_SHOULDER, NOSE, R_EAR, R_EYE, R_SHOULDER, Person
 
 NOSE_EAR_RATIO = 1.3
 NOSE_EYE_RATIO = 0.62
 HEAD_W_PER_EYE_DIST = 2.3  # bề rộng đầu (tai–tai) ≈ 2.3 × khoảng cách hai mắt
+#: Mũi cao hơn đường vai ≈ 0.625 × bề rộng vai khi đầu thẳng; cúi θ ⇒ mũi hạ ≈ 0.25·sinθ × bề rộng vai
+NOSE_SHOULDER_REST = 0.625
+NOSE_PITCH_GAIN = 0.25
 
 
 @dataclass(slots=True)
@@ -79,17 +82,16 @@ def head_pose_from_keypoints(p: Person, min_conf: float = 0.3) -> HeadPose | Non
     wsum = sum(w for _, w in estimates)
     yaw = sum(y * w for y, w in estimates) / max(wsum, 1e-6)
     pitch = 0.0
-    if head_w and head_w > 1e-3:
-        ref = None
-        if lear is not None and rear is not None:
-            ref = (lear[1] + rear[1]) / 2.0
-        elif lear is not None or rear is not None:
-            ref = (lear or rear)[1]  # type: ignore[index]
-        if ref is not None:
-            # Hiệu chỉnh co ngắn bề rộng đầu do yaw
-            width = head_w / max(0.35, math.cos(math.radians(yaw)))
-            v = (ref - nose[1]) / width
-            pitch = math.degrees(math.asin(float(np.clip(v * 1.5, -1.0, 1.0))))
+    ls, rs = p.kp(L_SHOULDER, min_conf), p.kp(R_SHOULDER, min_conf)
+    sw = math.hypot(ls[0] - rs[0], ls[1] - rs[1]) if ls and rs else 0.0
+    if ls and rs and sw > 1e-3:
+        # Theo đường vai: không đổi khi quay đầu (yaw) ⇒ bền hơn khi chỉ thấy một bên tai
+        v = ((ls[1] + rs[1]) / 2.0 - nose[1]) / sw
+        pitch = math.degrees(math.asin(float(np.clip((v - NOSE_SHOULDER_REST) / NOSE_PITCH_GAIN, -1.0, 1.0))))
+    elif head_w and head_w > 1e-3 and lear is not None and rear is not None:
+        width = head_w / max(0.35, math.cos(math.radians(yaw)))
+        v = ((lear[1] + rear[1]) / 2.0 - nose[1]) / width
+        pitch = math.degrees(math.asin(float(np.clip(v * 1.5, -1.0, 1.0))))
     conf = float(np.clip(wsum / len(estimates), 0.0, 1.0))
     return HeadPose(yaw=float(yaw), pitch=float(pitch), conf=conf)
 

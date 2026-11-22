@@ -7,6 +7,8 @@ Quy tắc then chốt:
    niêm phong; sau khi niêm phong thì từ chối (khắc phục B5 của v1: không ghi vào ca đã đóng).
 4. Gộp sự kiện cùng (thí sinh/ghế, nhóm hành vi) cách nhau ≤ merge_gap thành một vụ việc.
 5. Chống bão cảnh báo: quá N vụ việc/thí sinh/5 phút ⇒ gắn vào vụ việc đang mở thay vì tạo mới.
+6. Sự kiện cấp phòng (không ghế/thí sinh — vd V16 camera bị che) gộp thành vụ việc theo phòng.
+7. Hành vi "mềm" (BehaviorMeta.gated) chỉ mở vụ việc khi P_c(t) ≥ alert_threshold của hồ sơ chính sách.
 """
 
 from __future__ import annotations
@@ -54,6 +56,7 @@ class IngestResult:
     rejected: int = 0
     incidents_created: int = 0
     incidents_updated: int = 0
+    suppressed: int = 0
     reasons: dict[str, int] = field(default_factory=dict)
     realtime: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
 
@@ -245,6 +248,10 @@ async def _apply_to_incident(
             k: v for k, v in ev.features.items() if isinstance(v, (int, float, str, bool))
         },
     }
+    if target is None and meta.gated and p < policy.alert_threshold:
+        # Hành vi mềm dưới ngưỡng P_c(t): sự kiện đã lưu (cộng dồn bằng chứng), chưa mở vụ việc
+        result.suppressed += 1
+        return
     created = False
     if target is None:
         target = Incident(

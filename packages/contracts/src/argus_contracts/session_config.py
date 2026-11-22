@@ -44,6 +44,8 @@ class CameraConfig(BaseModel):
     desk_line_y: float | None = Field(
         default=None, description="Tọa độ y (pixel chuẩn hóa) của mép bàn cho chế độ desk-cam"
     )
+    #: Ghế do camera phụ trách (desk-cam: đúng 1 ghế; rỗng = mọi ghế nhìn thấy được qua homography)
+    seat_ids: list[UUID] = Field(default_factory=list)
 
 
 class EdgeSessionConfig(BaseModel):

@@ -66,6 +66,9 @@ class BehaviorMeta:
     default_severity: Severity
     modes: frozenset[ExamMode]
     experimental: bool = False
+    #: Hành vi "mềm" (tín hiệu yếu, dễ báo giả): Core chỉ mở vụ việc mới khi xác suất hợp nhất
+    #: P_c(t) do Edge tính ≥ alert_threshold; dưới ngưỡng thì sự kiện chỉ được lưu để cộng dồn.
+    gated: bool = False
 
 
 _ALL = frozenset(ExamMode)
@@ -89,16 +92,16 @@ BEHAVIOR_META: dict[Behavior, BehaviorMeta] = {
         "Thiết bị đeo thông minh", BehaviorFamily.DEVICE, Severity.HIGH, _ALL
     ),
     Behavior.V06_EARPIECE: BehaviorMeta(
-        "Tai nghe siêu nhỏ / Bluetooth", BehaviorFamily.DEVICE, Severity.HIGH, _HALL_CBT
+        "Tai nghe siêu nhỏ / Bluetooth", BehaviorFamily.DEVICE, Severity.HIGH, _HALL_CBT, gated=True
     ),
     Behavior.V07_NOTES: BehaviorMeta(
         "Tài liệu, phao", BehaviorFamily.MATERIAL, Severity.HIGH, _ALL
     ),
     Behavior.V08_LOOKING_AT_NEIGHBOR: BehaviorMeta(
-        "Nhìn bài người khác", BehaviorFamily.ATTENTION, Severity.MEDIUM, _HALL_CBT
+        "Nhìn bài người khác", BehaviorFamily.ATTENTION, Severity.MEDIUM, _HALL_CBT, gated=True
     ),
     Behavior.V09_TALKING: BehaviorMeta(
-        "Trao đổi, thì thầm", BehaviorFamily.COMMUNICATION, Severity.HIGH, _ALL
+        "Trao đổi, thì thầm", BehaviorFamily.COMMUNICATION, Severity.HIGH, _ALL, gated=True
     ),
     Behavior.V10_PASSING_OBJECT: BehaviorMeta(
         "Chuyền tài liệu/vật", BehaviorFamily.COMMUNICATION, Severity.HIGH, _HALL_CBT
@@ -109,6 +112,7 @@ BEHAVIOR_META: dict[Behavior, BehaviorMeta] = {
         Severity.LOW,
         frozenset({ExamMode.HALL}),
         experimental=True,
+        gated=True,
     ),
     Behavior.V12_PHOTO_OF_EXAM: BehaviorMeta(
         "Chụp đề đưa ra ngoài", BehaviorFamily.DEVICE, Severity.CRITICAL, _ALL
@@ -117,7 +121,7 @@ BEHAVIOR_META: dict[Behavior, BehaviorMeta] = {
         "Gian lận trên máy thi", BehaviorFamily.DIGITAL, Severity.HIGH, _DIGITAL
     ),
     Behavior.V14_KEYSTROKE_ANOMALY: BehaviorMeta(
-        "Người khác làm thay trên máy", BehaviorFamily.DIGITAL, Severity.HIGH, _DIGITAL
+        "Người khác làm thay trên máy", BehaviorFamily.DIGITAL, Severity.HIGH, _DIGITAL, gated=True
     ),
     Behavior.V15_SECOND_VOICE: BehaviorMeta(
         "Giọng nói thứ hai",
@@ -132,7 +136,7 @@ BEHAVIOR_META: dict[Behavior, BehaviorMeta] = {
         "Thông đồng (hậu kiểm)", BehaviorFamily.POST_EXAM, Severity.HIGH, _ALL
     ),
     Behavior.V18_RF_ANOMALY: BehaviorMeta(
-        "Phát sóng vô tuyến bất thường", BehaviorFamily.DEVICE, Severity.HIGH, _HALL_CBT
+        "Phát sóng vô tuyến bất thường", BehaviorFamily.DEVICE, Severity.HIGH, _HALL_CBT, gated=True
     ),
 }
 

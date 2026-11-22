@@ -91,3 +91,6 @@ mlruns/
 !packages/**/*.ts
 models/
 *.cache
+
+# Dữ liệu chạy cục bộ của Edge/E2E (video, bằng chứng, SQLite) — không bao giờ commit
+var/
