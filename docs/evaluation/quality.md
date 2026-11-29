@@ -7,7 +7,7 @@
 
 | Bộ | Số lượng | Nội dung | Lệnh |
 |---|---:|---|---|
-| Core — đơn vị | 113 | miền nghiệp vụ, mật mã, Merkle, PDF, proxy, thiết lập | `uv run just test-unit` |
+| Core — đơn vị | 138 | miền nghiệp vụ, mật mã, Merkle, PDF, proxy, thiết lập, bus NATS (không treo khi NATS vắng), tác tử máy thi, watermark đề thi, chấm SUS thí điểm | `uv run just test-unit` |
 | Core — thuộc tính (Hypothesis) | trong bộ trên | xếp chỗ, phân công giám thị (đối chiếu bộ kiểm độc lập), fusion | — |
 | Core — tích hợp | 54 | PostgreSQL RLS + S3 thật: luồng thi, Edge, mTLS, bảo mật (10 kịch bản tấn công), quyền riêng tư, worker, sơ đồ ghế, liveness đăng ký, lệch giờ Edge | `uv run just test` |
 | Core — hợp đồng API | 1 test × **115 thao tác** | Schemathesis sinh yêu cầu đúng/sai lược đồ từ OpenAPI cho mọi thao tác | `uv run just test -k contract` |

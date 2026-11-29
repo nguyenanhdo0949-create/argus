@@ -25,6 +25,8 @@ kiểm chứng độc lập được. Không tương thích ngược với v1 (d
 - **Thư viện giao diện `/design`** thay Storybook (P3.1, ADR-0023): mọi thành phần ở mọi biến thể, ảnh chuẩn tối/sáng.
 - **Giám sát lệch giờ Edge–Core** (NTP): Core tính từ nhịp tim, Console cảnh báo > ±2 s, `argus-edge doctor` kiểm qua
   tiêu đề Date; ADR-0022 chốt frame bus trong tiến trình và nguồn WebRTC qua MediaMTX (P2.1).
+- **Core không treo khi NATS chưa chạy** (CI lần đầu phát hiện): chỉ chờ NATS tối đa 5 s rồi nối nền, realtime trong
+  tiến trình vẫn hoạt động; thêm 23 test trước đây nằm ngoài danh sách chạy (tác tử máy thi, watermark, SUS).
 - **Bộ tối ưu**: phân công giám thị 3.000 thí sinh tối ưu trong 0,3 s (trước: không ra lời giải sau 145 s) — tham
   lam + tìm kiếm cục bộ + cận dưới số học + gợi ý đầy đủ cho CP-SAT, giải thích vô nghiệm bằng assumptions.
 - **Kiểm thử hợp đồng Schemathesis** trên mọi thao tác OpenAPI (tìm và sửa 6 nhóm lỗi: ép kiểu bool↔số, ký tự NUL,
