@@ -41,7 +41,11 @@ def tls_context(verify: bool | str, cert: tuple[str, str] | None = None) -> ssl.
         ctx.check_hostname = False
         ctx.verify_mode = ssl.CERT_NONE
     elif isinstance(verify, str):
-        ctx = ssl.create_default_context(capath=verify) if os.path.isdir(verify) else ssl.create_default_context(cafile=verify)
+        ctx = (
+            ssl.create_default_context(capath=verify)
+            if os.path.isdir(verify)
+            else ssl.create_default_context(cafile=verify)
+        )
     else:
         ctx = ssl.create_default_context(cafile=certifi.where())
     ctx.minimum_version = ssl.TLSVersion.TLSv1_2
@@ -66,7 +70,9 @@ class CoreClient:
         if api_key:
             headers["X-Edge-Key"] = api_key
         self._verify = verify
-        self.responses = 0  # số phản hồi thật từ Core (mã < 500) — Uplink dùng để nhận biết kết nối vừa trở lại
+        self.responses = (
+            0  # số phản hồi thật từ Core (mã < 500) — Uplink dùng để nhận biết kết nối vừa trở lại
+        )
         self._opts: dict[str, Any] = {
             "base_url": base_url.rstrip("/"),
             "headers": headers,
@@ -83,7 +89,10 @@ class CoreClient:
 
     def use_cert(self, cert: tuple[str, str] | None) -> None:
         """Nạp lại chứng chỉ client sau khi gia hạn (ngữ cảnh TLS cũ giữ chứng chỉ cũ)."""
-        old, self._http = self._http, httpx.Client(**self._opts, verify=tls_context(self._verify, cert))
+        old, self._http = (
+            self._http,
+            httpx.Client(**self._opts, verify=tls_context(self._verify, cert)),
+        )
         old.close()
 
     def _call(self, method: str, path: str, **kw: Any) -> Any:

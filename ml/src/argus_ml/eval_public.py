@@ -1,8 +1,8 @@
 """Chạy các phép đo trên dữ liệu công khai và sinh báo cáo.
 
-    python -m argus_ml.eval_public face       # LFW (YuNet + SFace)
-    python -m argus_ml.eval_public detector   # coco128 (YOLO11 PyTorch vs ONNX, 640 vs 320)
-    python -m argus_ml.eval_public report     # gom mọi kết quả → docs/evaluation/report.md
+python -m argus_ml.eval_public face       # LFW (YuNet + SFace)
+python -m argus_ml.eval_public detector   # coco128 (YOLO11 PyTorch vs ONNX, 640 vs 320)
+python -m argus_ml.eval_public report     # gom mọi kết quả → docs/evaluation/report.md
 """
 
 from __future__ import annotations

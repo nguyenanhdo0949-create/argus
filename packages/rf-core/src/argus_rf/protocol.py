@@ -71,20 +71,45 @@ def parse_line(line: str | bytes) -> SensorReport | dict[str, object] | None:
         return None
     sensor = msg["sensor"][:32]
     if msg.get("type") != "rf":
-        return {"type": str(msg.get("type", ""))[:16], "sensor": sensor, "fw": str(msg.get("fw", ""))[:16], "salted": bool(msg.get("salted"))}
+        return {
+            "type": str(msg.get("type", ""))[:16],
+            "sensor": sensor,
+            "fw": str(msg.get("fw", ""))[:16],
+            "salted": bool(msg.get("salted")),
+        }
     obs_raw = msg.get("obs")
     if not isinstance(obs_raw, list):
         return None
     obs: list[RfObs] = []
     for o in obs_raw[:MAX_OBS]:
-        if not isinstance(o, dict) or o.get("k") not in ("b", "w") or not isinstance(o.get("id"), str) or not _ID.match(o["id"]):
+        if (
+            not isinstance(o, dict)
+            or o.get("k") not in ("b", "w")
+            or not isinstance(o.get("id"), str)
+            or not _ID.match(o["id"])
+        ):
             continue
-        r, rm, n = _num(o.get("r"), -127, 20), _num(o.get("rm"), -127, 20), _num(o.get("n"), 1, 65535)
+        r, rm, n = (
+            _num(o.get("r"), -127, 20),
+            _num(o.get("rm"), -127, 20),
+            _num(o.get("n"), 1, 65535),
+        )
         if r is None or rm is None or n is None:
             continue
         c = _num(o.get("c"), 0, 0xFFFF)
         ch = _num(o.get("ch"), 1, 14)
-        obs.append(RfObs(o["k"], o["id"], r, int(rm), int(n), int(c) if c is not None else None, int(ch) if ch is not None else None, bool(o.get("ra"))))
+        obs.append(
+            RfObs(
+                o["k"],
+                o["id"],
+                r,
+                int(rm),
+                int(n),
+                int(c) if c is not None else None,
+                int(ch) if ch is not None else None,
+                bool(o.get("ra")),
+            )
+        )
     t = _num(msg.get("t"), 0, 2**32)
     drop = _num(msg.get("drop"), 0, 2**32)
     return SensorReport(sensor, int(t or 0), bool(msg.get("salted")), int(drop or 0), obs)

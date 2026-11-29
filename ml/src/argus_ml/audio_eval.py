@@ -59,7 +59,9 @@ TEXTS = [
     "Number seven is the hardest question, so leave it until the end.",
 ]
 POSE = ArrayPose(4.0, 0.3, 90.0)
-SEATS = [(f"{chr(65 + r)}{c + 1}", 1.0 + 1.2 * c, 1.5 + 1.1 * r) for r in range(5) for c in range(6)]
+SEATS = [
+    (f"{chr(65 + r)}{c + 1}", 1.0 + 1.2 * c, 1.5 + 1.1 * r) for r in range(5) for c in range(6)
+]
 
 
 # ── Dữ liệu ──
@@ -111,11 +113,20 @@ def _scene(clips: list[np.ndarray], rng: np.random.Generator) -> np.ndarray:
 
 
 # ── 1. VAD ──
-def vad_eval(corpus: dict[str, list[np.ndarray]] | None, rng: np.random.Generator, models: Path) -> list[dict[str, Any]]:
+def vad_eval(
+    corpus: dict[str, list[np.ndarray]] | None, rng: np.random.Generator, models: Path
+) -> list[dict[str, Any]]:
     if corpus is None:  # không có SAPI ⇒ lời nói tổng hợp
-        corpus = {"synth": [talker(rng.uniform(1.5, 3.0), f0=rng.uniform(100, 220), rng=rng, pause_p=0.0) for _ in range(8)]}
+        corpus = {
+            "synth": [
+                talker(rng.uniform(1.5, 3.0), f0=rng.uniform(100, 220), rng=rng, pause_p=0.0)
+                for _ in range(8)
+            ]
+        }
     scenes = [_scene(clips, rng) for clips in corpus.values() for _ in range(3)]
-    vads = [EnergyVad()] + ([SileroVad(models / "silero_vad.onnx")] if (models / "silero_vad.onnx").exists() else [])
+    vads = [EnergyVad()] + (
+        [SileroVad(models / "silero_vad.onnx")] if (models / "silero_vad.onnx").exists() else []
+    )
     rows = []
     for snr in (20, 10, 5, 0):
         noisy = [add_noise(s, snr, rng, ref_power=float(np.mean(_trim(s) ** 2))) for s in scenes]
@@ -128,12 +139,22 @@ def vad_eval(corpus: dict[str, list[np.ndarray]] | None, rng: np.random.Generato
                 fp += int((~truth & pred).sum())
                 fn += int((truth & ~pred).sum())
             p, r = tp / max(1, tp + fp), tp / max(1, tp + fn)
-            rows.append({"snr_db": snr, "vad": vad.name, "precision": round(p, 4), "recall": round(r, 4), "f1": round(2 * p * r / max(1e-9, p + r), 4)})
+            rows.append(
+                {
+                    "snr_db": snr,
+                    "vad": vad.name,
+                    "precision": round(p, 4),
+                    "recall": round(r, 4),
+                    "f1": round(2 * p * r / max(1e-9, p + r), 4),
+                }
+            )
     return rows
 
 
 # ── 2. Hướng nguồn ──
-def doa_eval(signals: list[np.ndarray], rng: np.random.Generator, n_pos: int = 14) -> list[dict[str, Any]]:
+def doa_eval(
+    signals: list[np.ndarray], rng: np.random.Generator, n_pos: int = 14
+) -> list[dict[str, Any]]:
     rows = []
     for rt60 in (0.3, 0.5, 0.7):
         for radius in (0.0325, 0.1):
@@ -144,9 +165,20 @@ def doa_eval(signals: list[np.ndarray], rng: np.random.Generator, n_pos: int = 1
             for k in range(n_pos):
                 seat = SEATS[rng.integers(len(SEATS))]
                 sig = signals[k % len(signals)]
-                cap = array_capture(sig, (seat[1], seat[2], 1.2), arr, center_xyz=(POSE.x_m, POSE.y_m, 2.5), heading_deg=POSE.heading_deg, rt60=rt60, rng=rng)
+                cap = array_capture(
+                    sig,
+                    (seat[1], seat[2], 1.2),
+                    arr,
+                    center_xyz=(POSE.x_m, POSE.y_m, 2.5),
+                    heading_deg=POSE.heading_deg,
+                    rt60=rt60,
+                    rng=rng,
+                )
                 cap = add_noise(cap, 20, rng, ref_power=float(np.mean(cap**2)))
-                true_az = (np.degrees(np.arctan2(seat[2] - POSE.y_m, seat[1] - POSE.x_m)) - POSE.heading_deg) % 360
+                true_az = (
+                    np.degrees(np.arctan2(seat[2] - POSE.y_m, seat[1] - POSE.x_m))
+                    - POSE.heading_deg
+                ) % 360
                 for w, srp in est.items():
                     d = srp.estimate(cap)
                     errs[w].append(abs((d.azimuth_deg - true_az + 180) % 360 - 180) if d else 180.0)
@@ -155,16 +187,18 @@ def doa_eval(signals: list[np.ndarray], rng: np.random.Generator, n_pos: int = 1
                         in_beam.append(seat[0] in [s for s, _ in beam])
                         beam_sizes.append(len(beam))
             for w, e in errs.items():
-                rows.append({
-                    "rt60_s": rt60,
-                    "array_diameter_cm": round(200 * radius, 1),
-                    "weighting": w,
-                    "median_err_deg": round(float(np.median(e)), 2),
-                    "p90_err_deg": round(float(np.percentile(e, 90)), 2),
-                    "seat_in_beam": round(float(np.mean(in_beam)), 3) if w == "onset" else None,
-                    "median_beam_seats": float(np.median(beam_sizes)) if w == "onset" else None,
-                    "n": len(e),
-                })
+                rows.append(
+                    {
+                        "rt60_s": rt60,
+                        "array_diameter_cm": round(200 * radius, 1),
+                        "weighting": w,
+                        "median_err_deg": round(float(np.median(e)), 2),
+                        "p90_err_deg": round(float(np.percentile(e, 90)), 2),
+                        "seat_in_beam": round(float(np.mean(in_beam)), 3) if w == "onset" else None,
+                        "median_beam_seats": float(np.median(beam_sizes)) if w == "onset" else None,
+                        "n": len(e),
+                    }
+                )
     return rows
 
 
@@ -206,7 +240,9 @@ def speaker_eval(rng: np.random.Generator, n_speakers: int = 24) -> dict[str, An
         "impostor_windows": len(impostor_z),
         "window_eer": round(float((fpr[k] + 1 - tpr[k]) / 2), 4),
         "window_fpr_at_threshold": round(float(np.mean(np.array(genuine_z) < -det.z_threshold)), 4),
-        "window_tpr_at_threshold": round(float(np.mean(np.array(impostor_z) < -det.z_threshold)), 4),
+        "window_tpr_at_threshold": round(
+            float(np.mean(np.array(impostor_z) < -det.z_threshold)), 4
+        ),
         "z_threshold": det.z_threshold,
         "strong_z": det.strong_z,
         "min_other_s": det.min_other_s,
@@ -215,14 +251,18 @@ def speaker_eval(rng: np.random.Generator, n_speakers: int = 24) -> dict[str, An
         "false_alarms": fa_episodes,
         "false_alarms_per_speech_hour": round(fa_episodes / hours, 3),
         # Quy tắc 3: không quan sát thấy sự kiện nào trong T giờ ⇒ cận trên 95% ≈ 3/T
-        "fa_per_hour_upper95": round((3.0 if fa_episodes == 0 else fa_episodes + 2 * np.sqrt(fa_episodes)) / hours, 3),
+        "fa_per_hour_upper95": round(
+            (3.0 if fa_episodes == 0 else fa_episodes + 2 * np.sqrt(fa_episodes)) / hours, 3
+        ),
         "genuine_speech_s": round(genuine_s, 1),
         "genuine_z": [round(z, 3) for z in genuine_z],
         "impostor_z": [round(z, 3) for z in impostor_z],
     }
 
 
-def tts_speaker_check(corpus: dict[str, list[np.ndarray]] | None, models: Path) -> dict[str, Any] | None:
+def tts_speaker_check(
+    corpus: dict[str, list[np.ndarray]] | None, models: Path
+) -> dict[str, Any] | None:
     if corpus is None or not (models / "silero_vad.onnx").exists():
         return None
     vad, det = SileroVad(models / "silero_vad.onnx"), SecondVoiceDetector()
@@ -239,7 +279,13 @@ def tts_speaker_check(corpus: dict[str, list[np.ndarray]] | None, models: Path) 
             ws = det.assess(prof, c, segs(c))
             zs += [w.z for w in ws]
             flagged += int(bool(det.findings(ws)))
-        out[voice] = {"windows": len(zs), "z_min": round(min(zs), 2), "z_max": round(max(zs), 2), "flagged_utterances": flagged, "utterances": len(corpus[voice][4:])}
+        out[voice] = {
+            "windows": len(zs),
+            "z_min": round(min(zs), 2),
+            "z_max": round(max(zs), 2),
+            "flagged_utterances": flagged,
+            "utterances": len(corpus[voice][4:]),
+        }
     return out
 
 
@@ -247,13 +293,24 @@ def tts_speaker_check(corpus: dict[str, list[np.ndarray]] | None, models: Path) 
 def whisper_eval(rng: np.random.Generator, n: int = 12) -> dict[str, Any]:
     arr = MicArray.circular(4, 0.1)
     mon = HallAudioMonitor(arr, POSE, SEATS, sector=(-90, 90))
-    conf = {"whisper": {"whisper": 0, "talking": 0, "none": 0}, "talking": {"whisper": 0, "talking": 0, "none": 0}}
+    conf = {
+        "whisper": {"whisper": 0, "talking": 0, "none": 0},
+        "talking": {"whisper": 0, "talking": 0, "none": 0},
+    }
     for k in range(2 * n):
         voiced = k % 2 == 0
         seat = SEATS[rng.integers(len(SEATS))]
         sig = talker(2.0, voiced=voiced, rng=rng) * (1.0 if voiced else 0.25)
         sig = np.concatenate([np.zeros(SR, np.float32), sig, np.zeros(SR, np.float32)])
-        cap = array_capture(sig, (seat[1], seat[2], 1.2), arr, center_xyz=(POSE.x_m, POSE.y_m, 2.5), heading_deg=POSE.heading_deg, rt60=0.4, rng=rng)
+        cap = array_capture(
+            sig,
+            (seat[1], seat[2], 1.2),
+            arr,
+            center_xyz=(POSE.x_m, POSE.y_m, 2.5),
+            heading_deg=POSE.heading_deg,
+            rt60=0.4,
+            rng=rng,
+        )
         cap = add_noise(cap, 25, rng, ref_power=float(np.mean(cap**2)))
         found = mon.analyze(cap)
         conf["talking" if voiced else "whisper"][found[0].kind if found else "none"] += 1
@@ -267,7 +324,16 @@ def _plt():  # type: ignore[no-untyped-def]
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9, "axes.edgecolor": MUTED, "axes.labelcolor": INK, "xtick.color": MUTED, "ytick.color": MUTED})
+    plt.rcParams.update(
+        {
+            "font.family": "DejaVu Sans",
+            "font.size": 9,
+            "axes.edgecolor": MUTED,
+            "axes.labelcolor": INK,
+            "xtick.color": MUTED,
+            "ytick.color": MUTED,
+        }
+    )
     return plt
 
 
@@ -288,7 +354,9 @@ def chart_vad(rows: list[dict[str, Any]], path: Path) -> None:
         xs, ys = zip(*pts, strict=True)
         ax.plot(xs, ys, color=color, lw=2, marker="o", ms=5, mec="white", mew=1.5, label=label)
         ax.text(xs[0] + 0.6, ys[0], f"{ys[0]:.2f}", color=INK, va="center", fontsize=8)
-        ax.text(xs[-1] - 0.6, ys[-1], f"{ys[-1]:.2f}", color=INK, va="center", ha="right", fontsize=8)
+        ax.text(
+            xs[-1] - 0.6, ys[-1], f"{ys[-1]:.2f}", color=INK, va="center", ha="right", fontsize=8
+        )
     ax.set_xlabel("SNR (dB, nhiễu hồng)")
     ax.set_ylabel("F1 theo khung 32 ms")
     ax.set_ylim(0, 1.05)
@@ -307,10 +375,30 @@ def chart_doa(rows: list[dict[str, Any]], path: Path) -> None:
     fig, ax = plt.subplots(figsize=(6, 0.42 * len(sel) + 1.0), dpi=150)
     for i, r in enumerate(sel):
         ax.plot([r["median_err_deg"], r["p90_err_deg"]], [i, i], color=BLUE, lw=1.5, zorder=2)
-        ax.scatter([r["median_err_deg"]], [i], s=36, color=BLUE, edgecolor="white", linewidth=1.5, zorder=3)
-        ax.scatter([r["p90_err_deg"]], [i], s=36, facecolor="white", edgecolor=BLUE, linewidth=1.5, zorder=3)
-        ax.text(r["p90_err_deg"] + 0.8, i, f"{r['median_err_deg']:.1f}° / {r['p90_err_deg']:.1f}°", va="center", color=INK, fontsize=8)
-    ax.set_yticks(range(len(sel)), [f"RT60 {r['rt60_s']:.1f} s, mảng Ø{r['array_diameter_cm']:g} cm" for r in sel])
+        ax.scatter(
+            [r["median_err_deg"]], [i], s=36, color=BLUE, edgecolor="white", linewidth=1.5, zorder=3
+        )
+        ax.scatter(
+            [r["p90_err_deg"]],
+            [i],
+            s=36,
+            facecolor="white",
+            edgecolor=BLUE,
+            linewidth=1.5,
+            zorder=3,
+        )
+        ax.text(
+            r["p90_err_deg"] + 0.8,
+            i,
+            f"{r['median_err_deg']:.1f}° / {r['p90_err_deg']:.1f}°",
+            va="center",
+            color=INK,
+            fontsize=8,
+        )
+    ax.set_yticks(
+        range(len(sel)),
+        [f"RT60 {r['rt60_s']:.1f} s, mảng Ø{r['array_diameter_cm']:g} cm" for r in sel],
+    )
     ax.axvline(12, color=MUTED, lw=0.8, ls="--")
     ax.text(12.3, len(sel) - 0.45, "chùm ±12°", color=MUTED, fontsize=8)
     ax.set_xlabel("Sai số hướng (độ) — chấm đặc: trung vị, chấm rỗng: p90")
@@ -351,7 +439,7 @@ def write_md(res: dict[str, Any], path: Path) -> None:
     )
     doa_rows = "\n".join(
         f"| {r['rt60_s']:.1f} | {r['array_diameter_cm']:g} | {'khởi âm' if r['weighting'] == 'onset' else 'đều'} | {r['median_err_deg']:.1f} | {r['p90_err_deg']:.1f} | "
-        f"{'' if r['seat_in_beam'] is None else f'{100 * r['seat_in_beam']:.0f}% (chùm ~{r['median_beam_seats']:g} ghế)'} |"
+        f"{'' if r['seat_in_beam'] is None else f'{100 * r["seat_in_beam"]:.0f}% (chùm ~{r["median_beam_seats"]:g} ghế)'} |"
         for r in res["doa"]
     )
     sp = res["speaker"]
@@ -372,8 +460,8 @@ def write_md(res: dict[str, Any], path: Path) -> None:
     wh = res["whisper"]
     text = f"""# Đánh giá mô-đun âm thanh (P5.4)
 
-> Sinh tự động bởi `argus-ml bench audio` lúc {res['generated_at']} — mọi số liệu dưới đây đến từ lần chạy
-> này (seed {res['seed']}), không gõ tay. Thời gian chạy {res['elapsed_s']:.0f} s.
+> Sinh tự động bởi `argus-ml bench audio` lúc {res["generated_at"]} — mọi số liệu dưới đây đến từ lần chạy
+> này (seed {res["seed"]}), không gõ tay. Thời gian chạy {res["elapsed_s"]:.0f} s.
 
 **Phạm vi và giới hạn.** Dữ liệu hoàn toàn tổng hợp/mô phỏng: câu đọc TTS của Windows (2 giọng tiếng Anh),
 lời nói tổng hợp nguồn–bộ lọc, phòng mô phỏng bằng phương pháp nguồn ảnh. Đây là bằng chứng thuật toán
@@ -399,7 +487,7 @@ vì nó nhạy với thì thầm (Silero học chủ yếu trên giọng hữu t
 ## 2. Hướng nguồn âm (SRP-PHAT) và gán ghế
 
 Phòng 8×7×3 m, mảng 4 mic tròn gắn tường trước (cao 2,5 m), nguồn ở vị trí ghế ngẫu nhiên (cao 1,2 m),
-lưới 30 ghế 1,2 × 1,1 m, nhiễu cảm biến 20 dB; mỗi cấu hình {res['doa'][0]['n']} vị trí.
+lưới 30 ghế 1,2 × 1,1 m, nhiễu cảm biến 20 dB; mỗi cấu hình {res["doa"][0]["n"]} vị trí.
 
 | RT60 (s) | Đường kính mảng (cm) | Trọng số khung | Sai số trung vị (°) | p90 (°) | Ghế thật nằm trong chùm ±12° |
 |---:|---:|---|---:|---:|---|
@@ -408,8 +496,8 @@ lưới 30 ghế 1,2 × 1,1 m, nhiễu cảm biến 20 dB; mỗi cấu hình {re
 ![Sai số hướng theo độ vang và kích thước mảng](img/audio_doa_error.png)
 
 **Đọc kết quả.** Trọng số "khởi âm" (âm trực tiếp đến trước phản xạ — precedence effect) cho sai số
-thấp hơn cộng đều các khung ở các cấu hình đo. Tốt nhất: RT60 {best['rt60_s']:.1f} s, mảng Ø{best['array_diameter_cm']:g} cm —
-trung vị {best['median_err_deg']:.1f}°; khó nhất: RT60 {worst['rt60_s']:.1f} s, mảng Ø{worst['array_diameter_cm']:g} cm — p90 {worst['p90_err_deg']:.1f}°.
+thấp hơn cộng đều các khung ở các cấu hình đo. Tốt nhất: RT60 {best["rt60_s"]:.1f} s, mảng Ø{best["array_diameter_cm"]:g} cm —
+trung vị {best["median_err_deg"]:.1f}°; khó nhất: RT60 {worst["rt60_s"]:.1f} s, mảng Ø{worst["array_diameter_cm"]:g} cm — p90 {worst["p90_err_deg"]:.1f}°.
 Nhưng một mảng chỉ cho **hướng**, không cho khoảng cách: chùm ±12° kéo dài từ bàn đầu đến cuối phòng nên
 chứa trung vị {beam_lo:g}–{beam_hi:g} ghế ⇒ âm thanh từ một mảng chỉ khoanh **vùng** để giám thị quan sát. Edge
 chỉ gắn ghế khi chùm ≤ 2 ghế (hiếm với một mảng), còn lại phát sự kiện cấp phòng kèm danh sách ghế trong
@@ -418,18 +506,18 @@ chùm; muốn chỉ đúng ghế cần ≥ 2 mảng đặt ở hai tường (gia
 ## 3. Giọng nói thứ hai (thi từ xa — V15)
 
 Hồ sơ giọng = Gaussian MFCC c1..c19 + phân bố log-F0, hiệu chuẩn theo từng thí sinh (leave-one-out trên
-cửa sổ 3 s chồng lấn 50%). Quyết định: một đợt có ≥ {sp['min_other_s']:g} s cửa sổ z < −{sp['z_threshold']:g}, hoặc một cửa sổ có
-z < −{sp['strong_z']:g} (bằng chứng rất mạnh — bắt được câu ngắn). Quần thể {sp['speakers']} người nói tổng hợp;
-{sp['genuine_windows']} cửa sổ thật, {sp['impostor_windows']} cửa sổ giả.
+cửa sổ 3 s chồng lấn 50%). Quyết định: một đợt có ≥ {sp["min_other_s"]:g} s cửa sổ z < −{sp["z_threshold"]:g}, hoặc một cửa sổ có
+z < −{sp["strong_z"]:g} (bằng chứng rất mạnh — bắt được câu ngắn). Quần thể {sp["speakers"]} người nói tổng hợp;
+{sp["genuine_windows"]} cửa sổ thật, {sp["impostor_windows"]} cửa sổ giả.
 
 | Chỉ số | Giá trị |
 |---|---:|
-| EER theo cửa sổ 3 s | {sp['window_eer']:.3f} |
-| Tỉ lệ cửa sổ thật có z < −{sp['z_threshold']:g} | {sp['window_fpr_at_threshold']:.3f} |
-| Tỉ lệ cửa sổ giả có z < −{sp['z_threshold']:g} | {sp['window_tpr_at_threshold']:.3f} |
-| Câu 6 s của người khác gây cảnh báo | {sp['detect_6s']:.3f} |
-| Câu 3 s của người khác gây cảnh báo | {sp['detect_3s']:.3f} |
-| Cảnh báo sai trên {sp['genuine_speech_s'] / 3600:.2f} giờ lời nói của chính thí sinh | {sp['false_alarms']} (≈ {sp['false_alarms_per_speech_hour']:.1f}/giờ; cận trên 95%: {sp['fa_per_hour_upper95']:.1f}/giờ) |
+| EER theo cửa sổ 3 s | {sp["window_eer"]:.3f} |
+| Tỉ lệ cửa sổ thật có z < −{sp["z_threshold"]:g} | {sp["window_fpr_at_threshold"]:.3f} |
+| Tỉ lệ cửa sổ giả có z < −{sp["z_threshold"]:g} | {sp["window_tpr_at_threshold"]:.3f} |
+| Câu 6 s của người khác gây cảnh báo | {sp["detect_6s"]:.3f} |
+| Câu 3 s của người khác gây cảnh báo | {sp["detect_3s"]:.3f} |
+| Cảnh báo sai trên {sp["genuine_speech_s"] / 3600:.2f} giờ lời nói của chính thí sinh | {sp["false_alarms"]} (≈ {sp["false_alarms_per_speech_hour"]:.1f}/giờ; cận trên 95%: {sp["fa_per_hour_upper95"]:.1f}/giờ) |
 
 ![Phân bố điểm z: cùng người và người khác](img/audio_speaker_z.png)
 
@@ -449,8 +537,8 @@ với nhận dạng giọng: có tiếng nói mà môi trên webcam không độ
 
 | Thực tế \\ Dự đoán | Thì thầm | Nói thường | Không phát hiện |
 |---|---:|---:|---:|
-| Thì thầm | {wh['whisper']['whisper']} | {wh['whisper']['talking']} | {wh['whisper']['none']} |
-| Nói thường | {wh['talking']['whisper']} | {wh['talking']['talking']} | {wh['talking']['none']} |
+| Thì thầm | {wh["whisper"]["whisper"]} | {wh["whisper"]["talking"]} | {wh["whisper"]["none"]} |
+| Nói thường | {wh["talking"]["whisper"]} | {wh["talking"]["talking"]} | {wh["talking"]["none"]} |
 
 Cả hai lớp đều ánh xạ sang V09 (trao đổi, thì thầm); phân loại chỉ dùng làm đặc trưng giải thích và cộng
 độ tin cậy. Thì thầm thật có phổ đa dạng hơn mô phỏng ⇒ ngưỡng phải hiệu chỉnh lại trên dữ liệu thật.
@@ -471,7 +559,11 @@ def run(out_dir: Path, seed: int = 7, models: Path | None = None) -> dict[str, A
     models = models or ROOT / "models"
     out_dir.mkdir(parents=True, exist_ok=True)
     corpus = tts_corpus(out_dir / "tts")
-    signals = [_trim(c) for c in corpus["David"][:4]] + [_trim(c) for c in corpus["Zira"][:4]] if corpus else [talker(2.5, f0=float(f), rng=rng) for f in (110, 150, 200, 230)]
+    signals = (
+        [_trim(c) for c in corpus["David"][:4]] + [_trim(c) for c in corpus["Zira"][:4]]
+        if corpus
+        else [talker(2.5, f0=float(f), rng=rng) for f in (110, 150, 200, 230)]
+    )
     res: dict[str, Any] = {
         "seed": seed,
         "generated_at": time.strftime("%Y-%m-%d %H:%M"),

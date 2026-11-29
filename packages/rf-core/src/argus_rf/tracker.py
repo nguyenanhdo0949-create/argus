@@ -34,7 +34,9 @@ class Track:
     first_seen: float
     last_seen: float
     reports: int = 0
-    rssi: dict[str, tuple[float, float]] = field(default_factory=dict)  # cảm biến → (RSSI làm mượt, thời điểm)
+    rssi: dict[str, tuple[float, float]] = field(
+        default_factory=dict
+    )  # cảm biến → (RSSI làm mượt, thời điểm)
     kf: Kalman2D | None = None
     emitted_seat: str | None = None
     emitted: bool = False
@@ -77,7 +79,11 @@ class RfTracker:
         self.bounds, self.ignore_zones = bounds, ignore_zones or []
         self.min_persist_s, self.min_reports = min_persist_s, min_reports
         self.alpha, self.stale_s = ema_alpha, stale_s
-        self.max_seat_dist_m, self.max_sigma_m, self.rssi_floor = max_seat_dist_m, max_sigma_m, rssi_floor_dbm
+        self.max_seat_dist_m, self.max_sigma_m, self.rssi_floor = (
+            max_seat_dist_m,
+            max_sigma_m,
+            rssi_floor_dbm,
+        )
         # Che khuất tĩnh của từng liên kết không giảm khi lấy trung bình theo thời gian ⇒ cộng sai số
         # nền này vào độ bất định Kalman (mô phỏng: sai số thật trung vị ~1 m khi Kalman báo ~0,5 m)
         self.static_sigma_m = static_sigma_m
@@ -153,14 +159,25 @@ class RfTracker:
             if persist < self.min_persist_s or tr.reports < self.min_reports:
                 continue
             xy = tuple(tr.kf.x) if tr.kf is not None else None
-            sigma = float(np.hypot(tr.kf.sigma_m, self.static_sigma_m)) if tr.kf is not None else None
+            sigma = (
+                float(np.hypot(tr.kf.sigma_m, self.static_sigma_m)) if tr.kf is not None else None
+            )
             if xy is not None and self._in_ignore_zone(*xy):
                 continue
             cands = nearest_seats(xy, self.seats, 3) if xy is not None else []
-            seat = cands[0][0] if cands and cands[0][1] <= self.max_seat_dist_m and sigma is not None and sigma <= self.max_sigma_m else None
+            seat = (
+                cands[0][0]
+                if cands
+                and cands[0][1] <= self.max_seat_dist_m
+                and sigma is not None
+                and sigma <= self.max_sigma_m
+                else None
+            )
             if tr.emitted and seat == tr.emitted_seat:
                 continue
-            klass = {"personal": 0.15, "wearable": 0.1, "wifi_client": 0.1}.get(tr.device_class, 0.0)
+            klass = {"personal": 0.15, "wearable": 0.1, "wifi_client": 0.1}.get(
+                tr.device_class, 0.0
+            )
             conf = 0.5 + klass + 0.15 * min(1.0, persist / 300) + (0.1 if seat else 0.0)
             out.append(
                 RfFinding(
@@ -174,7 +191,12 @@ class RfTracker:
                     [(s, round(d, 2)) for s, d in cands],
                     (round(xy[0], 2), round(xy[1], 2)) if xy is not None else None,
                     round(sigma, 2) if sigma is not None else None,
-                    {"persist_s": round(persist, 1), "reports": tr.reports, "sensors": len(recent), "radio": tr.kind},
+                    {
+                        "persist_s": round(persist, 1),
+                        "reports": tr.reports,
+                        "sensors": len(recent),
+                        "radio": tr.kind,
+                    },
                 )
             )
             tr.emitted, tr.emitted_seat = True, seat
@@ -201,6 +223,10 @@ class RfTracker:
                 (done - 1) * 60.0,
                 (done + 1) * 60.0,
                 0.6,
-                features={"ids_per_min": count, "baseline_mean": round(float(base.mean()), 2), "threshold": round(float(thr), 2)},
+                features={
+                    "ids_per_min": count,
+                    "baseline_mean": round(float(base.mean()), 2),
+                    "threshold": round(float(thr), 2),
+                },
             )
         ]

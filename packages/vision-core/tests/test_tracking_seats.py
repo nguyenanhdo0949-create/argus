@@ -42,7 +42,15 @@ def test_tracker_drops_one_frame_false_positive() -> None:
 
 def _layout() -> tuple[SeatLayout, list[SeatConfig]]:
     seats = [
-        SeatConfig(seat_id=uuid.uuid4(), label=f"A{c + 1}", row=0, col=c, x_m=1.0 + 1.2 * c, y_m=1.0, candidate_id=uuid.uuid4())
+        SeatConfig(
+            seat_id=uuid.uuid4(),
+            label=f"A{c + 1}",
+            row=0,
+            col=c,
+            x_m=1.0 + 1.2 * c,
+            y_m=1.0,
+            candidate_id=uuid.uuid4(),
+        )
         for c in range(3)
     ] + [SeatConfig(seat_id=uuid.uuid4(), label="Z9", row=5, col=9, x_m=40.0, y_m=40.0)]
     cam = CameraConfig(camera_id="c", source="file:x", homography=H_TOPDOWN)
@@ -54,7 +62,10 @@ def test_layout_projects_seats_and_neighbors() -> None:
     assert len(lay.seats) == 3  # ghế Z9 nằm ngoài khung hình
     a1 = lay.seats[str(seats[0].seat_id)]
     assert a1.img_xy == (200.0, 150.0)
-    assert lay.seats[str(seats[1].seat_id)].neighbors == [str(seats[0].seat_id), str(seats[2].seat_id)]
+    assert lay.seats[str(seats[1].seat_id)].neighbors == [
+        str(seats[0].seat_id),
+        str(seats[2].seat_id),
+    ]
     assert abs(lay.spacing_m - 1.2) < 1e-9
 
 
@@ -70,7 +81,9 @@ def test_binder_assigns_optimally_with_hysteresis_and_intruders() -> None:
     # Người thứ tư ngồi sát ghế A2 (thi hộ/nhắc bài) → người thừa của A2, gán ghế không đổi
     x, y = seat_to_head(seats[1].x_m + 0.35, seats[1].y_m)
     for f in range(5, 12):
-        b = binder.update(tr.update([make_person(*h) for h in heads] + [make_person(x, y)], f * 0.2), f * 0.2)
+        b = binder.update(
+            tr.update([make_person(*h) for h in heads] + [make_person(x, y)], f * 0.2), f * 0.2
+        )
     assert b.seat_to_track == first
     assert list(b.intruders) == [str(seats[1].seat_id)]
     # A3 rời ghế: giữ gán trong release_s rồi mới nhả

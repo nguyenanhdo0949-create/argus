@@ -43,12 +43,19 @@ def run(
 ) -> dict[str, Any]:
     """Camera i phát video videos[i mod n]; `suspects` camera đầu mang trọng số ưu tiên (phòng có nghi vấn mở)."""
     cfg = default_config(time.time())
-    cams = [CameraConfig(camera_id=f"cam-{i + 1}", source=f"file:{videos[i % len(videos)]}", role="room_front") for i in range(cameras)]
+    cams = [
+        CameraConfig(
+            camera_id=f"cam-{i + 1}", source=f"file:{videos[i % len(videos)]}", role="room_front"
+        )
+        for i in range(cameras)
+    ]
     weight = {c.camera_id: (suspect_weight if i < suspects else 1.0) for i, c in enumerate(cams)}
     cfg = cfg.model_copy(update={"cameras": cams})
     rates = RateAllocator(budget=budget) if allocator else None
     stop, measuring = threading.Event(), threading.Event()
-    done: dict[str, list[tuple[float, float, float, float]]] = {c.camera_id: [] for c in cams}  # (thời điểm, đồng hồ s, tuổi khung s, giữ suy luận s)
+    done: dict[str, list[tuple[float, float, float, float]]] = {
+        c.camera_id: [] for c in cams
+    }  # (thời điểm, đồng hồ s, tuổi khung s, giữ suy luận s)
 
     def loop(cam: CameraConfig, src: LiveSource, pipe: CameraPipeline) -> None:
         key, last_seq, last_proc = cam.camera_id, 0, 0.0
@@ -68,10 +75,20 @@ def run(
             if rates:
                 rates.observe(key, obs.timings_ms.get("infer", cost * 1000) / 1000)
             if measuring.is_set():
-                done[key].append((time.monotonic(), cost, time.time() - ts, obs.timings_ms.get("infer", 0.0) / 1000))
+                done[key].append(
+                    (
+                        time.monotonic(),
+                        cost,
+                        time.time() - ts,
+                        obs.timings_ms.get("infer", 0.0) / 1000,
+                    )
+                )
 
     sources = [LiveSource(c.source, c.camera_id, max_fps=1.5 * target_fps).start() for c in cams]
-    threads = [threading.Thread(target=loop, args=(c, s, CameraPipeline(c, cfg, models)), daemon=True) for c, s in zip(cams, sources, strict=True)]
+    threads = [
+        threading.Thread(target=loop, args=(c, s, CameraPipeline(c, cfg, models)), daemon=True)
+        for c, s in zip(cams, sources, strict=True)
+    ]
     for th in threads:
         th.start()
     time.sleep(warmup_s)
@@ -105,7 +122,13 @@ def run(
     for m in range(int(elapsed // 60)):
         lo_t, hi_t = t0 + 60 * m, t0 + 60 * (m + 1)
         rows_m = [r for rs in done.values() for r in rs if lo_t <= r[0] < hi_t]
-        timeline.append({"minute": m + 1, "fps": round(len(rows_m) / 60, 2), "age_ms_p95": round(1000 * _pct([r[2] for r in rows_m], 0.95), 1)})
+        timeline.append(
+            {
+                "minute": m + 1,
+                "fps": round(len(rows_m) / 60, 2),
+                "age_ms_p95": round(1000 * _pct([r[2] for r in rows_m], 0.95), 1),
+            }
+        )
     fps: list[float] = [p["fps"] for p in per.values()]
     jain = (sum(fps) ** 2) / (len(fps) * sum(f * f for f in fps)) if any(fps) else 0.0
     out: dict[str, Any] = {
@@ -126,5 +149,9 @@ def run(
     }
     if rates:
         snap = rates.snapshot()
-        out |= {"allocated_fps": round(min(c["fps"] for c in snap["cameras"].values()), 2), "feedback_cap_fps": snap["feedback_cap_fps"], "overloaded": snap["overloaded"]}
+        out |= {
+            "allocated_fps": round(min(c["fps"] for c in snap["cameras"].values()), 2),
+            "feedback_cap_fps": snap["feedback_cap_fps"],
+            "overloaded": snap["overloaded"],
+        }
     return out

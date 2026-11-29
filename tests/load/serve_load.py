@@ -15,5 +15,12 @@ os.environ.setdefault("ARGUS_EDGE_ACTIVATION_RATE_LIMIT", "1000")
 
 from argus_api.cli import app
 
-sys.argv = ["argus", "serve", "--port", "8020", "--workers", os.environ.get("ARGUS_LOAD_WORKERS", "1")]
+sys.argv = [
+    "argus",
+    "serve",
+    "--port",
+    "8020",
+    "--workers",
+    os.environ.get("ARGUS_LOAD_WORKERS", "1"),
+]
 app()

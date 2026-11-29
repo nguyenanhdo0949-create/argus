@@ -29,9 +29,15 @@ def resolve_precision(models_dir: Path, provider: str, precision: str = "auto") 
     if precision == "auto":
         precision = "fp16" if choose_providers(provider)[0] in GPU_PROVIDERS else "fp32"
     if precision not in PRECISIONS:
-        raise ValueError(f"Độ chính xác không hợp lệ: {precision} (chọn {', '.join(PRECISIONS)} hoặc auto)")
+        raise ValueError(
+            f"Độ chính xác không hợp lệ: {precision} (chọn {', '.join(PRECISIONS)} hoặc auto)"
+        )
     if precision != "fp32" and not (models_dir / precision / POSE).exists():
-        log.warning("Chưa có mô hình %s tại %s — dùng FP32 (sinh bằng: argus-ml optimize build)", precision, models_dir / precision)
+        log.warning(
+            "Chưa có mô hình %s tại %s — dùng FP32 (sinh bằng: argus-ml optimize build)",
+            precision,
+            models_dir / precision,
+        )
         return "fp32"
     return precision
 
@@ -44,7 +50,15 @@ def _short_hash(path: Path) -> str:
     return h.hexdigest()[:12]
 
 
-def load_models(models_dir: Path, provider: str = "auto", *, facemesh: bool = True, identity: bool = True, frame_detector: bool = True, precision: str = "auto") -> Models:
+def load_models(
+    models_dir: Path,
+    provider: str = "auto",
+    *,
+    facemesh: bool = True,
+    identity: bool = True,
+    frame_detector: bool = True,
+    precision: str = "auto",
+) -> Models:
     precision = resolve_precision(models_dir, provider, precision)
     yolo_dir = models_dir if precision == "fp32" else models_dir / precision
     manifest_path = yolo_dir / "manifest.json"
@@ -83,4 +97,11 @@ def load_models(models_dir: Path, provider: str = "auto", *, facemesh: bool = Tr
             versions["face"] = "sface-2021dec+yunet-2023mar"
         except FileNotFoundError as exc:
             log.warning("Bỏ qua thăm dò danh tính: %s", exc)
-    return Models(pose=pose, roi_detector=roi, frame_detector=det, facemesh=mesh, face_encoder=enc, versions=versions)
+    return Models(
+        pose=pose,
+        roi_detector=roi,
+        frame_detector=det,
+        facemesh=mesh,
+        face_encoder=enc,
+        versions=versions,
+    )

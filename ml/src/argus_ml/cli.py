@@ -1,12 +1,12 @@
 """Dòng lệnh ARGUS ML.
 
-    argus-ml labels import --format csv|label-studio <tệp> --out <thư mục>
-    argus-ml labels agreement <a.json> <b.json>
-    argus-ml eval <thư-mục-nhãn> <thư-mục-dự-đoán> --t0 <epoch> --out report.json
-    argus-ml bench synth --out ml/runs/synth
-    argus-ml bench audio --out ml/runs/audio
-    argus-ml bench rf --out ml/runs/rf
-    argus-ml bench watermark --out ml/runs/watermark
+argus-ml labels import --format csv|label-studio <tệp> --out <thư mục>
+argus-ml labels agreement <a.json> <b.json>
+argus-ml eval <thư-mục-nhãn> <thư-mục-dự-đoán> --t0 <epoch> --out report.json
+argus-ml bench synth --out ml/runs/synth
+argus-ml bench audio --out ml/runs/audio
+argus-ml bench rf --out ml/runs/rf
+argus-ml bench watermark --out ml/runs/watermark
 """
 
 from __future__ import annotations
@@ -47,7 +47,11 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     if args.cmd == "labels" and args.action == "import":
-        gts = import_csv(args.source) if args.format == "csv" else import_label_studio(args.source, fps=args.fps)
+        gts = (
+            import_csv(args.source)
+            if args.format == "csv"
+            else import_label_studio(args.source, fps=args.fps)
+        )
         for name, gt in gts.items():
             gt.validate()
             gt.save(args.out / f"{Path(name).stem}.json")
@@ -64,7 +68,9 @@ def main(argv: list[str] | None = None) -> int:
         for gt_path in sorted(args.labels.glob("*.json")):
             gt = GroundTruth.load(gt_path)
             pred = args.predictions / f"{Path(gt.video).stem}.jsonl"
-            results.append(match_video(gt, load_predictions(pred, args.t0) if pred.exists() else []))
+            results.append(
+                match_video(gt, load_predictions(pred, args.t0) if pred.exists() else [])
+            )
         out = summarize(results)
         text = json.dumps(out, ensure_ascii=False, indent=1)
         if args.out:
@@ -74,7 +80,11 @@ def main(argv: list[str] | None = None) -> int:
         from argus_ml.watermark_eval import run as run_wm
 
         res = run_wm(args.out if args.out != Path("ml/runs/synth") else Path("ml/runs/watermark"))
-        print(json.dumps({k: v for k, v in res.items() if k != "attacks"}, ensure_ascii=False, indent=1))
+        print(
+            json.dumps(
+                {k: v for k, v in res.items() if k != "attacks"}, ensure_ascii=False, indent=1
+            )
+        )
     elif args.cmd == "bench" and args.kind == "rf":
         from argus_ml.rf_eval import run as run_rf
 
@@ -84,7 +94,14 @@ def main(argv: list[str] | None = None) -> int:
         from argus_ml.audio_eval import run as run_audio
 
         res = run_audio(args.out if args.out != Path("ml/runs/synth") else Path("ml/runs/audio"))
-        print(json.dumps({k: v for k, v in res["speaker"].items() if not k.endswith("_z")} | {"vad": res["vad"], "elapsed_s": res["elapsed_s"]}, ensure_ascii=False, indent=1))
+        print(
+            json.dumps(
+                {k: v for k, v in res["speaker"].items() if not k.endswith("_z")}
+                | {"vad": res["vad"], "elapsed_s": res["elapsed_s"]},
+                ensure_ascii=False,
+                indent=1,
+            )
+        )
     elif args.cmd == "bench":
         from argus_ml.bench import run
 

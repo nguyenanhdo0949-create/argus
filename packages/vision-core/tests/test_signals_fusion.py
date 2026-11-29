@@ -6,7 +6,9 @@ from argus_vision.signals import BehaviorMachine, Cue
 P = BehaviorParams(theta_on=0.6, theta_off=0.3, t_on=1.0, t_off=2.0, log_lr=3.0, half_life_s=600)
 
 
-def run(m: BehaviorMachine, seq: list[tuple[float, float | None]], fps: float = 10.0, t0: float = 0.0) -> list:
+def run(
+    m: BehaviorMachine, seq: list[tuple[float, float | None]], fps: float = 10.0, t0: float = 0.0
+) -> list:
     out, t = [], t0
     for value, dur in seq:
         for _ in range(int(dur * fps)):
@@ -25,7 +27,12 @@ def test_short_spike_does_not_fire() -> None:
 def test_sustained_signal_fires_once_with_true_onset_and_end() -> None:
     m = BehaviorMachine(Behavior.V04_PHONE_USE, P, update_every_s=5)
     ev = run(m, [(0.0, 2), (0.95, 12), (0.0, 5)])
-    assert [e.state for e in ev] == [EventState.ACTIVE, EventState.UPDATED, EventState.UPDATED, EventState.ENDED]
+    assert [e.state for e in ev] == [
+        EventState.ACTIVE,
+        EventState.UPDATED,
+        EventState.UPDATED,
+        EventState.ENDED,
+    ]
     act, end = ev[0], ev[-1]
     assert 2.0 <= act.ts_start <= 2.5  # khởi phát thật (không phải lúc bật)
     assert act.episode == end.episode and act.confidence > 0.9

@@ -34,7 +34,9 @@ def to_event(
     state: EventState | None = None,
 ) -> DetectionEvent:
     st = state or em.state
-    ts_end = em.ts_end if em.ts_end is not None else (em.ts_start if st is EventState.ENDED else None)
+    ts_end = (
+        em.ts_end if em.ts_end is not None else (em.ts_start if st is EventState.ENDED else None)
+    )
     return DetectionEvent(
         event_id=uuid7(),
         edge_node=edge_node,

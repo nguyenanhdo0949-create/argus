@@ -29,8 +29,14 @@ from argus_vision.types import (
 
 
 class RoiScheduler:
-    def __init__(self, budget: int = 6, max_staleness_s: float = 3.0, min_interval_s: float = 0.35) -> None:
-        self.budget, self.max_staleness_s, self.min_interval_s = budget, max_staleness_s, min_interval_s
+    def __init__(
+        self, budget: int = 6, max_staleness_s: float = 3.0, min_interval_s: float = 0.35
+    ) -> None:
+        self.budget, self.max_staleness_s, self.min_interval_s = (
+            budget,
+            max_staleness_s,
+            min_interval_s,
+        )
         self.last: dict[str, float] = {}
         self.coverage_ok = True
 
@@ -43,7 +49,11 @@ class RoiScheduler:
                 continue
             stale = age >= self.max_staleness_s
             overdue += stale
-            pri = (100.0 if stale else 0.0) + 2.0 * min(1.0, max(0.0, s)) + min(age, 10 * self.max_staleness_s) / self.max_staleness_s
+            pri = (
+                (100.0 if stale else 0.0)
+                + 2.0 * min(1.0, max(0.0, s))
+                + min(age, 10 * self.max_staleness_s) / self.max_staleness_s
+            )
             scored.append((pri, key))
         scored.sort(reverse=True)
         chosen = [k for _, k in scored[: self.budget]]
@@ -55,7 +65,9 @@ class RoiScheduler:
         return chosen
 
 
-def roi_for(person: Person | None, zone: np.ndarray | None, frame_w: int, frame_h: int, min_side: int = 96) -> Box | None:
+def roi_for(
+    person: Person | None, zone: np.ndarray | None, frame_w: int, frame_h: int, min_side: int = 96
+) -> Box | None:
     """Vùng cần soi: thân dưới vai + hai tay + vùng bàn của ghế; mở rộng 15%, gần vuông."""
     xs: list[float] = []
     ys: list[float] = []
@@ -79,5 +91,10 @@ def roi_for(person: Person | None, zone: np.ndarray | None, frame_w: int, frame_
     w, h = x2 - x1, y2 - y1
     side = max(w, h, min_side) * 1.15
     cx, cy = (x1 + x2) / 2, (y1 + y2) / 2
-    box = Box(max(0.0, cx - side / 2), max(0.0, cy - side / 2), min(frame_w - 1.0, cx + side / 2), min(frame_h - 1.0, cy + side / 2))
+    box = Box(
+        max(0.0, cx - side / 2),
+        max(0.0, cy - side / 2),
+        min(frame_w - 1.0, cx + side / 2),
+        min(frame_h - 1.0, cy + side / 2),
+    )
     return box if box.w >= 16 and box.h >= 16 else None

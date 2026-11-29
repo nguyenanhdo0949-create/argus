@@ -669,9 +669,9 @@ async def allocate_seats(
         )
         await s.flush()
         await s.execute(
-            cast(Table, SeatAssignment.__table__).delete().where(
-                SeatAssignment.session_id == session_id, SeatAssignment.status == "CANCELLED"
-            )
+            cast(Table, SeatAssignment.__table__)
+            .delete()
+            .where(SeatAssignment.session_id == session_id, SeatAssignment.status == "CANCELLED")
         )
         alloc_by_room = {str(a.room_id): a for a in allocations}
         variant_by_code = {v.code: v.id for v in variants}
@@ -1025,7 +1025,9 @@ async def optimize_proctors(
             )
             await s.flush()
             await s.execute(
-                cast(Table, ProctorAssignment.__table__).delete().where(
+                cast(Table, ProctorAssignment.__table__)
+                .delete()
+                .where(
                     ProctorAssignment.session_id.in_([x.id for x in sessions]),
                     ProctorAssignment.status == "CANCELLED",
                 )

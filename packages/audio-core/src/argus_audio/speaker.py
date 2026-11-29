@@ -185,7 +185,9 @@ class SecondVoiceDetector:
         self.min_other_s, self.merge_gap_s = min_other_s, merge_gap_s
         self.sd_floor = sd_floor
 
-    def windows(self, segments: list[Segment], hop_s: float | None = None) -> list[tuple[float, float]]:
+    def windows(
+        self, segments: list[Segment], hop_s: float | None = None
+    ) -> list[tuple[float, float]]:
         """Cửa sổ dài window_s (đoạn cuối ≥ min_window_s mới chấm — cửa sổ quá ngắn nhiễu hơn hẳn)."""
         hop = hop_s or self.window_s
         out = []

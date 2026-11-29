@@ -28,7 +28,9 @@ def cohen_kappa(a: np.ndarray, b: np.ndarray) -> float:
     return (po - pe) / (1.0 - pe)
 
 
-def timeline(gt: GroundTruth, behavior: str, seats: list[str | None], dt: float = 1.0) -> np.ndarray:
+def timeline(
+    gt: GroundTruth, behavior: str, seats: list[str | None], dt: float = 1.0
+) -> np.ndarray:
     n = max(1, math.ceil(gt.duration_s / dt))
     grid = np.zeros((len(seats), n), dtype=bool)
     index = {s: i for i, s in enumerate(seats)}
@@ -71,7 +73,13 @@ def agreement(a: GroundTruth, b: GroundTruth, dt: float = 1.0) -> dict[str, dict
         out[beh] = {
             "kappa": round(cohen_kappa(ga, gb), 4),
             "prevalence": round(float((ga | gb).mean()), 4),
-            "event_f1": round(event_f1([e for e in a.events if e.behavior == beh], [e for e in b.events if e.behavior == beh]), 4),
+            "event_f1": round(
+                event_f1(
+                    [e for e in a.events if e.behavior == beh],
+                    [e for e in b.events if e.behavior == beh],
+                ),
+                4,
+            ),
             "bins": int(ga.size),
         }
     return out

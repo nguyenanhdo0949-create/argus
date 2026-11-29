@@ -19,7 +19,15 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[3]
-ARGUS_CLASSES = ["phone", "smartwatch", "earphone", "cheat_sheet", "book", "calculator_programmable", "smart_glasses"]
+ARGUS_CLASSES = [
+    "phone",
+    "smartwatch",
+    "earphone",
+    "cheat_sheet",
+    "book",
+    "calculator_programmable",
+    "smart_glasses",
+]
 
 
 def _sha(path: Path) -> str:
@@ -30,18 +38,47 @@ def _sha(path: Path) -> str:
 
 def _git() -> str:
     try:
-        return subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True, cwd=ROOT).stdout.strip()  # noqa: S607
+        return subprocess.run(
+            ["git", "rev-parse", "HEAD"],  # noqa: S607
+            capture_output=True,
+            text=True,
+            check=True,
+            cwd=ROOT,
+        ).stdout.strip()
     except (OSError, subprocess.CalledProcessError):
         return "unknown"
 
 
-def train(data: str, name: str, base: str = "yolo11s.pt", epochs: int = 100, imgsz: int = 640, batch: int = 16, seed: int = 0, device: str = "0", export_name: str | None = None) -> dict[str, Any]:
+def train(
+    data: str,
+    name: str,
+    base: str = "yolo11s.pt",
+    epochs: int = 100,
+    imgsz: int = 640,
+    batch: int = 16,
+    seed: int = 0,
+    device: str = "0",
+    export_name: str | None = None,
+) -> dict[str, Any]:
     from ultralytics import YOLO
 
     run_dir = ROOT / "ml" / "runs" / "train"
     weights = ROOT / "models" / "_weights" / base
     model = YOLO(str(weights if weights.exists() else base))
-    r = model.train(data=data, epochs=epochs, imgsz=imgsz, batch=batch, seed=seed, deterministic=True, device=device, project=str(run_dir), name=name, exist_ok=True, plots=False, verbose=False)
+    r = model.train(
+        data=data,
+        epochs=epochs,
+        imgsz=imgsz,
+        batch=batch,
+        seed=seed,
+        deterministic=True,
+        device=device,
+        project=str(run_dir),
+        name=name,
+        exist_ok=True,
+        plots=False,
+        verbose=False,
+    )
     best = Path(r.save_dir) / "weights" / "best.pt"
     record: dict[str, Any] = {
         "name": name,
@@ -49,15 +86,29 @@ def train(data: str, name: str, base: str = "yolo11s.pt", epochs: int = 100, img
         "git_commit": _git(),
         "base_weights": base,
         "data": data,
-        "data_yaml_sha256": _sha(Path(data)) if Path(data).exists() else f"(bộ dữ liệu tích hợp: {data})",
-        "params": {"epochs": epochs, "imgsz": imgsz, "batch": batch, "seed": seed, "device": device},
+        "data_yaml_sha256": _sha(Path(data))
+        if Path(data).exists()
+        else f"(bộ dữ liệu tích hợp: {data})",
+        "params": {
+            "epochs": epochs,
+            "imgsz": imgsz,
+            "batch": batch,
+            "seed": seed,
+            "device": device,
+        },
         "metrics": {k: round(float(v), 4) for k, v in (r.results_dict or {}).items()},
         "best_weights": str(best.relative_to(ROOT)) if best.exists() else None,
     }
     if export_name and best.exists():
-        onnx = Path(YOLO(str(best)).export(format="onnx", imgsz=imgsz, opset=17, simplify=True, dynamic=False))
+        onnx = Path(
+            YOLO(str(best)).export(
+                format="onnx", imgsz=imgsz, opset=17, simplify=True, dynamic=False
+            )
+        )
         dest = ROOT / "models" / f"{export_name}.onnx"
         shutil.copyfile(onnx, dest)
         record["onnx"] = {"file": dest.name, "sha256": _sha(dest)}
-    (Path(r.save_dir) / "run.json").write_text(json.dumps(record, ensure_ascii=False, indent=1), "utf-8")
+    (Path(r.save_dir) / "run.json").write_text(
+        json.dumps(record, ensure_ascii=False, indent=1), "utf-8"
+    )
     return record

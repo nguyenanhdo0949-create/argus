@@ -49,7 +49,9 @@ def head_pose_from_keypoints(p: Person, min_conf: float = 0.3) -> HeadPose | Non
     if nose is None:
         if lear is not None and rear is not None and le is None and re is None:
             # Thấy hai tai nhưng không thấy mũi/mắt ⇒ quay lưng về camera
-            return HeadPose(yaw=180.0, pitch=0.0, conf=float(min(kc[L_EAR], kc[R_EAR])) * 0.5, frontal=False)
+            return HeadPose(
+                yaw=180.0, pitch=0.0, conf=float(min(kc[L_EAR], kc[R_EAR])) * 0.5, frontal=False
+            )
         return None
 
     estimates: list[tuple[float, float]] = []  # (yaw, trọng số)
@@ -59,14 +61,24 @@ def head_pose_from_keypoints(p: Person, min_conf: float = 0.3) -> HeadPose | Non
         mid = (lear[0] + rear[0]) / 2.0
         if half > 1e-3:
             r = (nose[0] - mid) / half
-            estimates.append((math.degrees(math.atan(r / NOSE_EAR_RATIO)), float(min(kc[L_EAR], kc[R_EAR], kc[NOSE]))))
+            estimates.append(
+                (
+                    math.degrees(math.atan(r / NOSE_EAR_RATIO)),
+                    float(min(kc[L_EAR], kc[R_EAR], kc[NOSE])),
+                )
+            )
         head_w = math.hypot(lear[0] - rear[0], lear[1] - rear[1])
     if le is not None and re is not None:
         half = abs(le[0] - re[0]) / 2.0
         mid = (le[0] + re[0]) / 2.0
         if half > 1e-3:
             r = (nose[0] - mid) / half
-            estimates.append((math.degrees(math.atan(r / NOSE_EYE_RATIO)), float(min(kc[L_EYE], kc[R_EYE], kc[NOSE])) * 1.2))
+            estimates.append(
+                (
+                    math.degrees(math.atan(r / NOSE_EYE_RATIO)),
+                    float(min(kc[L_EYE], kc[R_EYE], kc[NOSE])) * 1.2,
+                )
+            )
         if head_w is None:
             head_w = math.hypot(le[0] - re[0], le[1] - re[1]) * HEAD_W_PER_EYE_DIST
     if not estimates:
@@ -87,7 +99,9 @@ def head_pose_from_keypoints(p: Person, min_conf: float = 0.3) -> HeadPose | Non
     if ls and rs and sw > 1e-3:
         # Theo đường vai: không đổi khi quay đầu (yaw) ⇒ bền hơn khi chỉ thấy một bên tai
         v = ((ls[1] + rs[1]) / 2.0 - nose[1]) / sw
-        pitch = math.degrees(math.asin(float(np.clip((v - NOSE_SHOULDER_REST) / NOSE_PITCH_GAIN, -1.0, 1.0))))
+        pitch = math.degrees(
+            math.asin(float(np.clip((v - NOSE_SHOULDER_REST) / NOSE_PITCH_GAIN, -1.0, 1.0)))
+        )
     elif head_w and head_w > 1e-3 and lear is not None and rear is not None:
         width = head_w / max(0.35, math.cos(math.radians(yaw)))
         v = ((lear[1] + rear[1]) / 2.0 - nose[1]) / width

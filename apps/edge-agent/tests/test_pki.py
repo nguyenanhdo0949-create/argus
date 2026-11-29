@@ -110,6 +110,11 @@ def test_mtls_files_do_not_clobber_api_key(tmp_path: Path, monkeypatch) -> None:
     s.save_key("edk_thu_nghiem")  # giống thứ tự trong `argus-edge activate`
     ca = _ca()
     key_pem, csr_pem = pki.new_key_and_csr()
-    pki.save(tmp_path, key_pem, _sign(csr_pem, ca, 365), ca[1].public_bytes(serialization.Encoding.PEM).decode())
+    pki.save(
+        tmp_path,
+        key_pem,
+        _sign(csr_pem, ca, 365),
+        ca[1].public_bytes(serialization.Encoding.PEM).decode(),
+    )
     assert s.load_key() == "edk_thu_nghiem"
     assert (tmp_path / pki.KEY).read_bytes() == key_pem

@@ -54,18 +54,40 @@ class RfScene:
                     continue
                 if sid not in dev.link_shadow:
                     dev.link_shadow[sid] = float(rng.normal(0, self.sigma_link_db))
-                mean = float(self.model.rssi(np.hypot(dev.x - sx, dev.y - sy))) - dev.body_loss_db + dev.link_shadow[sid]
+                mean = (
+                    float(self.model.rssi(np.hypot(dev.x - sx, dev.y - sy)))
+                    - dev.body_loss_db
+                    + dev.link_shadow[sid]
+                )
                 pk = mean + rng.normal(0, self.sigma_fast_db, k)
                 pk = pk[pk >= self.floor_dbm]
                 if len(pk) == 0:
                     continue
-                obs.append(RfObs(dev.kind, dev.ident(t, self.salt), round(float(pk.mean()), 1), round(float(pk.max())), len(pk), dev.company if dev.kind == "b" else None, 6 if dev.kind == "w" else None, dev.rotate_s is not None))
+                obs.append(
+                    RfObs(
+                        dev.kind,
+                        dev.ident(t, self.salt),
+                        round(float(pk.mean()), 1),
+                        round(float(pk.max())),
+                        len(pk),
+                        dev.company if dev.kind == "b" else None,
+                        6 if dev.kind == "w" else None,
+                        dev.rotate_s is not None,
+                    )
+                )
             out.append(SensorReport(sid, int(t * 1000), True, 0, obs))
         return out
 
 
-def corner_sensors(width: float = 8.0, depth: float = 7.0, inset: float = 0.3, n: int = 4) -> dict[str, tuple[float, float]]:
-    pts = [(inset, inset), (width - inset, inset), (width - inset, depth - inset), (inset, depth - inset)]
+def corner_sensors(
+    width: float = 8.0, depth: float = 7.0, inset: float = 0.3, n: int = 4
+) -> dict[str, tuple[float, float]]:
+    pts = [
+        (inset, inset),
+        (width - inset, inset),
+        (width - inset, depth - inset),
+        (inset, depth - inset),
+    ]
     if n == 3:
         pts = [(inset, inset), (width - inset, inset), (width / 2, depth - inset)]
     return {f"rf-{i + 1:02d}": p for i, p in enumerate(pts[:n])}

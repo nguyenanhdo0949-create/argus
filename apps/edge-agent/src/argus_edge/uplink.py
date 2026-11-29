@@ -20,11 +20,26 @@ PROBE_EVERY_S = 5.0  # chu kỳ thăm dò Core khi đang mất kết nối
 
 
 class Uplink:
-    def __init__(self, client: CoreClient, store: Store, edge_name: str, batch_max: int = 200) -> None:
-        self.client, self.store, self.edge_name, self.batch_max = client, store, edge_name, batch_max
+    def __init__(
+        self, client: CoreClient, store: Store, edge_name: str, batch_max: int = 200
+    ) -> None:
+        self.client, self.store, self.edge_name, self.batch_max = (
+            client,
+            store,
+            edge_name,
+            batch_max,
+        )
         self.online = True
         self.last_error: str | None = None
-        self.stats = {"events_sent": 0, "events_dead": 0, "signals_sent": 0, "evidence_verified": 0, "evidence_failed": 0, "incidents_created": 0, "suppressed": 0}
+        self.stats = {
+            "events_sent": 0,
+            "events_dead": 0,
+            "signals_sent": 0,
+            "evidence_verified": 0,
+            "evidence_failed": 0,
+            "incidents_created": 0,
+            "suppressed": 0,
+        }
         self._last_probe = 0.0
 
     def run_once(self) -> None:
@@ -39,7 +54,11 @@ class Uplink:
         except CoreUnavailable as exc:
             self.online, self.last_error = False, str(exc)
             return
-        if not was_online and getattr(self.client, "responses", 0) > seen and self.store.reset_backoff():
+        if (
+            not was_online
+            and getattr(self.client, "responses", 0) > seen
+            and self.store.reset_backoff()
+        ):
             # Lô MỚI vừa gửi được ⇒ Core đã liên lạc lại: các mục cũ đang chờ backoff được gửi bù ngay trong chu kỳ này
             log.info("Kết nối Core trở lại — gửi bù ngay hàng đợi")
             try:
@@ -70,7 +89,11 @@ class Uplink:
             items = self.store.due("event", self.batch_max)
             if not items:
                 return
-            batch = {"edge_node": self.edge_name, "sent_at": datetime.now(UTC).isoformat(), "events": [i.payload for i in items]}
+            batch = {
+                "edge_node": self.edge_name,
+                "sent_at": datetime.now(UTC).isoformat(),
+                "events": [i.payload for i in items],
+            }
             try:
                 res = self.client.post_events(batch)
             except CoreUnavailable:
@@ -78,7 +101,9 @@ class Uplink:
                 raise
             except CoreRejected as exc:
                 if len(items) == 1:
-                    log.error("Core từ chối sự kiện %s: %s", items[0].payload.get("event_id"), exc.detail)
+                    log.error(
+                        "Core từ chối sự kiện %s: %s", items[0].payload.get("event_id"), exc.detail
+                    )
                     self.store.dead_letter([items[0].id], exc.detail)
                     self.stats["events_dead"] += 1
                     continue
@@ -94,7 +119,11 @@ class Uplink:
     def _one_by_one(self, items: list[Any]) -> None:
         """Lô bị từ chối: gửi lẻ để cô lập đúng sự kiện hỏng, không bỏ oan cả lô."""
         for it in items:
-            batch = {"edge_node": self.edge_name, "sent_at": datetime.now(UTC).isoformat(), "events": [it.payload]}
+            batch = {
+                "edge_node": self.edge_name,
+                "sent_at": datetime.now(UTC).isoformat(),
+                "events": [it.payload],
+            }
             try:
                 self.client.post_events(batch)
                 self.store.mark_sent([it.id])
@@ -146,8 +175,17 @@ class Uplink:
                 body["subject_box"] = it.subject_box
             pre = self.client.presign(body)
             self.client.upload(pre["upload_url"], pre["headers"], Path(it.path))
-            self.store.update_evidence(it.id, status="UPLOADED", evidence_id=pre["evidence_id"], storage_key=pre["storage_key"])
-            it.status, it.evidence_id, it.storage_key = "UPLOADED", pre["evidence_id"], pre["storage_key"]
+            self.store.update_evidence(
+                it.id,
+                status="UPLOADED",
+                evidence_id=pre["evidence_id"],
+                storage_key=pre["storage_key"],
+            )
+            it.status, it.evidence_id, it.storage_key = (
+                "UPLOADED",
+                pre["evidence_id"],
+                pre["storage_key"],
+            )
         if it.status == "UPLOADED" and it.evidence_id:
             res = self.client.complete(it.evidence_id)
             if res.get("status") == "VERIFIED":
@@ -158,7 +196,9 @@ class Uplink:
                     Path(it.path).unlink(missing_ok=True)
                 self.stats["evidence_verified"] += 1
             else:
-                self.store.update_evidence(it.id, status="FAILED", last_error=f"core status {res.get('status')}")
+                self.store.update_evidence(
+                    it.id, status="FAILED", last_error=f"core status {res.get('status')}"
+                )
                 self.stats["evidence_failed"] += 1
             self._maybe_followup(it.grp)
 
@@ -183,5 +223,7 @@ class Uplink:
             for d in done
         ]
         # Xác thực lại theo hợp đồng trước khi xếp hàng
-        EventBatch.model_validate({"edge_node": self.edge_name, "sent_at": datetime.now(UTC), "events": [tpl]})
+        EventBatch.model_validate(
+            {"edge_node": self.edge_name, "sent_at": datetime.now(UTC), "events": [tpl]}
+        )
         self.store.put("event", tpl, ref=tpl["event_id"])

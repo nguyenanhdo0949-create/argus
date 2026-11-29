@@ -26,10 +26,37 @@ ROOT = Path(__file__).resolve().parents[3]
 MODELS = ROOT / "models"
 COCO128 = ROOT / "datasets" / "coco128" / "images" / "train2017"
 # tên trong manifest → (tệp, kích thước đầu vào)
-TARGETS = {"yolo11n-pose": ("yolo11n-pose.onnx", 640), "yolo11n": ("yolo11n.onnx", 640), "yolo11s-roi320": ("yolo11s-roi320.onnx", 320)}
+TARGETS = {
+    "yolo11n-pose": ("yolo11n-pose.onnx", 640),
+    "yolo11n": ("yolo11n.onnx", 640),
+    "yolo11s-roi320": ("yolo11s-roi320.onnx", 320),
+}
 HEAD = "/model.23/"
 # Sigma chuẩn COCO cho 17 điểm khớp (tính OKS)
-KPT_SIGMAS = np.array([0.26, 0.25, 0.25, 0.35, 0.35, 0.79, 0.79, 0.72, 0.72, 0.62, 0.62, 1.07, 1.07, 0.87, 0.87, 0.89, 0.89]) / 10.0
+KPT_SIGMAS = (
+    np.array(
+        [
+            0.26,
+            0.25,
+            0.25,
+            0.35,
+            0.35,
+            0.79,
+            0.79,
+            0.72,
+            0.72,
+            0.62,
+            0.62,
+            1.07,
+            1.07,
+            0.87,
+            0.87,
+            0.89,
+            0.89,
+        ]
+    )
+    / 10.0
+)
 
 
 def _sha256(p: Path) -> str:
@@ -58,14 +85,20 @@ def _letterbox(img: np.ndarray, size: int) -> np.ndarray:
     nw, nh = round(w * r), round(h * r)
     canvas = np.full((size, size, 3), 114, np.uint8)
     top, left = (size - nh) // 2, (size - nw) // 2
-    canvas[top : top + nh, left : left + nw] = cv2.resize(img, (nw, nh), interpolation=cv2.INTER_LINEAR)
-    return (cv2.cvtColor(canvas, cv2.COLOR_BGR2RGB).transpose(2, 0, 1)[None].astype(np.float32) / 255.0).copy()
+    canvas[top : top + nh, left : left + nw] = cv2.resize(
+        img, (nw, nh), interpolation=cv2.INTER_LINEAR
+    )
+    return (
+        cv2.cvtColor(canvas, cv2.COLOR_BGR2RGB).transpose(2, 0, 1)[None].astype(np.float32) / 255.0
+    ).copy()
 
 
 def calibration_images(n: int = 32) -> list[Path]:
     imgs = sorted(COCO128.glob("*.jpg"))
     if not imgs:
-        raise FileNotFoundError(f"Không thấy ảnh coco128 tại {COCO128} — chạy đánh giá detector P4 trước (Ultralytics tự tải)")
+        raise FileNotFoundError(
+            f"Không thấy ảnh coco128 tại {COCO128} — chạy đánh giá detector P4 trước (Ultralytics tự tải)"
+        )
     return imgs[:n]
 
 
@@ -131,10 +164,17 @@ def build(variants: tuple[str, ...] = ("fp16", "int8")) -> dict[str, Any]:
                 "precision": v,
                 "base_sha256": base[name]["sha256"],
                 "optimized_at": datetime.now(UTC).isoformat(timespec="seconds"),
-                "optimizer": "onnxruntime float16 (keep_io_types, đầu giải mã FP32)" if v == "fp16" else "onnxruntime quantize_static QDQ per-channel, MinMax, 32 ảnh coco128, đầu giải mã FP32",
+                "optimizer": "onnxruntime float16 (keep_io_types, đầu giải mã FP32)"
+                if v == "fp16"
+                else "onnxruntime quantize_static QDQ per-channel, MinMax, 32 ảnh coco128, đầu giải mã FP32",
             }
-            out[f"{name}/{v}"] = {"mb": round(dst.stat().st_size / 2**20, 2), "s": round(time.perf_counter() - t, 1)}
-        (MODELS / v / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", "utf-8", newline="\n")
+            out[f"{name}/{v}"] = {
+                "mb": round(dst.stat().st_size / 2**20, 2),
+                "s": round(time.perf_counter() - t, 1),
+            }
+        (MODELS / v / "manifest.json").write_text(
+            json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", "utf-8", newline="\n"
+        )
     return out
 
 
@@ -146,15 +186,44 @@ def eval_detectors(out_dir: Path) -> list[dict[str, Any]]:
     rows = []
     for name in ("yolo11n", "yolo11s-roi320"):
         file, size = TARGETS[name]
-        for v, path in (("fp32", MODELS / file), ("fp16", MODELS / "fp16" / file), ("int8", MODELS / "int8" / file)):
+        for v, path in (
+            ("fp32", MODELS / file),
+            ("fp16", MODELS / "fp16" / file),
+            ("int8", MODELS / "int8" / file),
+        ):
             if not path.exists():
                 continue
-            r = YOLO(str(path), task="detect").val(data="coco128.yaml", imgsz=size, batch=1, device="cpu", plots=False, verbose=False, project=str(out_dir / "ultralytics"), name=f"{name}-{v}", exist_ok=True)
+            r = YOLO(str(path), task="detect").val(
+                data="coco128.yaml",
+                imgsz=size,
+                batch=1,
+                device="cpu",
+                plots=False,
+                verbose=False,
+                project=str(out_dir / "ultralytics"),
+                name=f"{name}-{v}",
+                exist_ok=True,
+            )
             idx = list(r.box.ap_class_index)
-            per = {lbl: round(float(r.box.ap[idx.index(ci)]), 4) for ci, lbl in interest.items() if ci in idx}
-            rows.append({"model": name, "precision": v, "imgsz": size, "map50": round(float(r.box.map50), 4), "map50_95": round(float(r.box.map), 4), "ap50_95": per})
+            per = {
+                lbl: round(float(r.box.ap[idx.index(ci)]), 4)
+                for ci, lbl in interest.items()
+                if ci in idx
+            }
+            rows.append(
+                {
+                    "model": name,
+                    "precision": v,
+                    "imgsz": size,
+                    "map50": round(float(r.box.map50), 4),
+                    "map50_95": round(float(r.box.map), 4),
+                    "ap50_95": per,
+                }
+            )
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "detectors.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1) + "\n", "utf-8", newline="\n")
+    (out_dir / "detectors.json").write_text(
+        json.dumps(rows, ensure_ascii=False, indent=1) + "\n", "utf-8", newline="\n"
+    )
     return rows
 
 
@@ -179,7 +248,10 @@ def pose_agreement(variant: str, provider: str = "cpu", n: int = 128) -> dict[st
     import cv2
     from argus_vision.yolo import YoloPose
 
-    ref, opt = YoloPose(MODELS / "yolo11n-pose.onnx", prefer=provider), YoloPose(MODELS / variant / "yolo11n-pose.onnx", prefer=provider)
+    ref, opt = (
+        YoloPose(MODELS / "yolo11n-pose.onnx", prefer=provider),
+        YoloPose(MODELS / variant / "yolo11n-pose.onnx", prefer=provider),
+    )
     matched = total_ref = total_opt = 0
     oks: list[float] = []
     for p in sorted(COCO128.glob("*.jpg"))[:n]:

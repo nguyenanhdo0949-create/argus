@@ -49,8 +49,24 @@ Frame = npt.NDArray[np.uint8]
 BLIND_KINDS = {"occluded", "dark", "frozen", "displaced"}
 #: Giai đoạn phát/thu bài: đứng dậy, chuyền giấy, giám thị đi lại là BÌNH THƯỜNG
 PHASE_SUPPRESS: dict[SessionPhase, frozenset[Behavior]] = {
-    SessionPhase.DISTRIBUTION: frozenset({Behavior.V02_ABSENCE, Behavior.V03_EXTRA_PERSON, Behavior.V10_PASSING_OBJECT, Behavior.V08_LOOKING_AT_NEIGHBOR, Behavior.V09_TALKING}),
-    SessionPhase.COLLECTION: frozenset({Behavior.V02_ABSENCE, Behavior.V03_EXTRA_PERSON, Behavior.V10_PASSING_OBJECT, Behavior.V08_LOOKING_AT_NEIGHBOR, Behavior.V09_TALKING}),
+    SessionPhase.DISTRIBUTION: frozenset(
+        {
+            Behavior.V02_ABSENCE,
+            Behavior.V03_EXTRA_PERSON,
+            Behavior.V10_PASSING_OBJECT,
+            Behavior.V08_LOOKING_AT_NEIGHBOR,
+            Behavior.V09_TALKING,
+        }
+    ),
+    SessionPhase.COLLECTION: frozenset(
+        {
+            Behavior.V02_ABSENCE,
+            Behavior.V03_EXTRA_PERSON,
+            Behavior.V10_PASSING_OBJECT,
+            Behavior.V08_LOOKING_AT_NEIGHBOR,
+            Behavior.V09_TALKING,
+        }
+    ),
 }
 
 
@@ -134,7 +150,9 @@ class CameraPipeline:
             )
             self.layout = SeatLayout({key: geom}, None, 1.2, (w, h))
         else:
-            self.layout = SeatLayout.from_config(seats, self.camera, (w, h), self.session.neighbor_distance_m)
+            self.layout = SeatLayout.from_config(
+                seats, self.camera, (w, h), self.session.neighbor_distance_m
+            )
         self.binder = SeatBinder(self.layout)
 
     def _desk_binding(self, tracks: list[Track], w: int, h: int) -> Binding:
@@ -153,7 +171,9 @@ class CameraPipeline:
         return Binding({key: main.id}, {main.id: key}, {key: others} if others else {}, [])
 
     # ── xử lý một khung hình ─────────────────────────────────────
-    def process(self, frame: Frame, ts: float, probe_keys: set[str] | None = None) -> CameraObservation:
+    def process(
+        self, frame: Frame, ts: float, probe_keys: set[str] | None = None
+    ) -> CameraObservation:
         h, w = frame.shape[:2]
         self._ensure_layout(w, h)
         assert self.layout is not None
@@ -164,7 +184,9 @@ class CameraPipeline:
         health = self.health.update(frame, ts)
         timings["health"] = (time.perf_counter() - t0) * 1000
         if health.status == "TAMPERED" and health.kind in BLIND_KINDS:
-            return CameraObservation(self.camera.camera_id, ts, health, {}, blind=True, timings_ms=timings)
+            return CameraObservation(
+                self.camera.camera_id, ts, health, {}, blind=True, timings_ms=timings
+            )
 
         t1 = time.perf_counter()
         persons = self.models.pose(frame)
@@ -188,16 +210,25 @@ class CameraPipeline:
                 v.head_xy = head_point(person)
                 pose = head_pose_from_keypoints(person)
                 v.pose = pose
-                bl = self.baselines.setdefault((key, tid), HeadBaseline(self.policy.baseline_window_s))
+                bl = self.baselines.setdefault(
+                    (key, tid), HeadBaseline(self.policy.baseline_window_s)
+                )
                 live_baselines.add((key, tid))
                 if pose is not None:
                     bl.update(ts, pose)
                     v.delta = bl.delta(pose)
-            elif tid is None and geom.img_xy is not None and any(tr.box.contains(*geom.img_xy) for tr in tracks):
+            elif (
+                tid is None
+                and geom.img_xy is not None
+                and any(tr.box.contains(*geom.img_xy) for tr in tracks)
+            ):
                 # Ghế trống trên ảnh nhưng điểm ghế nằm trong hộp của người khác ⇒ bị che, không kết luận
                 occluded.add(key)
             v.intruders = [
-                (by_id[i].smoothed, bool(not self.desk and med_h and by_id[i].box.h >= 1.35 * med_h))
+                (
+                    by_id[i].smoothed,
+                    bool(not self.desk and med_h and by_id[i].box.h >= 1.35 * med_h),
+                )
                 for i in binding.intruders.get(key, [])
                 if i in by_id
             ]
@@ -222,25 +253,58 @@ class CameraPipeline:
                 present = None
             cues = seat_cues(v, views, self.policy) if v.person is not None else {}
             att = None if v.delta is None else bool(abs(v.delta[0]) > 30.0)
-            seats[key] = SeatObservation(key, present, tid if v.person is not None else None, cues, att)
+            seats[key] = SeatObservation(
+                key, present, tid if v.person is not None else None, cues, att
+            )
             if v.person is not None:
                 flags = [b.value[:3] for b, c in cues.items() if c is not None and c.score >= 0.5]
-                overlay.append({"seat": v.label, "track": tid, "box": [round(x) for x in v.person.box.as_tuple()], "yaw": round(v.delta[0], 1) if v.delta else None, "flags": flags})
+                overlay.append(
+                    {
+                        "seat": v.label,
+                        "track": tid,
+                        "box": [round(x) for x in v.person.box.as_tuple()],
+                        "yaw": round(v.delta[0], 1) if v.delta else None,
+                        "flags": flags,
+                    }
+                )
         for i in binding.unbound:
             if i in by_id:
-                overlay.append({"seat": None, "track": i, "box": [round(x) for x in by_id[i].box.as_tuple()], "flags": []})
+                overlay.append(
+                    {
+                        "seat": None,
+                        "track": i,
+                        "box": [round(x) for x in by_id[i].box.as_tuple()],
+                        "flags": [],
+                    }
+                )
         timings["total"] = (time.perf_counter() - t0) * 1000
-        timings["infer"] = (INFER_CLOCK.thread_busy() - busy0) * 1000  # thời gian giữ bộ suy luận (không tính chờ)
+        timings["infer"] = (
+            INFER_CLOCK.thread_busy() - busy0
+        ) * 1000  # thời gian giữ bộ suy luận (không tính chờ)
         return CameraObservation(
-            self.camera.camera_id, ts, health, seats, probes, len(persons), False, self.roi.coverage_ok, timings, overlay
+            self.camera.camera_id,
+            ts,
+            health,
+            seats,
+            probes,
+            len(persons),
+            False,
+            self.roi.coverage_ok,
+            timings,
+            overlay,
         )
 
-    def _scan_objects(self, frame: Frame, ts: float, views: dict[str, SeatView], w: int, h: int) -> None:
+    def _scan_objects(
+        self, frame: Frame, ts: float, views: dict[str, SeatView], w: int, h: int
+    ) -> None:
         assert self.layout is not None
         if self.desk and self.models.frame_detector is not None:
             key = next(iter(views))
             dets = self.models.frame_detector(frame)
-            self.scan[key] = (ts, object_hits([(d.label, d.score, d.box) for d in dets], views[key].person))
+            self.scan[key] = (
+                ts,
+                object_hits([(d.label, d.score, d.box) for d in dets], views[key].person),
+            )
         elif self.models.roi_detector is not None:
             susp: dict[str, float] = {}
             for key, v in views.items():
@@ -264,16 +328,31 @@ class CameraPipeline:
                     continue
                 dets = self.models.roi_detector(crop)
                 mapped = [
-                    (d.label, d.score, Box(d.box.x1 + box.x1, d.box.y1 + box.y1, d.box.x2 + box.x1, d.box.y2 + box.y1))
+                    (
+                        d.label,
+                        d.score,
+                        Box(
+                            d.box.x1 + box.x1,
+                            d.box.y1 + box.y1,
+                            d.box.x2 + box.x1,
+                            d.box.y2 + box.y1,
+                        ),
+                    )
                     for d in dets
                 ]
                 self.scan[key] = (ts, object_hits(mapped, views[key].person))
         for key, v in views.items():
             sc = self.scan.get(key)
-            if sc is not None and v.person is not None and ts - sc[0] <= self.roi.max_staleness_s + 1.0:
+            if (
+                sc is not None
+                and v.person is not None
+                and ts - sc[0] <= self.roi.max_staleness_s + 1.0
+            ):
                 v.objects = sc[1]
 
-    def _facemesh(self, frame: Frame, ts: float, views: dict[str, SeatView], w: int, h: int) -> None:
+    def _facemesh(
+        self, frame: Frame, ts: float, views: dict[str, SeatView], w: int, h: int
+    ) -> None:
         if self.models.facemesh is None:
             return
         cands = []
@@ -287,7 +366,9 @@ class CameraPipeline:
         cands.sort()
         for _, key, hb in cands[: self.facemesh_budget]:
             self._mesh_last[key] = ts
-            res = self.models.facemesh.analyze(frame[int(hb.y1) : int(hb.y2), int(hb.x1) : int(hb.x2)])
+            res = self.models.facemesh.analyze(
+                frame[int(hb.y1) : int(hb.y2), int(hb.x1) : int(hb.x2)]
+            )
             if res is None:
                 continue
             mouth = self.mouth.setdefault(key, MouthActivity()).update(ts, res.jaw_open)
@@ -297,18 +378,28 @@ class CameraPipeline:
             if m is not None and ts - m[0] <= 1.0 and v.person is not None:
                 v.mouth, v.gaze_x = m[1], m[2]
 
-    def _probes(self, frame: Frame, keys: set[str], views: dict[str, SeatView], w: int, h: int) -> list[tuple[str, FaceProbe]]:
+    def _probes(
+        self, frame: Frame, keys: set[str], views: dict[str, SeatView], w: int, h: int
+    ) -> list[tuple[str, FaceProbe]]:
         if self.models.face_encoder is None or not keys:
             return []
         out = []
         for key in keys:
             v = views.get(key)
-            if v is None or v.person is None or v.pose is None or not v.pose.frontal or abs(v.pose.yaw) > 25:
+            if (
+                v is None
+                or v.person is None
+                or v.pose is None
+                or not v.pose.frontal
+                or abs(v.pose.yaw) > 25
+            ):
                 continue
             hb = head_box(v.person, w, h)
             if hb is None:
                 continue
-            probe = self.models.face_encoder.encode(frame[int(hb.y1) : int(hb.y2), int(hb.x1) : int(hb.x2)])
+            probe = self.models.face_encoder.encode(
+                frame[int(hb.y1) : int(hb.y2), int(hb.x1) : int(hb.x2)]
+            )
             if probe is not None:
                 out.append((key, probe))
             if len(out) >= self.probe_budget:
@@ -362,7 +453,9 @@ class RoomAnalyzer:
         self.policy = config.policy
         self.update_every_s = update_every_s
         self.enabled = {
-            b for b in Behavior if self.policy.params(b).enabled and self.policy.mode in BEHAVIOR_META[b].modes
+            b
+            for b in Behavior
+            if self.policy.params(b).enabled and self.policy.mode in BEHAVIOR_META[b].modes
         }
         self.seats = {str(s.seat_id): s for s in config.seats}
         self.machines: dict[tuple[str, Behavior], BehaviorMachine] = {}
@@ -432,7 +525,9 @@ class RoomAnalyzer:
             self._seat_behaviors.setdefault(key, set()).add(b)
         return m
 
-    def _feed(self, ts: float, key: str, b: Behavior, cue: Cue | None, camera_id: str | None = None) -> list[RoomEmission]:
+    def _feed(
+        self, ts: float, key: str, b: Behavior, cue: Cue | None, camera_id: str | None = None
+    ) -> list[RoomEmission]:
         if b not in self.enabled:
             return []
         suppressed = not self.monitoring or b in PHASE_SUPPRESS.get(self.phase(ts), frozenset())
@@ -451,7 +546,14 @@ class RoomAnalyzer:
         cand = seat.candidate_id if seat else None
         if cand is not None:
             ev = self.evidence.setdefault(cand, CandidateEvidence(self.policy.base_rate))
-            ev.add(em.ts_start if em.state is EventState.ACTIVE else em.ts_end or em.ts_start, em.state, params, em.confidence, em.episode, acc)
+            ev.add(
+                em.ts_start if em.state is EventState.ACTIVE else em.ts_end or em.ts_start,
+                em.state,
+                params,
+                em.confidence,
+                em.episode,
+                acc,
+            )
             p = ev.p(max(em.ts_start, em.ts_end or em.ts_start))
             mn = self._minutes.get(cand)
             if mn is not None:
@@ -489,8 +591,15 @@ class RoomAnalyzer:
         ts = obs.ts
         out: list[RoomEmission] = []
         cam_key = f"cam:{obs.camera_id}"
-        metrics = {k: v for k, v in obs.health.metrics.items() if k in ("brightness", "sharpness", "shift", "flat_ratio")}
-        tamper = Cue(obs.health.tamper, {"camera_id": obs.camera_id, "kind": obs.health.kind or "none", **metrics})
+        metrics = {
+            k: v
+            for k, v in obs.health.metrics.items()
+            if k in ("brightness", "sharpness", "shift", "flat_ratio")
+        }
+        tamper = Cue(
+            obs.health.tamper,
+            {"camera_id": obs.camera_id, "kind": obs.health.kind or "none", **metrics},
+        )
         out += self._feed(ts, cam_key, Behavior.V16_CAMERA_TAMPER, tamper, obs.camera_id)
 
         for key, so in obs.seats.items():
@@ -509,7 +618,9 @@ class RoomAnalyzer:
             self._seat_last[key] = ts
             if present:
                 self._occupied_s[key] = self._occupied_s.get(key, 0.0) + min(1.0, ts - last)
-            out += self._feed(ts, key, Behavior.V02_ABSENCE, self._absence_cue(key, present), obs.camera_id)
+            out += self._feed(
+                ts, key, Behavior.V02_ABSENCE, self._absence_cue(key, present), obs.camera_id
+            )
             for b, per_cam in self._latest.get(key, {}).items():
                 if b in fed:
                     continue
@@ -521,7 +632,11 @@ class RoomAnalyzer:
                 out += self._idle(ts, key, b)
         # Ghế/camera không còn ai quan sát: cập nhật "mù" để giai đoạn đang mở tự đóng
         for key, behaviors in self._seat_behaviors.items():
-            if key in obs.seats or key == cam_key or ts - self._seat_last.get(key, ts) <= self.FRESH_S:
+            if (
+                key in obs.seats
+                or key == cam_key
+                or ts - self._seat_last.get(key, ts) <= self.FRESH_S
+            ):
                 continue
             for b in behaviors:
                 out += self._idle(ts, key, b)
@@ -554,11 +669,17 @@ class RoomAnalyzer:
             return None  # chưa từng ngồi vào chỗ: vắng thi, không phải rời chỗ
         return Cue(1.0, {"reason": "seat_empty", "grace_s": self.policy.absence_grace_s})
 
-    def identity_result(self, key: str, ts: float, match: bool | None, score: float | None) -> list[RoomEmission]:
+    def identity_result(
+        self, key: str, ts: float, match: bool | None, score: float | None
+    ) -> list[RoomEmission]:
         sig = self._idt(key).record(ts, match, score, self.policy.face_match_threshold)
         if sig is None:
             return []
-        feats = {"score": score if score is not None else -1.0, "threshold": self.policy.face_match_threshold, "streak": self._idt(key).streak}
+        feats = {
+            "score": score if score is not None else -1.0,
+            "threshold": self.policy.face_match_threshold,
+            "streak": self._idt(key).streak,
+        }
         return self._feed(ts, key, Behavior.V01_IDENTITY_MISMATCH, Cue(sig, feats))
 
     def close(self, ts: float) -> list[RoomEmission]:

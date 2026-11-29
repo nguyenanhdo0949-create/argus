@@ -41,7 +41,8 @@ def _ca(cn: str) -> tuple[ec.EllipticCurvePrivateKey, x509.Certificate]:
         .not_valid_after(now + dt.timedelta(days=30))
         .add_extension(x509.BasicConstraints(ca=True, path_length=0), critical=True)
         .add_extension(
-            x509.KeyUsage(False, False, False, False, False, True, True, False, False), critical=True
+            x509.KeyUsage(False, False, False, False, False, True, True, False, False),
+            critical=True,
         )
         .sign(key, hashes.SHA256())
     )
@@ -128,7 +129,9 @@ def pki_env(tmp_path: Path) -> Iterator[dict]:
         httpd.server_close()
 
 
-def _issue(env: dict, ca: tuple[ec.EllipticCurvePrivateKey, x509.Certificate], sub: str) -> tuple[str, str]:
+def _issue(
+    env: dict, ca: tuple[ec.EllipticCurvePrivateKey, x509.Certificate], sub: str
+) -> tuple[str, str]:
     key_pem, csr_pem = pki.new_key_and_csr()
     csr = x509.load_pem_x509_csr(csr_pem.encode())
     cert = _leaf(ca, csr.public_key(), "edge:thu", server=False)  # type: ignore[arg-type]
@@ -140,13 +143,17 @@ def _issue(env: dict, ca: tuple[ec.EllipticCurvePrivateKey, x509.Certificate], s
 def test_client_presents_certificate_with_private_server_ca(pki_env: dict) -> None:
     cert = _issue(pki_env, pki_env["edge_ca"], "edge")
     fp = hashlib.sha256(
-        x509.load_pem_x509_certificate(Path(cert[0]).read_bytes()).public_bytes(serialization.Encoding.DER)
+        x509.load_pem_x509_certificate(Path(cert[0]).read_bytes()).public_bytes(
+            serialization.Encoding.DER
+        )
     ).hexdigest()
     c = CoreClient(pki_env["url"], "edge_thu", verify=pki_env["server_ca"], cert=cert)
     assert c.whoami()["name"] == fp  # máy chủ thấy đúng chứng chỉ client
 
     # Không có chứng chỉ ⇒ kết nối vẫn được (verify_if_given) nhưng máy chủ không thấy chứng chỉ nào
-    assert CoreClient(pki_env["url"], "edge_thu", verify=pki_env["server_ca"]).whoami()["name"] is None
+    assert (
+        CoreClient(pki_env["url"], "edge_thu", verify=pki_env["server_ca"]).whoami()["name"] is None
+    )
 
     # Nạp chứng chỉ sau khi gia hạn: ngữ cảnh TLS mới mang chứng chỉ mới
     c2 = CoreClient(pki_env["url"], "edge_thu", verify=pki_env["server_ca"])

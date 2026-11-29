@@ -8,7 +8,9 @@ from argus_api.logging import configure_logging
 
 
 @pytest.mark.parametrize("env", ["dev", "prod"])
-def test_exception_log_has_traceback_but_no_locals(env: str, capsys: pytest.CaptureFixture[str]) -> None:
+def test_exception_log_has_traceback_but_no_locals(
+    env: str, capsys: pytest.CaptureFixture[str]
+) -> None:
     configure_logging(env)
     try:
 

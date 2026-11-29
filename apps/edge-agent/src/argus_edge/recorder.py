@@ -44,10 +44,15 @@ class Clip:
     subject_box: tuple[float, float, float, float] | None = None
 
 
-def norm_box(box: tuple[float, float, float, float] | None, scale: float, w: int, h: int) -> tuple[float, float, float, float] | None:
+def norm_box(
+    box: tuple[float, float, float, float] | None, scale: float, w: int, h: int
+) -> tuple[float, float, float, float] | None:
     if box is None or w <= 0 or h <= 0:
         return None
-    x1, y1, x2, y2 = (min(1.0, max(0.0, v)) for v in (box[0] * scale / w, box[1] * scale / h, box[2] * scale / w, box[3] * scale / h))
+    x1, y1, x2, y2 = (
+        min(1.0, max(0.0, v))
+        for v in (box[0] * scale / w, box[1] * scale / h, box[2] * scale / w, box[3] * scale / h)
+    )
     return (round(x1, 4), round(y1, 4), round(x2, 4), round(y2, 4)) if x2 > x1 and y2 > y1 else None
 
 
@@ -62,7 +67,9 @@ def sha256_file(path: Path) -> tuple[str, int]:
 
 
 class RingBuffer:
-    def __init__(self, width: int = 960, fps: float = 8.0, retain_s: float = 30.0, quality: int = 80) -> None:
+    def __init__(
+        self, width: int = 960, fps: float = 8.0, retain_s: float = 30.0, quality: int = 80
+    ) -> None:
         self.width, self.min_dt, self.retain_s, self.quality = width, 1.0 / fps, retain_s, quality
         self._buf: deque[tuple[float, bytes]] = deque()
         self._lock = threading.Lock()
@@ -74,7 +81,13 @@ class RingBuffer:
                 return
         h, w = frame.shape[:2]
         self.scale = min(1.0, self.width / w)
-        small = cv2.resize(frame, (round(w * self.scale), round(h * self.scale)), interpolation=cv2.INTER_AREA) if self.scale < 1 else frame
+        small = (
+            cv2.resize(
+                frame, (round(w * self.scale), round(h * self.scale)), interpolation=cv2.INTER_AREA
+            )
+            if self.scale < 1
+            else frame
+        )
         ok, buf = cv2.imencode(".jpg", small, [cv2.IMWRITE_JPEG_QUALITY, self.quality])
         if not ok:
             return
@@ -93,20 +106,31 @@ class RingBuffer:
             return (self._buf[0][0], self._buf[-1][0]) if self._buf else None
 
 
-def _annotate(img: Frame, ts: float, caption: str, box: tuple[float, float, float, float] | None, scale: float) -> Frame:
+def _annotate(
+    img: Frame, ts: float, caption: str, box: tuple[float, float, float, float] | None, scale: float
+) -> Frame:
     out = img.copy()
     stamp = datetime.fromtimestamp(ts, UTC).strftime("%Y-%m-%d %H:%M:%S.%f")[:-3] + "Z"
     for i, text in enumerate((stamp, caption)):
         y = 22 + 22 * i
         cv2.putText(out, text, (10, y), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 0), 3, cv2.LINE_AA)
-        cv2.putText(out, text, (10, y), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (80, 255, 255), 1, cv2.LINE_AA)
+        cv2.putText(
+            out, text, (10, y), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (80, 255, 255), 1, cv2.LINE_AA
+        )
     if box is not None:
         x1, y1, x2, y2 = (int(v * scale) for v in box)
         cv2.rectangle(out, (x1, y1), (x2, y2), (40, 40, 255), 2)
     return out
 
 
-def write_clip(frames: list[tuple[float, bytes]], out_dir: Path, caption: str, box: tuple[float, float, float, float] | None, scale: float, fps: float) -> Clip | None:
+def write_clip(
+    frames: list[tuple[float, bytes]],
+    out_dir: Path,
+    caption: str,
+    box: tuple[float, float, float, float] | None,
+    scale: float,
+    fps: float,
+) -> Clip | None:
     if len(frames) < 2:
         return None
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -138,18 +162,44 @@ def write_clip(frames: list[tuple[float, bytes]], out_dir: Path, caption: str, b
     finally:
         writer.close()
     digest, size = sha256_file(path)
-    return Clip(path, digest, size, "video/mp4", frames[0][0], frames[-1][0], len(frames), norm_box(box, scale, w2, h2))
+    return Clip(
+        path,
+        digest,
+        size,
+        "video/mp4",
+        frames[0][0],
+        frames[-1][0],
+        len(frames),
+        norm_box(box, scale, w2, h2),
+    )
 
 
-def write_still(frame: tuple[float, bytes], out_dir: Path, caption: str, box: tuple[float, float, float, float] | None, scale: float) -> Clip | None:
+def write_still(
+    frame: tuple[float, bytes],
+    out_dir: Path,
+    caption: str,
+    box: tuple[float, float, float, float] | None,
+    scale: float,
+) -> Clip | None:
     img = _decode(frame[1])
     if img is None:
         return None
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{uuid.uuid4().hex}.jpg"
-    ok, buf = cv2.imencode(".jpg", _annotate(img, frame[0], caption, box, scale), [cv2.IMWRITE_JPEG_QUALITY, 90])
+    ok, buf = cv2.imencode(
+        ".jpg", _annotate(img, frame[0], caption, box, scale), [cv2.IMWRITE_JPEG_QUALITY, 90]
+    )
     if not ok:
         return None
     path.write_bytes(buf.tobytes())
     digest, size = sha256_file(path)
-    return Clip(path, digest, size, "image/jpeg", frame[0], frame[0], 1, norm_box(box, scale, img.shape[1], img.shape[0]))
+    return Clip(
+        path,
+        digest,
+        size,
+        "image/jpeg",
+        frame[0],
+        frame[0],
+        1,
+        norm_box(box, scale, img.shape[1], img.shape[0]),
+    )

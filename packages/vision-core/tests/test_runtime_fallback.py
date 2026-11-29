@@ -46,11 +46,17 @@ def test_gpu_failure_switches_to_cpu_once(monkeypatch: pytest.MonkeyPatch) -> No
     out = d._infer(blob)
     assert out.shape == (5, 3) and d.fell_back and d.session is cpu and created == ["cpu"]
     d._infer(blob)
-    assert gpu.calls == 1 and cpu.calls == 2 and created == ["cpu"]  # không thử lại GPU, không tạo lại session
+    assert (
+        gpu.calls == 1 and cpu.calls == 2 and created == ["cpu"]
+    )  # không thử lại GPU, không tạo lại session
 
 
 def test_cpu_failure_is_raised_not_looped(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(yolo, "create_session", lambda *a, **k: pytest.fail("không được tạo lại session khi đã ở CPU"))
+    monkeypatch.setattr(
+        yolo,
+        "create_session",
+        lambda *a, **k: pytest.fail("không được tạo lại session khi đã ở CPU"),
+    )
     d = _detector(FakeSession("CPUExecutionProvider", fail=True))
     with pytest.raises(RuntimeError):
         d._infer(np.zeros((1, 3, 640, 640), np.float32))

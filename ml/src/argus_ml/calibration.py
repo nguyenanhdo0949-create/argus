@@ -29,15 +29,21 @@ class Platt:
 
 
 def fit_platt(scores: np.ndarray, labels: np.ndarray) -> Platt:
-    m = LogisticRegression(C=1e6).fit(np.asarray(scores).reshape(-1, 1), np.asarray(labels).astype(int))
+    m = LogisticRegression(C=1e6).fit(
+        np.asarray(scores).reshape(-1, 1), np.asarray(labels).astype(int)
+    )
     return Platt(float(m.coef_[0, 0]), float(m.intercept_[0]))
 
 
 def fit_isotonic(scores: np.ndarray, labels: np.ndarray) -> IsotonicRegression:
-    return IsotonicRegression(out_of_bounds="clip", y_min=0.0, y_max=1.0).fit(np.asarray(scores), np.asarray(labels).astype(float))
+    return IsotonicRegression(out_of_bounds="clip", y_min=0.0, y_max=1.0).fit(
+        np.asarray(scores), np.asarray(labels).astype(float)
+    )
 
 
-def ece(probs: np.ndarray, labels: np.ndarray, bins: int = 10) -> tuple[float, list[dict[str, float]]]:
+def ece(
+    probs: np.ndarray, labels: np.ndarray, bins: int = 10
+) -> tuple[float, list[dict[str, float]]]:
     probs, labels = np.asarray(probs, float), np.asarray(labels, float)
     edges = np.linspace(0, 1, bins + 1)
     rows, total = [], 0.0
@@ -47,11 +53,26 @@ def ece(probs: np.ndarray, labels: np.ndarray, bins: int = 10) -> tuple[float, l
             continue
         conf, acc = float(probs[m].mean()), float(labels[m].mean())
         total += m.mean() * abs(conf - acc)
-        rows.append({"lo": round(float(lo), 2), "hi": round(float(hi), 2), "n": int(m.sum()), "confidence": round(conf, 4), "accuracy": round(acc, 4)})
+        rows.append(
+            {
+                "lo": round(float(lo), 2),
+                "hi": round(float(hi), 2),
+                "n": int(m.sum()),
+                "confidence": round(conf, 4),
+                "accuracy": round(acc, 4),
+            }
+        )
     return round(float(total), 4), rows
 
 
-def fusion_weights(counts: np.ndarray, y: np.ndarray, behaviors: list[str], c: float = 1.0, boot: int = 300, seed: int = 3) -> dict[str, Any]:
+def fusion_weights(
+    counts: np.ndarray,
+    y: np.ndarray,
+    behaviors: list[str],
+    c: float = 1.0,
+    boot: int = 300,
+    seed: int = 3,
+) -> dict[str, Any]:
     """counts: (thí sinh-phiên × hành vi) số giai đoạn; y: 1 nếu thí sinh có gian lận (nhãn)."""
     x = np.log1p(np.asarray(counts, float))  # log(1+k): giai đoạn lặp lại tăng chứng cứ có giảm dần
     y = np.asarray(y).astype(int)
@@ -68,12 +89,20 @@ def fusion_weights(counts: np.ndarray, y: np.ndarray, behaviors: list[str], c: f
         "intercept": round(float(model.intercept_[0]), 4),
         "base_rate_implied": round(float(1 / (1 + np.exp(-model.intercept_[0]))), 4),
         "log_lr": {b: round(float(model.coef_[0, k]), 4) for k, b in enumerate(behaviors)},
-        "log_lr_ci95": {b: [round(float(np.nanpercentile(arr[:, k], 2.5)), 4), round(float(np.nanpercentile(arr[:, k], 97.5)), 4)] for k, b in enumerate(behaviors)},
+        "log_lr_ci95": {
+            b: [
+                round(float(np.nanpercentile(arr[:, k], 2.5)), 4),
+                round(float(np.nanpercentile(arr[:, k], 97.5)), 4),
+            ]
+            for k, b in enumerate(behaviors)
+        },
         "n": len(y),
     }
 
 
-def threshold_curve(scored: list[tuple[float, bool]], n_positive: int, hours: float) -> list[dict[str, float]]:
+def threshold_curve(
+    scored: list[tuple[float, bool]], n_positive: int, hours: float
+) -> list[dict[str, float]]:
     """scored: (điểm, đúng?) của mọi giai đoạn dự đoán; n_positive: số nhãn dương; hours: giờ quan sát."""
     if not scored:
         return []
@@ -81,12 +110,14 @@ def threshold_curve(scored: list[tuple[float, bool]], n_positive: int, hours: fl
     for t in sorted({round(s, 3) for s, _ in scored}):
         kept = [ok for s, ok in scored if s >= t]
         tp, fp = sum(kept), len(kept) - sum(kept)
-        out.append({
-            "threshold": t,
-            "recall": round(tp / n_positive, 4) if n_positive else float("nan"),
-            "precision": round(tp / len(kept), 4) if kept else float("nan"),
-            "faph": round(fp / hours, 4) if hours else float("nan"),
-        })
+        out.append(
+            {
+                "threshold": t,
+                "recall": round(tp / n_positive, 4) if n_positive else float("nan"),
+                "precision": round(tp / len(kept), 4) if kept else float("nan"),
+                "faph": round(fp / hours, 4) if hours else float("nan"),
+            }
+        )
     return out
 
 

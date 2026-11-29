@@ -130,7 +130,9 @@ def object_hits(dets: list[tuple[str, float, Box]], person: Person | None) -> li
     return out
 
 
-def seat_cues(view: SeatView, others: dict[str, SeatView], policy: PolicyProfile) -> dict[Behavior, Cue | None]:
+def seat_cues(
+    view: SeatView, others: dict[str, SeatView], policy: PolicyProfile
+) -> dict[Behavior, Cue | None]:
     cues: dict[Behavior, Cue | None] = {}
     p = view.person
     if p is None:
@@ -140,7 +142,9 @@ def seat_cues(view: SeatView, others: dict[str, SeatView], policy: PolicyProfile
     # V03 — người thừa trong vùng ghế (người đứng gần ⇒ nhiều khả năng là giám thị, điểm thấp)
     if view.intruders:
         seated = [q for q, standing in view.intruders if not standing]
-        cues[Behavior.V03_EXTRA_PERSON] = Cue(1.0 if seated else 0.3, {"extra_persons": len(view.intruders), "seated": len(seated)})
+        cues[Behavior.V03_EXTRA_PERSON] = Cue(
+            1.0 if seated else 0.3, {"extra_persons": len(view.intruders), "seated": len(seated)}
+        )
     else:
         cues[Behavior.V03_EXTRA_PERSON] = Cue(0.0)
 
@@ -154,12 +158,29 @@ def seat_cues(view: SeatView, others: dict[str, SeatView], policy: PolicyProfile
             factor = 1.0 if hit.near_hands else (0.75 if b is Behavior.V04_PHONE_USE else 0.85)
             s = det_strength(hit.score) * factor
             if b not in best or s > best[b].score:
-                best[b] = Cue(s, {"object": hit.label, "det_score": round(hit.score, 3), "in_hand": hit.near_hands})
+                best[b] = Cue(
+                    s,
+                    {
+                        "object": hit.label,
+                        "det_score": round(hit.score, 3),
+                        "in_hand": hit.near_hands,
+                    },
+                )
             if b is Behavior.V04_PHONE_USE and hit.held_up:
                 s12 = det_strength(hit.score)
-                if Behavior.V12_PHOTO_OF_EXAM not in best or s12 > best[Behavior.V12_PHOTO_OF_EXAM].score:
-                    best[Behavior.V12_PHOTO_OF_EXAM] = Cue(s12, {"object": hit.label, "held_up": True, "experimental": True})
-        for b in (Behavior.V04_PHONE_USE, Behavior.V05_WEARABLE, Behavior.V07_NOTES, Behavior.V12_PHOTO_OF_EXAM):
+                if (
+                    Behavior.V12_PHOTO_OF_EXAM not in best
+                    or s12 > best[Behavior.V12_PHOTO_OF_EXAM].score
+                ):
+                    best[Behavior.V12_PHOTO_OF_EXAM] = Cue(
+                        s12, {"object": hit.label, "held_up": True, "experimental": True}
+                    )
+        for b in (
+            Behavior.V04_PHONE_USE,
+            Behavior.V05_WEARABLE,
+            Behavior.V07_NOTES,
+            Behavior.V12_PHOTO_OF_EXAM,
+        ):
             cues[b] = best.get(b, Cue(0.0))
         if Behavior.V06_EARPIECE in best:
             cues[Behavior.V06_EARPIECE] = best[Behavior.V06_EARPIECE]
@@ -168,7 +189,9 @@ def seat_cues(view: SeatView, others: dict[str, SeatView], policy: PolicyProfile
     if view.delta is not None and view.delta[1] < -20.0 and not ws:
         prev = cues.get(Behavior.V04_PHONE_USE)
         if prev is None or prev.score < 0.35:
-            cues[Behavior.V04_PHONE_USE] = Cue(0.35, {"hands_hidden": True, "head_down_deg": round(view.delta[1], 1)})
+            cues[Behavior.V04_PHONE_USE] = Cue(
+                0.35, {"hands_hidden": True, "head_down_deg": round(view.delta[1], 1)}
+            )
 
     # V06 — tay áp tai kéo dài (tai nghe siêu nhỏ); tín hiệu mềm, cần RF (V18) để chắc chắn
     if view.shoulder_w:
@@ -206,13 +229,27 @@ def seat_cues(view: SeatView, others: dict[str, SeatView], policy: PolicyProfile
             if view.delta[1] > 12.0:
                 s *= 0.3  # đang ngẩng nhìn lên (đồng hồ/bảng), không phải nhìn xuống bàn bên cạnh
             if s > look_best:
-                look_best, look_feat = s, {"toward": n.label, "yaw_dev_deg": round(match, 1), "pitch_dev_deg": round(view.delta[1], 1)}
+                look_best, look_feat = (
+                    s,
+                    {
+                        "toward": n.label,
+                        "yaw_dev_deg": round(match, 1),
+                        "pitch_dev_deg": round(view.delta[1], 1),
+                    },
+                )
             if n.delta is not None and n.pose is not None and n.pose.frontal:
                 their = -n.delta[0] * direction
                 if match > 20.0 and their > 20.0:
                     s9 = 0.7 + 0.3 * (view.mouth or 0.0)
                     if s9 > talk_best:
-                        talk_best, talk_feat = s9, {"with": n.label, "mutual_facing": True, "mouth": round(view.mouth or 0.0, 2)}
+                        talk_best, talk_feat = (
+                            s9,
+                            {
+                                "with": n.label,
+                                "mutual_facing": True,
+                                "mouth": round(view.mouth or 0.0, 2),
+                            },
+                        )
         nw = wrists(n.person)
         mine = wrists(p)
         if mine and nw and n.shoulder_w:
@@ -220,7 +257,9 @@ def seat_cues(view: SeatView, others: dict[str, SeatView], policy: PolicyProfile
             d = min(math.dist(a, b) for a in mine for b in nw) / mean_sw
             lo, hi = sorted((me[0], n.head_xy[0]))
             between = any(lo < x < hi for x, _ in mine + nw)
-            reach = arm_extended_toward(p, unit, direction) or arm_extended_toward(n.person, n.shoulder_w, -direction)
+            reach = arm_extended_toward(p, unit, direction) or arm_extended_toward(
+                n.person, n.shoulder_w, -direction
+            )
             if d < 0.5 and between and reach:
                 s10 = 0.9
                 if s10 > pass_best:
@@ -228,7 +267,10 @@ def seat_cues(view: SeatView, others: dict[str, SeatView], policy: PolicyProfile
     if view.delta is not None and view.pose is not None:
         cues[Behavior.V08_LOOKING_AT_NEIGHBOR] = Cue(look_best, look_feat)
     if view.mouth is not None and view.mouth >= 0.6 and talk_best < 0.5 * view.mouth:
-        talk_best, talk_feat = 0.5 * view.mouth, {"mouth": round(view.mouth, 2), "mutual_facing": False}
+        talk_best, talk_feat = (
+            0.5 * view.mouth,
+            {"mouth": round(view.mouth, 2), "mutual_facing": False},
+        )
     cues[Behavior.V09_TALKING] = Cue(talk_best, talk_feat)
     cues[Behavior.V10_PASSING_OBJECT] = Cue(pass_best, pass_feat)
     return cues

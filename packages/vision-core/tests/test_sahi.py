@@ -20,7 +20,9 @@ def test_tiles_cover_whole_image_with_overlap() -> None:
     assert tiles(320, 240, 640, 0.2) == [(0, 0, 320, 240)]
 
 
-@pytest.mark.skipif(not (MODELS / "yolo11n.onnx").exists() or not SAMPLE.exists(), reason="thiếu mô hình/ảnh mẫu")
+@pytest.mark.skipif(
+    not (MODELS / "yolo11n.onnx").exists() or not SAMPLE.exists(), reason="thiếu mô hình/ảnh mẫu"
+)
 def test_sliced_detection_keeps_full_frame_results_without_duplicates() -> None:
     det = YoloDetector(MODELS / "yolo11n.onnx")
     img = cv2.imread(str(SAMPLE))

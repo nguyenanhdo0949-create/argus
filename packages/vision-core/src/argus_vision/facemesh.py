@@ -23,7 +23,15 @@ import numpy.typing as npt
 
 from argus_vision.headpose import HeadPose
 
-NOSE_TIP, CHEEK_R_IMG_LEFT, CHEEK_L_IMG_RIGHT, UPPER_LIP, LOWER_LIP, FOREHEAD, CHIN = 1, 234, 454, 13, 14, 10, 152
+NOSE_TIP, CHEEK_R_IMG_LEFT, CHEEK_L_IMG_RIGHT, UPPER_LIP, LOWER_LIP, FOREHEAD, CHIN = (
+    1,
+    234,
+    454,
+    13,
+    14,
+    10,
+    152,
+)
 GAZE_GAIN_DEG = 25.0
 
 
@@ -70,14 +78,19 @@ class FaceMesh:
         res = self._lm.detect(self._mp.Image(image_format=self._mp.ImageFormat.SRGB, data=rgb))
         if not res.face_landmarks:
             return None
-        pts = np.array([(p.x * w, p.y * h, p.z * w) for p in res.face_landmarks[0]], dtype=np.float32)
+        pts = np.array(
+            [(p.x * w, p.y * h, p.z * w) for p in res.face_landmarks[0]], dtype=np.float32
+        )
         mid = (pts[CHEEK_R_IMG_LEFT] + pts[CHEEK_L_IMG_RIGHT]) / 2.0
         v = pts[NOSE_TIP] - mid  # z âm = gần camera hơn
         yaw = math.degrees(math.atan2(float(v[0]), float(-v[2]) + 1e-6))
         pitch = -math.degrees(math.atan2(float(v[1]), math.hypot(float(v[0]), float(-v[2])) + 1e-6))
         face_h = float(np.linalg.norm(pts[FOREHEAD, :2] - pts[CHIN, :2])) or 1.0
         mouth_ratio = float(np.linalg.norm(pts[UPPER_LIP, :2] - pts[LOWER_LIP, :2])) / face_h
-        bs = {c.category_name: float(c.score) for c in (res.face_blendshapes[0] if res.face_blendshapes else [])}
+        bs = {
+            c.category_name: float(c.score)
+            for c in (res.face_blendshapes[0] if res.face_blendshapes else [])
+        }
         gaze_x = (
             (bs.get("eyeLookOutLeft", 0.0) + bs.get("eyeLookInRight", 0.0))
             - (bs.get("eyeLookInLeft", 0.0) + bs.get("eyeLookOutRight", 0.0))

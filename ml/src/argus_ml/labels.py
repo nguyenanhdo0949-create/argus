@@ -14,10 +14,24 @@ from typing import Any
 
 SCHEMA = "argus.gt.v1"
 BEHAVIORS = {
-    "V01_IDENTITY_MISMATCH", "V02_ABSENCE", "V03_EXTRA_PERSON", "V04_PHONE_USE", "V05_WEARABLE",
-    "V06_EARPIECE", "V07_NOTES", "V08_LOOKING_AT_NEIGHBOR", "V09_TALKING", "V10_PASSING_OBJECT",
-    "V11_SIGNALING", "V12_PHOTO_OF_EXAM", "V13_DIGITAL_VIOLATION", "V14_KEYSTROKE_ANOMALY",
-    "V15_SECOND_VOICE", "V16_CAMERA_TAMPER", "V17_COLLUSION", "V18_RF_ANOMALY",
+    "V01_IDENTITY_MISMATCH",
+    "V02_ABSENCE",
+    "V03_EXTRA_PERSON",
+    "V04_PHONE_USE",
+    "V05_WEARABLE",
+    "V06_EARPIECE",
+    "V07_NOTES",
+    "V08_LOOKING_AT_NEIGHBOR",
+    "V09_TALKING",
+    "V10_PASSING_OBJECT",
+    "V11_SIGNALING",
+    "V12_PHOTO_OF_EXAM",
+    "V13_DIGITAL_VIOLATION",
+    "V14_KEYSTROKE_ANOMALY",
+    "V15_SECOND_VOICE",
+    "V16_CAMERA_TAMPER",
+    "V17_COLLUSION",
+    "V18_RF_ANOMALY",
 }
 MERGE_GAP_S = 2.0
 MIN_DURATION_S = {"V10_PASSING_OBJECT": 0.3}
@@ -74,7 +88,9 @@ class GroundTruth:
 
     def save(self, path: Path | str) -> None:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
-        Path(path).write_text(json.dumps(asdict(self), ensure_ascii=False, indent=1) + "\n", "utf-8")
+        Path(path).write_text(
+            json.dumps(asdict(self), ensure_ascii=False, indent=1) + "\n", "utf-8"
+        )
 
     def validate(self) -> None:
         seats = {s.get("seat") for s in self.subjects if s.get("seat")}
@@ -82,9 +98,13 @@ class GroundTruth:
             if e.behavior not in BEHAVIORS:
                 raise ValueError(f"{self.video}: sự kiện #{i} có hành vi lạ {e.behavior}")
             if not (0 <= e.t_start < e.t_end <= self.duration_s + 1e-6):
-                raise ValueError(f"{self.video}: sự kiện #{i} có thời gian không hợp lệ [{e.t_start}, {e.t_end}]")
+                raise ValueError(
+                    f"{self.video}: sự kiện #{i} có thời gian không hợp lệ [{e.t_start}, {e.t_end}]"
+                )
             if seats and e.seat and e.seat not in seats:
-                raise ValueError(f"{self.video}: sự kiện #{i} gắn ghế {e.seat} không có trong danh sách người tham gia")
+                raise ValueError(
+                    f"{self.video}: sự kiện #{i} gắn ghế {e.seat} không có trong danh sách người tham gia"
+                )
             if e.behavior == "V16_CAMERA_TAMPER" and e.seat:
                 raise ValueError(f"{self.video}: V16 là hành vi cấp phòng, không gắn ghế")
 
@@ -93,23 +113,39 @@ class GroundTruth:
         """Gộp nhãn cùng (hành vi, ghế) cách nhau < 2 s; bỏ nhãn quá ngắn."""
         out: list[GtEvent] = []
         for key in sorted({(e.behavior, e.seat or "") for e in self.events}):
-            evs = sorted((e for e in self.events if (e.behavior, e.seat or "") == key), key=lambda e: e.t_start)
+            evs = sorted(
+                (e for e in self.events if (e.behavior, e.seat or "") == key),
+                key=lambda e: e.t_start,
+            )
             cur: GtEvent | None = None
             for e in evs:
                 if cur and e.t_start - cur.t_end < MERGE_GAP_S:
                     cur.t_end = max(cur.t_end, e.t_end)
-                    cur.difficulty = "hard" if "hard" in (cur.difficulty, e.difficulty) else cur.difficulty
+                    cur.difficulty = (
+                        "hard" if "hard" in (cur.difficulty, e.difficulty) else cur.difficulty
+                    )
                 else:
                     if cur:
                         out.append(cur)
                     cur = GtEvent(**asdict(e))
             if cur:
                 out.append(cur)
-        out = [e for e in out if e.duration >= MIN_DURATION_S.get(e.behavior, DEFAULT_MIN_DURATION_S)]
-        return GroundTruth(self.video, self.duration_s, self.fps, self.subjects, sorted(out, key=lambda e: e.t_start), self.ignore)
+        out = [
+            e for e in out if e.duration >= MIN_DURATION_S.get(e.behavior, DEFAULT_MIN_DURATION_S)
+        ]
+        return GroundTruth(
+            self.video,
+            self.duration_s,
+            self.fps,
+            self.subjects,
+            sorted(out, key=lambda e: e.t_start),
+            self.ignore,
+        )
 
 
-def import_csv(path: Path | str, durations: dict[str, float] | None = None) -> dict[str, GroundTruth]:
+def import_csv(
+    path: Path | str, durations: dict[str, float] | None = None
+) -> dict[str, GroundTruth]:
     """CSV: video,behavior,seat,start_s,end_s[,difficulty,annotator] — dành cho gán nhãn đơn giản."""
     by: dict[str, GroundTruth] = {}
     with Path(path).open(encoding="utf-8-sig", newline="") as f:
@@ -129,13 +165,17 @@ def import_csv(path: Path | str, durations: dict[str, float] | None = None) -> d
     return by
 
 
-def import_label_studio(path: Path | str, fps: float = 25.0, durations: dict[str, float] | None = None) -> dict[str, GroundTruth]:
+def import_label_studio(
+    path: Path | str, fps: float = 25.0, durations: dict[str, float] | None = None
+) -> dict[str, GroundTruth]:
     """Xuất JSON của Label Studio (TimelineLabels, khung bắt đầu từ 1) → argus.gt.v1 theo video."""
     tasks = json.loads(Path(path).read_text("utf-8"))
     out: dict[str, GroundTruth] = {}
     for task in tasks:
         video = Path(str(task["data"].get("video", ""))).name
-        gt = out.setdefault(video, GroundTruth(video=video, duration_s=(durations or {}).get(video, 0.0), fps=fps))
+        gt = out.setdefault(
+            video, GroundTruth(video=video, duration_s=(durations or {}).get(video, 0.0), fps=fps)
+        )
         for ann in task.get("annotations", []):
             annotator = str(ann.get("completed_by", "")) or None
             regions: dict[str, dict[str, Any]] = {}
@@ -158,6 +198,15 @@ def import_label_studio(path: Path | str, fps: float = 25.0, durations: dict[str
                         if label == "IGNORE":
                             gt.ignore.append(IgnoreRegion(t0, t1, "gán nhãn: không đánh giá được"))
                         else:
-                            gt.events.append(GtEvent(label, t0, t1, reg.get("seat"), reg.get("difficulty", "normal"), annotator))
+                            gt.events.append(
+                                GtEvent(
+                                    label,
+                                    t0,
+                                    t1,
+                                    reg.get("seat"),
+                                    reg.get("difficulty", "normal"),
+                                    annotator,
+                                )
+                            )
                         gt.duration_s = max(gt.duration_s, t1)
     return out

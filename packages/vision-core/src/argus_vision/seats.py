@@ -72,7 +72,13 @@ class SeatGeom:
 class SeatLayout:
     """Các ghế nhìn thấy được từ MỘT camera, cùng quan hệ láng giềng trong sơ đồ phòng."""
 
-    def __init__(self, seats: dict[str, SeatGeom], h: Arr | None, spacing_m: float, frame_size: tuple[int, int]) -> None:
+    def __init__(
+        self,
+        seats: dict[str, SeatGeom],
+        h: Arr | None,
+        spacing_m: float,
+        frame_size: tuple[int, int],
+    ) -> None:
         self.seats = seats
         self.h = h
         self.h_inv = np.linalg.inv(h) if h is not None else None
@@ -94,7 +100,11 @@ class SeatLayout:
         margin: float = 0.04,
     ) -> SeatLayout:
         w, hgt = frame_size
-        xy = np.array([[s.x_m, s.y_m] for s in seats], dtype=np.float64) if seats else np.zeros((0, 2))
+        xy = (
+            np.array([[s.x_m, s.y_m] for s in seats], dtype=np.float64)
+            if seats
+            else np.zeros((0, 2))
+        )
         if len(xy) >= 2:
             d = np.sqrt(((xy[:, None, :] - xy[None, :, :]) ** 2).sum(-1))
             np.fill_diagonal(d, np.inf)
@@ -111,7 +121,10 @@ class SeatLayout:
         ) * (0.42 * spacing)
         for i, s in enumerate(seats):
             p = apply_h(h_inv, xy[i])[0]
-            if not (-margin * w <= p[0] <= (1 + margin) * w and -margin * hgt <= p[1] <= (1 + margin) * hgt):
+            if not (
+                -margin * w <= p[0] <= (1 + margin) * w
+                and -margin * hgt <= p[1] <= (1 + margin) * hgt
+            ):
                 continue  # ghế ngoài khung hình camera này
             zone = apply_h(h_inv, xy[i] + ring).astype(np.float32)
             neigh = [
@@ -176,7 +189,9 @@ class SeatBinder:
         rows, cols = linear_sum_assignment(cost)
         prop = {keys[c]: tracks[r].id for r, c in zip(rows, cols, strict=True) if cost[r, c] < 1e5}
         # Ghế gần nhất của mọi track (để phát hiện người thừa trong vùng ghế)
-        nearest = {tracks[i].id: (keys[int(d[i].argmin())], float(d[i].min())) for i in range(len(tracks))}
+        nearest = {
+            tracks[i].id: (keys[int(d[i].argmin())], float(d[i].min())) for i in range(len(tracks))
+        }
         return prop, nearest
 
     def update(self, tracks: list[Track], ts: float) -> Binding:
@@ -187,7 +202,9 @@ class SeatBinder:
         for key in self.layout.seats:
             cur = self.current.get(key)
             new = prop.get(key)
-            if cur is not None and (new == cur or (new is None and cur in alive and self._still_near(cur, key, nearest))):
+            if cur is not None and (
+                new == cur or (new is None and cur in alive and self._still_near(cur, key, nearest))
+            ):
                 self._last_seen[key] = ts
                 self._pending.pop(key, None)
                 continue

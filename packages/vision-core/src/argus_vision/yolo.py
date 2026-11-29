@@ -26,19 +26,98 @@ _DML_LOCK = threading.Lock()
 log = logging.getLogger(__name__)
 
 COCO = [
-    "person", "bicycle", "car", "motorcycle", "airplane", "bus", "train", "truck", "boat", "traffic light",
-    "fire hydrant", "stop sign", "parking meter", "bench", "bird", "cat", "dog", "horse", "sheep", "cow",
-    "elephant", "bear", "zebra", "giraffe", "backpack", "umbrella", "handbag", "tie", "suitcase", "frisbee",
-    "skis", "snowboard", "sports ball", "kite", "baseball bat", "baseball glove", "skateboard", "surfboard",
-    "tennis racket", "bottle", "wine glass", "cup", "fork", "knife", "spoon", "bowl", "banana", "apple",
-    "sandwich", "orange", "broccoli", "carrot", "hot dog", "pizza", "donut", "cake", "chair", "couch",
-    "potted plant", "bed", "dining table", "toilet", "tv", "laptop", "mouse", "remote", "keyboard", "cell phone",
-    "microwave", "oven", "toaster", "sink", "refrigerator", "book", "clock", "vase", "scissors", "teddy bear",
-    "hair drier", "toothbrush",
+    "person",
+    "bicycle",
+    "car",
+    "motorcycle",
+    "airplane",
+    "bus",
+    "train",
+    "truck",
+    "boat",
+    "traffic light",
+    "fire hydrant",
+    "stop sign",
+    "parking meter",
+    "bench",
+    "bird",
+    "cat",
+    "dog",
+    "horse",
+    "sheep",
+    "cow",
+    "elephant",
+    "bear",
+    "zebra",
+    "giraffe",
+    "backpack",
+    "umbrella",
+    "handbag",
+    "tie",
+    "suitcase",
+    "frisbee",
+    "skis",
+    "snowboard",
+    "sports ball",
+    "kite",
+    "baseball bat",
+    "baseball glove",
+    "skateboard",
+    "surfboard",
+    "tennis racket",
+    "bottle",
+    "wine glass",
+    "cup",
+    "fork",
+    "knife",
+    "spoon",
+    "bowl",
+    "banana",
+    "apple",
+    "sandwich",
+    "orange",
+    "broccoli",
+    "carrot",
+    "hot dog",
+    "pizza",
+    "donut",
+    "cake",
+    "chair",
+    "couch",
+    "potted plant",
+    "bed",
+    "dining table",
+    "toilet",
+    "tv",
+    "laptop",
+    "mouse",
+    "remote",
+    "keyboard",
+    "cell phone",
+    "microwave",
+    "oven",
+    "toaster",
+    "sink",
+    "refrigerator",
+    "book",
+    "clock",
+    "vase",
+    "scissors",
+    "teddy bear",
+    "hair drier",
+    "toothbrush",
 ]
 #: Ánh xạ nhãn COCO → nhãn nghiệp vụ ARGUS (mô hình chuyên biệt P4 dùng trực tiếp nhãn nghiệp vụ)
 #: Không ánh xạ "clock" → watch: lớp clock của COCO chủ yếu là đồng hồ treo tường ⇒ báo động giả.
-COCO_TO_ARGUS = {"cell phone": "phone", "remote": "phone", "book": "book", "laptop": "laptop", "keyboard": "keyboard", "mouse": "mouse", "tv": "screen"}
+COCO_TO_ARGUS = {
+    "cell phone": "phone",
+    "remote": "phone",
+    "book": "book",
+    "laptop": "laptop",
+    "keyboard": "keyboard",
+    "mouse": "mouse",
+    "tv": "screen",
+}
 
 Arr = npt.NDArray[np.float32]
 
@@ -47,11 +126,15 @@ def letterbox(img: npt.NDArray[np.uint8], size: int) -> tuple[Arr, float, tuple[
     h, w = img.shape[:2]
     r = min(size / h, size / w)
     nw, nh = round(w * r), round(h * r)
-    resized = cv2.resize(img, (nw, nh), interpolation=cv2.INTER_LINEAR) if (nw, nh) != (w, h) else img
+    resized = (
+        cv2.resize(img, (nw, nh), interpolation=cv2.INTER_LINEAR) if (nw, nh) != (w, h) else img
+    )
     pad_w, pad_h = (size - nw) / 2, (size - nh) / 2
     top, bottom = round(pad_h - 0.1), round(pad_h + 0.1)
     left, right = round(pad_w - 0.1), round(pad_w + 0.1)
-    canvas = cv2.copyMakeBorder(resized, top, bottom, left, right, cv2.BORDER_CONSTANT, value=(114, 114, 114))
+    canvas = cv2.copyMakeBorder(
+        resized, top, bottom, left, right, cv2.BORDER_CONSTANT, value=(114, 114, 114)
+    )
     # BGR→RGB, /255, HWC→NCHW trong MỘT lượt C++ (nhả GIL) thay cho cvtColor+transpose+astype+chia+ascontiguousarray
     # (3 bản sao float 4,9 MB, phần lớn giữ GIL): 4,1 → 2,6 ms/khung 1080p, sai khác ≤ 1 ulp (đo P6.3)
     blob = cv2.dnn.blobFromImage(canvas, 1 / 255.0, swapRB=True)
@@ -86,7 +169,9 @@ def _xywh_to_xyxy(b: Arr) -> Arr:
     return out
 
 
-def decode_detect(raw: Arr, conf: float, iou: float, names: list[str], max_det: int = 100) -> list[tuple[Arr, float, int]]:
+def decode_detect(
+    raw: Arr, conf: float, iou: float, names: list[str], max_det: int = 100
+) -> list[tuple[Arr, float, int]]:
     """raw: (4 + C, N) → [(box xyxy trong không gian letterbox, điểm, lớp)]; NMS theo từng lớp."""
     pred = raw.T  # (N, 4 + C)
     cls_scores = pred[:, 4:]
@@ -107,7 +192,9 @@ def decode_detect(raw: Arr, conf: float, iou: float, names: list[str], max_det: 
     return out[:max_det]
 
 
-def decode_pose(raw: Arr, conf: float, iou: float, max_det: int = 60) -> list[tuple[Arr, float, Arr]]:
+def decode_pose(
+    raw: Arr, conf: float, iou: float, max_det: int = 60
+) -> list[tuple[Arr, float, Arr]]:
     pred = raw.T  # (N, 56)
     mask = pred[:, 4] >= conf
     if not mask.any():
@@ -127,7 +214,11 @@ class _Base:
         self.size = int(shape[2]) if isinstance(shape[2], int) else size
         self.conf, self.iou = conf, iou
         # Một session không được Run song song (DirectML); với DirectML khóa còn phải dùng chung giữa các session
-        self._lock = _DML_LOCK if active_provider(self.session) == "DmlExecutionProvider" else threading.Lock()
+        self._lock = (
+            _DML_LOCK
+            if active_provider(self.session) == "DmlExecutionProvider"
+            else threading.Lock()
+        )
         self.fell_back = False  # đã chuyển sang CPU vì GPU lỗi khi đang chạy (chế độ suy giảm)
         self._swap = threading.Lock()
 
@@ -142,8 +233,15 @@ class _Base:
                 raise
             with self._swap:
                 if self.session is session:  # luồng khác có thể đã chuyển
-                    log.exception("GPU lỗi khi suy luận %s — chuyển sang CPU (chế độ suy giảm)", self.model_path.name)
-                    self.session, self._lock, self.fell_back = create_session(self.model_path, "cpu"), threading.Lock(), True
+                    log.exception(
+                        "GPU lỗi khi suy luận %s — chuyển sang CPU (chế độ suy giảm)",
+                        self.model_path.name,
+                    )
+                    self.session, self._lock, self.fell_back = (
+                        create_session(self.model_path, "cpu"),
+                        threading.Lock(),
+                        True,
+                    )
             return timed_run(self.session, self._lock, {self.input: blob})[0][0]  # type: ignore[index, no-any-return]
 
     def _run(self, img: npt.NDArray[np.uint8]) -> tuple[Arr, float, tuple[float, float]]:
@@ -153,13 +251,23 @@ class _Base:
 
 def _unletter(b: Arr, r: float, dx: float, dy: float, w: int, h: int) -> Box:
     return Box(
-        float(np.clip((b[0] - dx) / r, 0, w - 1)), float(np.clip((b[1] - dy) / r, 0, h - 1)),
-        float(np.clip((b[2] - dx) / r, 0, w - 1)), float(np.clip((b[3] - dy) / r, 0, h - 1)),
+        float(np.clip((b[0] - dx) / r, 0, w - 1)),
+        float(np.clip((b[1] - dy) / r, 0, h - 1)),
+        float(np.clip((b[2] - dx) / r, 0, w - 1)),
+        float(np.clip((b[3] - dy) / r, 0, h - 1)),
     )
 
 
 class YoloDetector(_Base):
-    def __init__(self, model: Path | str, size: int = 640, conf: float = 0.3, iou: float = 0.5, prefer: str = "auto", names: list[str] | None = None) -> None:
+    def __init__(
+        self,
+        model: Path | str,
+        size: int = 640,
+        conf: float = 0.3,
+        iou: float = 0.5,
+        prefer: str = "auto",
+        names: list[str] | None = None,
+    ) -> None:
         super().__init__(model, size, conf, iou, prefer)
         self.names = names or COCO
 
@@ -169,12 +277,21 @@ class YoloDetector(_Base):
         out = []
         for b, s, c in decode_detect(raw, self.conf, self.iou, self.names):
             name = self.names[c] if c < len(self.names) else str(c)
-            out.append(Detection(_unletter(b, r, dx, dy, w, h), s, c, COCO_TO_ARGUS.get(name, name)))
+            out.append(
+                Detection(_unletter(b, r, dx, dy, w, h), s, c, COCO_TO_ARGUS.get(name, name))
+            )
         return out
 
 
 class YoloPose(_Base):
-    def __init__(self, model: Path | str, size: int = 640, conf: float = 0.35, iou: float = 0.5, prefer: str = "auto") -> None:
+    def __init__(
+        self,
+        model: Path | str,
+        size: int = 640,
+        conf: float = 0.35,
+        iou: float = 0.5,
+        prefer: str = "auto",
+    ) -> None:
         super().__init__(model, size, conf, iou, prefer)
 
     def __call__(self, img: npt.NDArray[np.uint8]) -> list[Person]:

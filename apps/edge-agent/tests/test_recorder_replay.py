@@ -41,7 +41,10 @@ def test_clip_is_valid_h264_and_hash_matches(tmp_path: Path) -> None:
     assert clip.subject_box == (0.0312, 0.0417, 0.3125, 0.4167) and still.subject_box is None
 
 
-@pytest.mark.skipif(not (MODELS / "yolo11n-pose.onnx").exists() or not SAMPLE.exists(), reason="thiếu mô hình/ảnh mẫu")
+@pytest.mark.skipif(
+    not (MODELS / "yolo11n-pose.onnx").exists() or not SAMPLE.exists(),
+    reason="thiếu mô hình/ảnh mẫu",
+)
 def test_replay_end_to_end_detects_lens_cover_only(tmp_path: Path) -> None:
     """Video tổng hợp 20 s: 12 s cảnh bình thường (có nhiễu cảm biến) rồi bị che ống kính."""
     from argus_edge.models import load_models
@@ -54,7 +57,9 @@ def test_replay_end_to_end_detects_lens_cover_only(tmp_path: Path) -> None:
     rng = np.random.default_rng(3)
     for i in range(160):
         if i < 96:
-            f = np.clip(base.astype(np.int16) + rng.integers(-4, 5, base.shape), 0, 255).astype(np.uint8)
+            f = np.clip(base.astype(np.int16) + rng.integers(-4, 5, base.shape), 0, 255).astype(
+                np.uint8
+            )
         else:
             f = rng.integers(0, 6, base.shape).astype(np.uint8)
         vw.write(f)
@@ -66,7 +71,11 @@ def test_replay_end_to_end_detects_lens_cover_only(tmp_path: Path) -> None:
     active = rep.by_behavior
     assert active.get("V16_CAMERA_TAMPER", 0) == 1, active
     assert set(active) == {"V16_CAMERA_TAMPER"}, active  # không báo giả hành vi nào khác
-    v16 = next(e for e in rep.events if e.behavior.value == "V16_CAMERA_TAMPER" and e.state.value == "ACTIVE")
+    v16 = next(
+        e
+        for e in rep.events
+        if e.behavior.value == "V16_CAMERA_TAMPER" and e.state.value == "ACTIVE"
+    )
     assert 12.0 <= v16.ts_start.timestamp() - t0 <= 15.0
     assert v16.seat_id is None and v16.features["camera_id"] == "replay-cam"
     assert out.exists() and out.stat().st_size > 10_000

@@ -32,7 +32,13 @@ class HealthReading:
 
 
 class CameraHealthMonitor:
-    def __init__(self, width: int = 320, ref_after_s: float = 8.0, frozen_s: float = 3.0, refresh_s: float = 120.0) -> None:
+    def __init__(
+        self,
+        width: int = 320,
+        ref_after_s: float = 8.0,
+        frozen_s: float = 3.0,
+        refresh_s: float = 120.0,
+    ) -> None:
         self.width = width
         self.ref_after_s, self.frozen_s, self.refresh_s = ref_after_s, frozen_s, refresh_s
         self._prev: npt.NDArray[np.float32] | None = None
@@ -59,12 +65,18 @@ class CameraHealthMonitor:
         bright, contrast = float(g.mean()), float(g.std())
         sharp = float(cv2.Laplacian(g, cv2.CV_32F).var())
         gh, gw = g.shape
-        cells = g[: gh - gh % GRID[1], : gw - gw % GRID[0]].reshape(GRID[1], gh // GRID[1], GRID[0], gw // GRID[0])
+        cells = g[: gh - gh % GRID[1], : gw - gw % GRID[0]].reshape(
+            GRID[1], gh // GRID[1], GRID[0], gw // GRID[0]
+        )
         cell_std = cells.std(axis=(1, 3))
         cell_mean = cells.mean(axis=(1, 3))
         flat = float(((cell_std < 4.0) | (cell_mean < 18.0)).mean())
 
-        mad = float(np.abs(g - self._prev).mean()) if self._prev is not None and self._prev.shape == g.shape else 99.0
+        mad = (
+            float(np.abs(g - self._prev).mean())
+            if self._prev is not None and self._prev.shape == g.shape
+            else 99.0
+        )
         self._prev = g
         if mad < 0.12:
             self._frozen_since = self._frozen_since if self._frozen_since is not None else ts
@@ -73,12 +85,16 @@ class CameraHealthMonitor:
 
         scores: dict[str, float] = {
             "occluded": float(np.clip((flat - 0.35) / 0.4, 0, 1)),
-            "frozen": 1.0 if self._frozen_since is not None and ts - self._frozen_since >= self.frozen_s else 0.0,
+            "frozen": 1.0
+            if self._frozen_since is not None and ts - self._frozen_since >= self.frozen_s
+            else 0.0,
         }
         shift = response = 0.0
         if self._ref is not None:
             if self._window is None or self._window.shape != g.shape:
-                self._window = np.asarray(cv2.createHanningWindow((g.shape[1], g.shape[0]), cv2.CV_32F), dtype=np.float32)
+                self._window = np.asarray(
+                    cv2.createHanningWindow((g.shape[1], g.shape[0]), cv2.CV_32F), dtype=np.float32
+                )
             (dx, dy), response = cv2.phaseCorrelate(self._ref, g, self._window)
             shift = float(np.hypot(dx, dy)) / g.shape[1]
             disp = float(np.clip((shift - 0.02) / 0.04, 0, 1))
@@ -116,17 +132,25 @@ class CameraHealthMonitor:
             },
         )
 
-    def _maybe_reference(self, g: npt.NDArray[np.float32], ts: float, sharp: float, bright: float) -> None:
+    def _maybe_reference(
+        self, g: npt.NDArray[np.float32], ts: float, sharp: float, bright: float
+    ) -> None:
         assert self._healthy_since is not None
         healthy_for = ts - self._healthy_since
         if self._ref is None:
             if healthy_for >= self.ref_after_s * 0.5:
                 self._acc.append(g)
             if healthy_for >= self.ref_after_s and self._acc:
-                self._set_ref(np.median(np.stack(self._acc[-15:]), axis=0).astype(np.float32), sharp, bright)
+                self._set_ref(
+                    np.median(np.stack(self._acc[-15:]), axis=0).astype(np.float32), sharp, bright
+                )
         elif healthy_for >= self.refresh_s:
             # Làm mới chậm theo ánh sáng tự nhiên (chỉ khi khỏe liên tục đủ lâu)
-            self._set_ref((0.9 * self._ref + 0.1 * g).astype(np.float32), 0.9 * self._ref_sharp + 0.1 * sharp, 0.9 * self._ref_bright + 0.1 * bright)
+            self._set_ref(
+                (0.9 * self._ref + 0.1 * g).astype(np.float32),
+                0.9 * self._ref_sharp + 0.1 * sharp,
+                0.9 * self._ref_bright + 0.1 * bright,
+            )
             self._healthy_since = ts
 
     def _set_ref(self, g: npt.NDArray[np.float32], sharp: float, bright: float) -> None:

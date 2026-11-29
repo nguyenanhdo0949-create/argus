@@ -10,11 +10,27 @@ from synth import make_person, session_config
 POLICY = default_policy(ExamMode.HALL)
 
 
-def view(key: str, x: float, yaw: float = 0.0, pitch: float = 0.0, neighbors: list[str] | None = None, wrists=None) -> SeatView:
+def view(
+    key: str,
+    x: float,
+    yaw: float = 0.0,
+    pitch: float = 0.0,
+    neighbors: list[str] | None = None,
+    wrists=None,
+) -> SeatView:
     p = make_person(x, 300, s=300, yaw_deg=yaw, pitch_deg=pitch, wrists=wrists)
     pose = head_pose_from_keypoints(p)
     assert pose is not None
-    return SeatView(key=key, label=key, person=p, pose=pose, delta=(pose.yaw, pose.pitch), shoulder_w=120.0, head_xy=head_point(p), neighbors=neighbors or [])
+    return SeatView(
+        key=key,
+        label=key,
+        person=p,
+        pose=pose,
+        delta=(pose.yaw, pose.pitch),
+        shoulder_w=120.0,
+        head_xy=head_point(p),
+        neighbors=neighbors or [],
+    )
 
 
 def test_v08_only_when_turned_toward_an_occupied_neighbor() -> None:
@@ -30,7 +46,9 @@ def test_v08_only_when_turned_toward_an_occupied_neighbor() -> None:
 
 def test_v08_suppressed_when_looking_up() -> None:
     others = {"A1": view("A1", 200)}
-    up = seat_cues(view("A2", 600, yaw=-40, pitch=20, neighbors=["A1"]), others, POLICY)[Behavior.V08_LOOKING_AT_NEIGHBOR]
+    up = seat_cues(view("A2", 600, yaw=-40, pitch=20, neighbors=["A1"]), others, POLICY)[
+        Behavior.V08_LOOKING_AT_NEIGHBOR
+    ]
     assert up is not None and up.score < 0.35
 
 
@@ -46,7 +64,9 @@ def test_v10_hands_meet_between_neighbors() -> None:
     b = view("A2", 600, neighbors=["A1"], wrists=((420, 425), (650, 450)))
     c = seat_cues(a, {"A2": b}, POLICY)[Behavior.V10_PASSING_OBJECT]
     assert c is not None and c.score == 0.9
-    far = seat_cues(view("A1", 200, neighbors=["A2"]), {"A2": view("A2", 600)}, POLICY)[Behavior.V10_PASSING_OBJECT]
+    far = seat_cues(view("A1", 200, neighbors=["A2"]), {"A2": view("A2", 600)}, POLICY)[
+        Behavior.V10_PASSING_OBJECT
+    ]
     assert far is not None and far.score == 0.0
 
 
@@ -85,7 +105,13 @@ def test_objects_map_to_behaviors_and_respect_allowed_list() -> None:
 
 def obs(ts: float, seats: dict[str, SeatObservation], tamper: float = 0.0) -> CameraObservation:
     st = "TAMPERED" if tamper >= 0.6 else "OK"
-    return CameraObservation("cam-1", ts, HealthReading(st, tamper, "occluded" if tamper else None, {}), seats, blind=tamper >= 0.6)
+    return CameraObservation(
+        "cam-1",
+        ts,
+        HealthReading(st, tamper, "occluded" if tamper else None, {}),
+        seats,
+        blind=tamper >= 0.6,
+    )
 
 
 def test_absence_requires_arming_and_honours_permitted_absence() -> None:
@@ -129,7 +155,12 @@ def test_camera_tamper_is_room_level_and_blinds_seats() -> None:
         else:
             events += room.observe(obs(ts, {}, tamper=0.9))
     v16 = [e for e in events if e.behavior is Behavior.V16_CAMERA_TAMPER]
-    assert v16 and v16[0].state is EventState.ACTIVE and v16[0].seat_id is None and v16[0].candidate_id is None
+    assert (
+        v16
+        and v16[0].state is EventState.ACTIVE
+        and v16[0].seat_id is None
+        and v16[0].candidate_id is None
+    )
     assert v16[0].features["camera_id"] == "cam-1"
     assert not [e for e in events if e.behavior is Behavior.V02_ABSENCE]  # mù không phải vắng
 
@@ -154,11 +185,29 @@ def test_repeated_soft_episodes_raise_candidate_probability() -> None:
     ps = []
     for _ in range(4):
         for _k in range(60):  # 6 s nhìn sang
-            em = room.observe(obs(t, {a1: SeatObservation(a1, True, 1, {Behavior.V08_LOOKING_AT_NEIGHBOR: Cue(0.95)})}))
+            em = room.observe(
+                obs(
+                    t,
+                    {
+                        a1: SeatObservation(
+                            a1, True, 1, {Behavior.V08_LOOKING_AT_NEIGHBOR: Cue(0.95)}
+                        )
+                    },
+                )
+            )
             ps += [e.p_candidate for e in em if e.state is EventState.ACTIVE]
             t += 0.1
         for _k in range(100):
-            room.observe(obs(t, {a1: SeatObservation(a1, True, 1, {Behavior.V08_LOOKING_AT_NEIGHBOR: Cue(0.0)})}))
+            room.observe(
+                obs(
+                    t,
+                    {
+                        a1: SeatObservation(
+                            a1, True, 1, {Behavior.V08_LOOKING_AT_NEIGHBOR: Cue(0.0)}
+                        )
+                    },
+                )
+            )
             t += 0.1
     assert len(ps) == 4 and ps == sorted(ps)
     assert ps[0] < 0.5 < ps[-1]
@@ -174,7 +223,9 @@ def test_identity_mismatch_needs_two_strikes() -> None:
     assert room.identity_result(a1, t, False, 0.1) == []
     assert a1 not in room.probe_keys(t + 1)
     ev = room.identity_result(a1, t + 25, False, 0.12)
-    assert [e.behavior for e in ev] == [Behavior.V01_IDENTITY_MISMATCH] and ev[0].state is EventState.ACTIVE
+    assert [e.behavior for e in ev] == [Behavior.V01_IDENTITY_MISMATCH] and ev[
+        0
+    ].state is EventState.ACTIVE
     assert ev[0].features["streak"] == 2
 
 

@@ -95,7 +95,14 @@ class Proxy:
 
 
 def psql(sql: str) -> str:
-    cmd = ["docker", "exec", "argus-dev-postgres-1", "sh", "-c", f'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At -c "{sql}"']
+    cmd = [
+        "docker",
+        "exec",
+        "argus-dev-postgres-1",
+        "sh",
+        "-c",
+        f'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At -c "{sql}"',
+    ]
     return subprocess.run(cmd, capture_output=True, text=True, check=True).stdout.strip()
 
 
@@ -120,7 +127,12 @@ def main() -> int:
     run = uuid.uuid4().hex[:12]
     proxy = Proxy(a.proxy_port, a.api_port)
     store = Store(Path(tempfile.mkdtemp(prefix="argus-chaos-")) / "edge.db")
-    up = Uplink(CoreClient(f"http://127.0.0.1:{a.proxy_port}", edge["api_key"], timeout_s=3), store, edge["name"], batch_max=200)
+    up = Uplink(
+        CoreClient(f"http://127.0.0.1:{a.proxy_port}", edge["api_key"], timeout_s=3),
+        store,
+        edge["name"],
+        batch_max=200,
+    )
     produced, stop, timeline = 0, threading.Event(), []
     t0 = time.monotonic()
 
@@ -128,9 +140,18 @@ def main() -> int:
         nonlocal produced
         while not stop.is_set():
             ev = DetectionEvent(
-                event_id=uuid7(), edge_node=edge["name"], seq=store.next_seq(), session_id=fx["session_id"], room_id=edge["room_id"],
-                behavior=Behavior.V16_CAMERA_TAMPER, state=EventState.UPDATED, ts_start=datetime.now(UTC) - timedelta(seconds=1),
-                confidence=0.9, log_lr=2.0, features={"chaos_run": run}, model_versions={"chaos": "1"},
+                event_id=uuid7(),
+                edge_node=edge["name"],
+                seq=store.next_seq(),
+                session_id=fx["session_id"],
+                room_id=edge["room_id"],
+                behavior=Behavior.V16_CAMERA_TAMPER,
+                state=EventState.UPDATED,
+                ts_start=datetime.now(UTC) - timedelta(seconds=1),
+                confidence=0.9,
+                log_lr=2.0,
+                features={"chaos_run": run},
+                model_versions={"chaos": "1"},
             )
             store.put("event", ev.model_dump(mode="json", by_alias=True), ref=str(ev.event_id))
             produced += 1
@@ -142,7 +163,9 @@ def main() -> int:
             stop.wait(0.5)
 
     def mark(label: str) -> None:
-        timeline.append({"t": round(time.monotonic() - t0, 1), "event": label, "queue": store.pending("event")})
+        timeline.append(
+            {"t": round(time.monotonic() - t0, 1), "event": label, "queue": store.pending("event")}
+        )
         print(f"[{timeline[-1]['t']:6.1f}s] {label:<28} hàng đợi={timeline[-1]['queue']}")
 
     def wait_drain(label: str, limit: float = 600.0) -> float:
@@ -153,7 +176,10 @@ def main() -> int:
         mark(f"{label} (xả hàng đợi {took}s)")
         return took
 
-    threads = [threading.Thread(target=producer, daemon=True), threading.Thread(target=uplink, daemon=True)]
+    threads = [
+        threading.Thread(target=producer, daemon=True),
+        threading.Thread(target=uplink, daemon=True),
+    ]
     for th in threads:
         th.start()
     mark("bắt đầu")
@@ -185,10 +211,14 @@ def main() -> int:
     mark(f"đã gửi bù sau Core ngừng (xả hàng đợi {drain_core}s)")
     proxy.cut()
 
-    got = psql(
-        f"SELECT set_config('app.is_platform','on',false) IS NOT NULL, count(*), count(DISTINCT event_id) "
-        f"FROM detection_event WHERE features->>'chaos_run' = '{run}'"
-    ).splitlines()[-1].split("|")
+    got = (
+        psql(
+            f"SELECT set_config('app.is_platform','on',false) IS NOT NULL, count(*), count(DISTINCT event_id) "
+            f"FROM detection_event WHERE features->>'chaos_run' = '{run}'"
+        )
+        .splitlines()[-1]
+        .split("|")
+    )
     total, distinct = int(got[1]), int(got[2])
     result = {
         "run": run,
@@ -207,7 +237,9 @@ def main() -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", "utf-8", newline="\n")
     ok = total == produced == distinct and result["dead_letters"] == 0
-    print(f"\n{'ĐẠT' if ok else 'KHÔNG ĐẠT'}: sinh {produced} · Core có {total} (khác nhau {distinct}) · thư chết {result['dead_letters']} → {out.relative_to(ROOT)}")
+    print(
+        f"\n{'ĐẠT' if ok else 'KHÔNG ĐẠT'}: sinh {produced} · Core có {total} (khác nhau {distinct}) · thư chết {result['dead_letters']} → {out.relative_to(ROOT)}"
+    )
     return 0 if ok else 1
 
 

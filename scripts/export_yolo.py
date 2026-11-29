@@ -65,7 +65,16 @@ def main() -> int:
             print(f"→ {name}: {weights} @ {imgsz} ({task})")
             model = YOLO(weights)
             exported = Path(
-                model.export(format="onnx", imgsz=imgsz, opset=args.opset, simplify=True, dynamic=False, half=False, batch=1, nms=False)
+                model.export(
+                    format="onnx",
+                    imgsz=imgsz,
+                    opset=args.opset,
+                    simplify=True,
+                    dynamic=False,
+                    half=False,
+                    batch=1,
+                    nms=False,
+                )
             )
             dest = MODELS / f"{name}.onnx"
             shutil.move(str(exported), dest)

@@ -26,8 +26,12 @@ PRODUCTION_THRESHOLD = 0.363
 
 class Embedder:
     def __init__(self) -> None:
-        self.det = cv2.FaceDetectorYN.create(str(MODELS / "face_detection_yunet_2023mar.onnx"), "", (250, 250), 0.6, 0.3, 5)
-        self.rec = cv2.FaceRecognizerSF.create(str(MODELS / "face_recognition_sface_2021dec.onnx"), "")
+        self.det = cv2.FaceDetectorYN.create(
+            str(MODELS / "face_detection_yunet_2023mar.onnx"), "", (250, 250), 0.6, 0.3, 5
+        )
+        self.rec = cv2.FaceRecognizerSF.create(
+            str(MODELS / "face_recognition_sface_2021dec.onnx"), ""
+        )
 
     def __call__(self, bgr: np.ndarray) -> np.ndarray | None:
         h, w = bgr.shape[:2]
@@ -36,7 +40,9 @@ class Embedder:
         if faces is None or len(faces) == 0:
             return None
         # LFW căn giữa mặt cần xác thực ⇒ chọn mặt gần tâm ảnh nhất
-        face = min(faces, key=lambda f: (f[0] + f[2] / 2 - w / 2) ** 2 + (f[1] + f[3] / 2 - h / 2) ** 2)
+        face = min(
+            faces, key=lambda f: (f[0] + f[2] / 2 - w / 2) ** 2 + (f[1] + f[3] / 2 - h / 2) ** 2
+        )
         feat = self.rec.feature(self.rec.alignCrop(bgr, face)).reshape(-1).astype(np.float32)
         return feat / (np.linalg.norm(feat) or 1.0)
 
@@ -78,7 +84,9 @@ def evaluate_lfw(data_home: Path, out_dir: Path) -> dict[str, Any]:
         from sklearn.datasets import fetch_lfw_pairs
 
         # Chỉ để kích hoạt tải tệp gốc (ảnh nhỏ, tập test) — tránh nạp 12 000 ảnh màu vào RAM
-        fetch_lfw_pairs(subset="test", resize=0.1, data_home=str(data_home), download_if_missing=True)
+        fetch_lfw_pairs(
+            subset="test", resize=0.1, data_home=str(data_home), download_if_missing=True
+        )
     pairs, y = lfw_pairs(lfw_home)
     emb = Embedder()
     cache: dict[Path, np.ndarray | None] = {}
@@ -99,7 +107,9 @@ def evaluate_lfw(data_home: Path, out_dir: Path) -> dict[str, Any]:
             scores[k] = float(ea @ eb)
     fpr, tpr, thr = roc_curve(y, scores)
     e, e_thr = eer(fpr, tpr, thr)
-    folds = np.repeat(np.arange(10), len(y) // 10)  # pairs.txt: 10 phần × 600 cặp (300 cùng người + 300 khác)
+    folds = np.repeat(
+        np.arange(10), len(y) // 10
+    )  # pairs.txt: 10 phần × 600 cặp (300 cùng người + 300 khác)
     accs = []
     for f in range(10):
         tr, te = folds != f, folds == f
@@ -141,10 +151,18 @@ def _plot(fpr: np.ndarray, tpr: np.ndarray, res: dict[str, Any], path: Path) -> 
     ax.semilogx(np.clip(fpr, 1e-4, 1), tpr, color="#2a78d6", lw=2)
     far_op = res["at_production_threshold"]["far"] or 1e-4
     ax.axvline(far_op, color="#898781", lw=1, ls="--")
-    ax.text(far_op * 1.15, 0.55, f"ngưỡng vận hành {res['at_production_threshold']['threshold']}", color="#52514e", fontsize=8)
+    ax.text(
+        far_op * 1.15,
+        0.55,
+        f"ngưỡng vận hành {res['at_production_threshold']['threshold']}",
+        color="#52514e",
+        fontsize=8,
+    )
     ax.set_xlabel("Tỷ lệ chấp nhận nhầm (FAR, thang log)")
     ax.set_ylabel("Tỷ lệ chấp nhận đúng (TAR)")
-    ax.set_title(f"YuNet + SFace trên LFW — AUC {res['roc_auc']:.4f}, EER {res['eer']:.3f}", fontsize=9)
+    ax.set_title(
+        f"YuNet + SFace trên LFW — AUC {res['roc_auc']:.4f}, EER {res['eer']:.3f}", fontsize=9
+    )
     ax.grid(True, which="both", color="#e1e0d9", lw=0.6)
     ax.set_xlim(1e-4, 1)
     ax.set_ylim(0.5, 1.001)

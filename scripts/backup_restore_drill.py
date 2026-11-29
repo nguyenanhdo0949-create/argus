@@ -38,7 +38,19 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 ROOT = Path(__file__).resolve().parents[1]
 PG = "argus-dev-postgres-1"
-COLD_TABLES = ["organization", "app_user", "role_grant", "site", "room", "seat", "candidate", "exam", "exam_session", "seal", "audit_daily_root"]
+COLD_TABLES = [
+    "organization",
+    "app_user",
+    "role_grant",
+    "site",
+    "room",
+    "seat",
+    "candidate",
+    "exam",
+    "exam_session",
+    "seal",
+    "audit_daily_root",
+]
 
 
 def pg(cmd: str) -> str:
@@ -56,12 +68,20 @@ def counts(db: str) -> dict[str, int]:
 
 async def verify_restored(url: str, s3_dir: Path) -> dict[str, Any]:
     engine = create_async_engine(url)
-    res: dict[str, Any] = {"audit": {}, "seals": {"ok": 0, "bad": []}, "evidence": {"ok": 0, "missing": 0, "mismatch": 0}}
+    res: dict[str, Any] = {
+        "audit": {},
+        "seals": {"ok": 0, "bad": []},
+        "evidence": {"ok": 0, "missing": 0, "mismatch": 0},
+    }
     try:
         async with AsyncSession(engine) as s:
             for org in (await s.scalars(select(Organization))).all():
                 v = await AuditLog().verify(s, org.id)
-                res["audit"][org.code] = {"ok": v.ok, "records": v.count, **({} if v.ok else {"error": v.reason})}
+                res["audit"][org.code] = {
+                    "ok": v.ok,
+                    "records": v.count,
+                    **({} if v.ok else {"error": v.reason}),
+                }
             for seal in (await s.scalars(select(Seal))).all():
                 _, leaves = await _leaves(s, seal.session_id)
                 root = merkle_root(leaves)
@@ -82,7 +102,9 @@ async def verify_restored(url: str, s3_dir: Path) -> dict[str, Any]:
                     res["evidence"]["mismatch"] += 1
                 else:
                     res["evidence"]["ok"] += 1
-            res["evidence"]["rows_total"] = int(await s.scalar(select(func.count()).select_from(Evidence)) or 0)
+            res["evidence"]["rows_total"] = int(
+                await s.scalar(select(func.count()).select_from(Evidence)) or 0
+            )
             await s.execute(text("SELECT 1"))
     finally:
         await engine.dispose()
@@ -104,13 +126,26 @@ def main() -> int:
     report["source_counts"] = counts(src_db)
     t = time.perf_counter()
     pg(f'pg_dump -U "$POSTGRES_USER" -d {src_db} -Fc -Z 6 -f /tmp/argus-{stamp}.dump')
-    subprocess.run(["docker", "cp", f"{PG}:/tmp/argus-{stamp}.dump", str(out / "argus.dump")], check=True, capture_output=True)  # noqa: S603, S607
-    report["dump"] = {"seconds": round(time.perf_counter() - t, 1), "mb": round((out / "argus.dump").stat().st_size / 2**20, 1)}
+    subprocess.run(  # noqa: S603
+        ["docker", "cp", f"{PG}:/tmp/argus-{stamp}.dump", str(out / "argus.dump")],  # noqa: S607
+        check=True,
+        capture_output=True,
+    )
+    report["dump"] = {
+        "seconds": round(time.perf_counter() - t, 1),
+        "mb": round((out / "argus.dump").stat().st_size / 2**20, 1),
+    }
     print(f"✓ pg_dump {report['dump']['mb']} MB trong {report['dump']['seconds']} s")
 
     # 2) Sao lưu kho đối tượng bằng chứng
     t = time.perf_counter()
-    s3 = boto3.client("s3", endpoint_url=st.s3_endpoint, aws_access_key_id=st.s3_access_key.get_secret_value(), aws_secret_access_key=st.s3_secret_key.get_secret_value(), region_name=st.s3_region)
+    s3 = boto3.client(
+        "s3",
+        endpoint_url=st.s3_endpoint,
+        aws_access_key_id=st.s3_access_key.get_secret_value(),
+        aws_secret_access_key=st.s3_secret_key.get_secret_value(),
+        region_name=st.s3_region,
+    )
     n = size = 0
     for page in s3.get_paginator("list_objects_v2").paginate(Bucket=st.s3_bucket):
         for obj in page.get("Contents", []):
@@ -118,7 +153,11 @@ def main() -> int:
             dst.parent.mkdir(parents=True, exist_ok=True)
             s3.download_file(st.s3_bucket, obj["Key"], str(dst))
             n, size = n + 1, size + obj["Size"]
-    report["s3"] = {"objects": n, "mb": round(size / 2**20, 1), "seconds": round(time.perf_counter() - t, 1)}
+    report["s3"] = {
+        "objects": n,
+        "mb": round(size / 2**20, 1),
+        "seconds": round(time.perf_counter() - t, 1),
+    }
     print(f"✓ kho đối tượng: {n} tệp, {report['s3']['mb']} MB trong {report['s3']['seconds']} s")
 
     # 3) Khôi phục vào CSDL mới
@@ -147,7 +186,9 @@ def main() -> int:
     if not a.keep_db:
         pg(f'dropdb -U "$POSTGRES_USER" {drill}')
     pg(f"rm -f /tmp/argus-{stamp}.dump")
-    (out / "drill.json").write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", "utf-8", newline="\n")
+    (out / "drill.json").write_text(
+        json.dumps(report, ensure_ascii=False, indent=1) + "\n", "utf-8", newline="\n"
+    )
     audit_total = sum(x["records"] for x in v["audit"].values())
     print(
         f"{'ĐẠT' if ok else 'KHÔNG ĐẠT'}: kiểm toán {audit_total} bản ghi/{len(v['audit'])} tổ chức · niêm phong {v['seals']['ok']} đúng, {len(v['seals']['bad'])} sai"

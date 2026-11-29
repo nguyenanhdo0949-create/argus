@@ -38,7 +38,13 @@ def fit_pathloss(distance_m: np.ndarray, rssi_dbm: np.ndarray, height_m: float =
     a = np.column_stack([np.ones(len(d3)), -10 * np.log10(d3)])
     coef, *_ = np.linalg.lstsq(a, np.asarray(rssi_dbm, np.float64), rcond=None)
     resid = np.asarray(rssi_dbm) - a @ coef
-    return PathLoss(float(coef[0]), float(coef[1]), float(np.std(resid, ddof=2)) if len(d3) > 2 else 5.0, 1.0, height_m)
+    return PathLoss(
+        float(coef[0]),
+        float(coef[1]),
+        float(np.std(resid, ddof=2)) if len(d3) > 2 else 5.0,
+        1.0,
+        height_m,
+    )
 
 
 @dataclass(frozen=True)
@@ -119,6 +125,8 @@ class Kalman2D:
         return float(np.sqrt(max(0.0, np.trace(self.p)) / 2))
 
 
-def nearest_seats(xy: tuple[float, float] | np.ndarray, seats: list[tuple[str, float, float]], k: int = 3) -> list[tuple[str, float]]:
+def nearest_seats(
+    xy: tuple[float, float] | np.ndarray, seats: list[tuple[str, float, float]], k: int = 3
+) -> list[tuple[str, float]]:
     d = [(s, float(np.hypot(x - xy[0], y - xy[1]))) for s, x, y in seats]
     return sorted(d, key=lambda t: t[1])[:k]

@@ -34,7 +34,11 @@ def test_pose_finds_people_with_plausible_keypoints(pose: YoloPose) -> None:
         assert len(vis) == 0 or (
             (vis[:, 0] >= p.box.x1 - 20).all() and (vis[:, 0] <= p.box.x2 + 20).all()
         )
-    assert active_provider(pose.session) in ("DmlExecutionProvider", "CUDAExecutionProvider", "CPUExecutionProvider")
+    assert active_provider(pose.session) in (
+        "DmlExecutionProvider",
+        "CUDAExecutionProvider",
+        "CPUExecutionProvider",
+    )
 
 
 @need

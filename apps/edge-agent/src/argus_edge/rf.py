@@ -153,13 +153,19 @@ def parse_rect(spec: str) -> tuple[float, float, float, float]:
     return min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1)
 
 
-def room_bounds(config: EdgeSessionConfig, margin_m: float = 1.5) -> tuple[float, float, float, float]:
+def room_bounds(
+    config: EdgeSessionConfig, margin_m: float = 1.5
+) -> tuple[float, float, float, float]:
     xs, ys = [s.x_m for s in config.seats], [s.y_m for s in config.seats]
     return min(xs) - margin_m, min(ys) - margin_m, max(xs) + margin_m, max(ys) + margin_m
 
 
 def finding_to_emission(f: RfFinding, config: EdgeSessionConfig | None) -> RoomEmission:
-    seat = next((s for s in config.seats if s.label == f.seat), None) if config is not None and f.seat else None
+    seat = (
+        next((s for s in config.seats if s.label == f.seat), None)
+        if config is not None and f.seat
+        else None
+    )
     features: dict[str, object] = {"source": "rf", "rf_kind": f.kind, **f.features}
     if f.device_class:
         features["device_class"] = f.device_class
@@ -238,7 +244,9 @@ class RfGateway:
                     self.tracker.ingest(msg, t_rx)
                 elif isinstance(msg, dict) and msg.get("type") in ("hello", "pong", "salt_ok"):
                     self.sensors_seen[str(msg["sensor"])] = str(msg.get("fw", ""))
-                    if msg.get("type") == "hello":  # cảm biến vừa khởi động lại ⇒ gửi lại muối của ca
+                    if (
+                        msg.get("type") == "hello"
+                    ):  # cảm biến vừa khởi động lại ⇒ gửi lại muối của ca
                         src.send(f'{{"cmd":"salt","v":"{self.salt}"}}')
         return [finding_to_emission(f, self.config) for f in self.tracker.step(now)]
 
@@ -250,7 +258,14 @@ class RfGateway:
             self.stop.wait(self.step_s)
 
 
-def build_tracker(config: EdgeSessionConfig, sensors: dict[str, tuple[float, float]], *, p0: float, n: float, ignore: list[str]) -> RfTracker:
+def build_tracker(
+    config: EdgeSessionConfig,
+    sensors: dict[str, tuple[float, float]],
+    *,
+    p0: float,
+    n: float,
+    ignore: list[str],
+) -> RfTracker:
     return RfTracker(
         sensors,
         PathLoss(p0, n),

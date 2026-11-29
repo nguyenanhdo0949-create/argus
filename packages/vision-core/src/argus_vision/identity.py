@@ -43,7 +43,12 @@ def head_box(p: Person, frame_w: int, frame_h: int) -> Box | None:
     span = max(max(xs) - min(xs), max(ys) - min(ys), 8.0)
     side = span * 2.4
     cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
-    return Box(max(0.0, cx - side / 2), max(0.0, cy - side * 0.55), min(frame_w - 1.0, cx + side / 2), min(frame_h - 1.0, cy + side * 0.45))
+    return Box(
+        max(0.0, cx - side / 2),
+        max(0.0, cy - side * 0.55),
+        min(frame_w - 1.0, cx + side / 2),
+        min(frame_h - 1.0, cy + side * 0.45),
+    )
 
 
 class FaceEncoder:
@@ -62,7 +67,11 @@ class FaceEncoder:
         if min(h, w) < 16:
             return None
         scale = max(1.0, 160.0 / min(h, w))
-        img = cv2.resize(crop_bgr, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC) if scale > 1 else crop_bgr
+        img = (
+            cv2.resize(crop_bgr, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
+            if scale > 1
+            else crop_bgr
+        )
         with self._lock:
             self._det.setInputSize((img.shape[1], img.shape[0]))
             _, faces = self._det.detect(img)
@@ -86,15 +95,34 @@ class FaceEncoder:
         sharp_q = min(1.0, sharp / 60.0)
         bright_q = 1.0 - min(1.0, abs(bright - 130.0) / 110.0)
         pose_q = max(0.0, 1.0 - abs(yaw_ratio) / 0.35)
-        quality = 0.3 * size_q + 0.25 * sharp_q + 0.15 * bright_q + 0.2 * pose_q + 0.1 * float(face[14])
-        return FaceProbe(emb.astype(np.float32), round(float(quality), 4), face_px, float(face[14]), float(yaw_ratio))
+        quality = (
+            0.3 * size_q + 0.25 * sharp_q + 0.15 * bright_q + 0.2 * pose_q + 0.1 * float(face[14])
+        )
+        return FaceProbe(
+            emb.astype(np.float32),
+            round(float(quality), 4),
+            face_px,
+            float(face[14]),
+            float(yaw_ratio),
+        )
 
 
 class IdentityTracker:
     """Trạng thái xác thực một ghế: lịch thăm dò + chuỗi không khớp liên tiếp."""
 
-    def __init__(self, interval_s: float = 600.0, retry_s: float = 20.0, needed: int = 2, margin: float = 0.05) -> None:
-        self.interval_s, self.retry_s, self.needed, self.margin = interval_s, retry_s, needed, margin
+    def __init__(
+        self,
+        interval_s: float = 600.0,
+        retry_s: float = 20.0,
+        needed: int = 2,
+        margin: float = 0.05,
+    ) -> None:
+        self.interval_s, self.retry_s, self.needed, self.margin = (
+            interval_s,
+            retry_s,
+            needed,
+            margin,
+        )
         self.next_due = 0.0
         self.streak = 0
         self.verified_at: float | None = None
@@ -108,7 +136,9 @@ class IdentityTracker:
         self.next_due = 0.0
         self.verified_at = None
 
-    def record(self, ts: float, match: bool | None, score: float | None, threshold: float) -> float | None:
+    def record(
+        self, ts: float, match: bool | None, score: float | None, threshold: float
+    ) -> float | None:
         """Ghi kết quả từ Core; trả điểm tín hiệu V01 (1.0 = chắc chắn sai người) hoặc None."""
         self.last_score = score
         if match is None or score is None:

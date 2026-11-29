@@ -13,7 +13,16 @@ from argus_vision.types import Box, Person
 A, D_NOSE, E, D_EYE = 0.075, 0.0975, 0.032, 0.0777  # mét — mô hình đầu (xem headpose.py)
 
 
-def make_person(hx: float, hy: float, s: float = 100.0, yaw_deg: float = 0.0, pitch_deg: float = 0.0, score: float = 0.9, hips: bool = True, wrists: tuple[tuple[float, float], tuple[float, float]] | None = None) -> Person:
+def make_person(
+    hx: float,
+    hy: float,
+    s: float = 100.0,
+    yaw_deg: float = 0.0,
+    pitch_deg: float = 0.0,
+    score: float = 0.9,
+    hips: bool = True,
+    wrists: tuple[tuple[float, float], tuple[float, float]] | None = None,
+) -> Person:
     """Người ngồi nhìn về camera; (hx, hy) = tâm đầu trên ảnh; s = px/m; yaw > 0 quay về phải ảnh."""
     t = math.radians(yaw_deg)
     pt = math.radians(pitch_deg)
@@ -61,7 +70,15 @@ def seat_to_head(x_m: float, y_m: float, s: float = 100.0) -> tuple[float, float
     return u, v - 0.55 * s
 
 
-def session_config(rows: int = 2, cols: int = 3, spacing: float = 1.2, homography: list[list[float]] | None = H_TOPDOWN, mode: ExamMode = ExamMode.HALL, role: str = "room_front", start_offset_min: float = -10) -> EdgeSessionConfig:
+def session_config(
+    rows: int = 2,
+    cols: int = 3,
+    spacing: float = 1.2,
+    homography: list[list[float]] | None = H_TOPDOWN,
+    mode: ExamMode = ExamMode.HALL,
+    role: str = "room_front",
+    start_offset_min: float = -10,
+) -> EdgeSessionConfig:
     seats = []
     for r in range(rows):
         for c in range(cols):
@@ -86,5 +103,7 @@ def session_config(rows: int = 2, cols: int = 3, spacing: float = 1.2, homograph
         ends_at=now + timedelta(minutes=90),
         policy=default_policy(mode),
         seats=seats,
-        cameras=[CameraConfig(camera_id="cam-1", source="file:test", role=role, homography=homography)],
+        cameras=[
+            CameraConfig(camera_id="cam-1", source="file:test", role=role, homography=homography)
+        ],
     )

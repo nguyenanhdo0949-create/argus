@@ -138,6 +138,7 @@ def add_noise(
     """Cộng nhiễu cảm biến ĐỘC LẬP cho từng kênh (nhiễu không gian của phòng: dùng `diffuse_noise`)."""
     x = np.asarray(x, np.float32)
     shape = x.shape if x.ndim > 1 else (1, x.shape[-1])
+
     def gen(n: int) -> np.ndarray:
         if color == "pink":
             return pink_noise(n, rng)

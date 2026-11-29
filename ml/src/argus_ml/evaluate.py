@@ -73,7 +73,10 @@ def load_predictions(path: Path | str, t0: float) -> list[PredEpisode]:
                 end=max(ends) if ends else start,
                 seat=None if beh in ROOM_LEVEL else seat,
                 score=max(float(e.get("confidence", 0.0)) for e in evs),
-                p=max((float(e["p_candidate"]) for e in evs if e.get("p_candidate") is not None), default=None),
+                p=max(
+                    (float(e["p_candidate"]) for e in evs if e.get("p_candidate") is not None),
+                    default=None,
+                ),
                 alert_at=alert,
                 camera=first.get("features", {}).get("camera_id"),
                 episode=ep,
@@ -100,7 +103,9 @@ class VideoResult:
     matched: list[tuple[GtEvent, PredEpisode]] = field(default_factory=list)
     missed: list[GtEvent] = field(default_factory=list)
     false_alerts: list[PredEpisode] = field(default_factory=list)
-    scored: list[tuple[str, float, bool]] = field(default_factory=list)  # (hành vi, điểm, đúng?) cho đường cong ngưỡng
+    scored: list[tuple[str, float, bool]] = field(
+        default_factory=list
+    )  # (hành vi, điểm, đúng?) cho đường cong ngưỡng
 
 
 def match_video(gt: GroundTruth, preds: list[PredEpisode], tol: float = 2.0) -> VideoResult:
@@ -114,8 +119,14 @@ def match_video(gt: GroundTruth, preds: list[PredEpisode], tol: float = 2.0) -> 
         cost = np.full((len(ps), len(gts)), 1e6)
         for i, p in enumerate(ps):
             for j, g in enumerate(gts):
-                seat_ok = (g.seat is None and p.seat is None) if beh in ROOM_LEVEL else (g.seat == p.seat or g.seat is None)
-                overlap = min(p.end, g.t_end + tol) - max(p.start, g.t_start - tol) > 0 or (g.t_start - tol <= p.start <= g.t_end + tol)
+                seat_ok = (
+                    (g.seat is None and p.seat is None)
+                    if beh in ROOM_LEVEL
+                    else (g.seat == p.seat or g.seat is None)
+                )
+                overlap = min(p.end, g.t_end + tol) - max(p.start, g.t_start - tol) > 0 or (
+                    g.t_start - tol <= p.start <= g.t_end + tol
+                )
                 if seat_ok and overlap:
                     cost[i, j] = 1.0 - _tiou(p.start, p.end, g.t_start, g.t_end)
         pairs: list[tuple[int, int]] = []
@@ -126,7 +137,11 @@ def match_video(gt: GroundTruth, preds: list[PredEpisode], tol: float = 2.0) -> 
         for r, c in pairs:
             res.tp[beh] += 1
             res.matched.append((gts[c], ps[r]))
-            res.latency[beh].append(float((ps[r].alert_at if ps[r].alert_at is not None else ps[r].start) - gts[c].t_start))
+            res.latency[beh].append(
+                float(
+                    (ps[r].alert_at if ps[r].alert_at is not None else ps[r].start) - gts[c].t_start
+                )
+            )
             res.scored.append((beh, ps[r].score, True))
         for j, g in enumerate(gts):
             if j not in mg:
@@ -170,6 +185,7 @@ def summarize(results: list[VideoResult], boot: int = 2000, seed: int = 7) -> di
     idx = np.arange(len(results))
     out: dict[str, Any] = {"videos": len(results), "hours": round(hours, 4), "behaviors": {}}
     for beh in [*behaviors, "ALL"]:
+
         def counts(sel: np.ndarray, beh: str = beh) -> tuple[int, int, int]:
             if beh == "ALL":
                 return (
@@ -177,15 +193,41 @@ def summarize(results: list[VideoResult], boot: int = 2000, seed: int = 7) -> di
                     sum(sum(results[i].fp.values()) for i in sel),
                     sum(sum(results[i].fn.values()) for i in sel),
                 )
-            return (sum(results[i].tp[beh] for i in sel), sum(results[i].fp[beh] for i in sel), sum(results[i].fn[beh] for i in sel))
+            return (
+                sum(results[i].tp[beh] for i in sel),
+                sum(results[i].fp[beh] for i in sel),
+                sum(results[i].fn[beh] for i in sel),
+            )
 
         tp, fp, fn = counts(idx)
         p, r, f = _prf(tp, fp, fn)
-        bs = np.array([_prf(*counts(rng.choice(idx, size=len(idx), replace=True))) for _ in range(boot)]) if len(idx) > 1 else np.full((1, 3), np.nan)
-        ci = {k: [round(float(np.nanpercentile(bs[:, j], 2.5)), 4), round(float(np.nanpercentile(bs[:, j], 97.5)), 4)] if np.isfinite(bs[:, j]).any() else [None, None] for j, k in enumerate(("precision", "recall", "f1"))}
-        lat = [x for rr in results for x in (rr.latency[beh] if beh != "ALL" else [y for v in rr.latency.values() for y in v])]
+        bs = (
+            np.array(
+                [_prf(*counts(rng.choice(idx, size=len(idx), replace=True))) for _ in range(boot)]
+            )
+            if len(idx) > 1
+            else np.full((1, 3), np.nan)
+        )
+        ci = {
+            k: [
+                round(float(np.nanpercentile(bs[:, j], 2.5)), 4),
+                round(float(np.nanpercentile(bs[:, j], 97.5)), 4),
+            ]
+            if np.isfinite(bs[:, j]).any()
+            else [None, None]
+            for j, k in enumerate(("precision", "recall", "f1"))
+        }
+        lat = [
+            x
+            for rr in results
+            for x in (
+                rr.latency[beh] if beh != "ALL" else [y for v in rr.latency.values() for y in v]
+            )
+        ]
         out["behaviors"][beh] = {
-            "tp": tp, "fp": fp, "fn": fn,
+            "tp": tp,
+            "fp": fp,
+            "fn": fn,
             "dup": sum((rr.dup[beh] if beh != "ALL" else sum(rr.dup.values())) for rr in results),
             "precision": None if p != p else round(p, 4),
             "recall": None if r != r else round(r, 4),
@@ -193,16 +235,26 @@ def summarize(results: list[VideoResult], boot: int = 2000, seed: int = 7) -> di
             "ci95": ci,
             "recall_wilson95": [None if x != x else round(x, 4) for x in wilson(tp, tp + fn)],
             "faph": round(fp / hours, 3) if hours else None,
-            "latency_s": {"median": round(float(np.median(lat)), 3), "p95": round(float(np.percentile(lat, 95)), 3), "n": len(lat)} if lat else None,
+            "latency_s": {
+                "median": round(float(np.median(lat)), 3),
+                "p95": round(float(np.percentile(lat, 95)), 3),
+                "n": len(lat),
+            }
+            if lat
+            else None,
         }
     return out
 
 
-def slice_recall(results: list[VideoResult], gts: dict[str, GroundTruth], attribute: str) -> dict[str, dict[str, Any]]:
+def slice_recall(
+    results: list[VideoResult], gts: dict[str, GroundTruth], attribute: str
+) -> dict[str, dict[str, Any]]:
     """Recall theo giá trị một thuộc tính người (vd glasses, skin_tone_monk) — Wilson CI 95%."""
     acc: dict[str, list[int]] = defaultdict(lambda: [0, 0])
     for r in results:
-        seat_attr = {s.get("seat"): s.get("attributes", {}).get(attribute) for s in gts[r.video].subjects}
+        seat_attr = {
+            s.get("seat"): s.get("attributes", {}).get(attribute) for s in gts[r.video].subjects
+        }
         for g, _ in r.matched:
             if g.seat in seat_attr:
                 acc[str(seat_attr[g.seat])][0] += 1
@@ -210,4 +262,7 @@ def slice_recall(results: list[VideoResult], gts: dict[str, GroundTruth], attrib
         for g in r.missed:
             if g.seat in seat_attr:
                 acc[str(seat_attr[g.seat])][1] += 1
-    return {k: {"recall": round(tp / n, 4), "n": n, "wilson95": [round(x, 4) for x in wilson(tp, n)]} for k, (tp, n) in sorted(acc.items())}
+    return {
+        k: {"recall": round(tp / n, 4), "n": n, "wilson95": [round(x, 4) for x in wilson(tp, n)]}
+        for k, (tp, n) in sorted(acc.items())
+    }

@@ -52,7 +52,12 @@ class Box:
 
     def expand(self, frac: float, width: int, height: int) -> Box:
         dx, dy = self.w * frac, self.h * frac
-        return Box(max(0.0, self.x1 - dx), max(0.0, self.y1 - dy), min(width - 1.0, self.x2 + dx), min(height - 1.0, self.y2 + dy))
+        return Box(
+            max(0.0, self.x1 - dx),
+            max(0.0, self.y1 - dy),
+            min(width - 1.0, self.x2 + dx),
+            min(height - 1.0, self.y2 + dy),
+        )
 
     def as_tuple(self) -> tuple[float, float, float, float]:
         return (self.x1, self.y1, self.x2, self.y2)
@@ -71,7 +76,9 @@ class Person:
     box: Box
     score: float
     #: (17, 3): x, y, độ tin cậy — tọa độ pixel ảnh gốc
-    keypoints: npt.NDArray[np.float32] = field(default_factory=lambda: np.zeros((17, 3), np.float32))
+    keypoints: npt.NDArray[np.float32] = field(
+        default_factory=lambda: np.zeros((17, 3), np.float32)
+    )
 
     def kp(self, idx: int, min_conf: float = 0.3) -> tuple[float, float] | None:
         x, y, c = self.keypoints[idx]

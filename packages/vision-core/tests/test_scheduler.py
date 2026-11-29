@@ -31,26 +31,43 @@ def test_cheap_camera_capped_surplus_goes_to_others() -> None:
     ds = [Demand("light", 0.02, 2), Demand("heavy1", 0.05, 8), Demand("heavy2", 0.05, 8)]
     rates, over = water_fill(ds, 0.6)
     assert over and rates["light"] == 2
-    assert math.isclose(rates["heavy1"], rates["heavy2"]) and math.isclose(_load(ds, rates), 0.6, rel_tol=1e-6)
+    assert math.isclose(rates["heavy1"], rates["heavy2"]) and math.isclose(
+        _load(ds, rates), 0.6, rel_tol=1e-6
+    )
 
 
 def test_weight_prioritises_suspicious_room() -> None:
     ds = [Demand("normal", 0.05, 8, weight=1.0), Demand("suspect", 0.05, 8, weight=2.0)]
     rates, _ = water_fill(ds, 0.6)  # 12 khung/s chia theo 1:2
-    assert math.isclose(rates["suspect"], 2 * rates["normal"], rel_tol=1e-6) and math.isclose(rates["suspect"], 8.0, rel_tol=1e-6)
+    assert math.isclose(rates["suspect"], 2 * rates["normal"], rel_tol=1e-6) and math.isclose(
+        rates["suspect"], 8.0, rel_tol=1e-6
+    )
 
 
 def test_exhausted_budget_scales_floors_and_flags() -> None:
     ds = [Demand(f"c{i}", 0.5, 8, lo=1.0) for i in range(4)]  # sàn cần 2 s/s > 0,9
     rates, over = water_fill(ds, 0.9)
-    assert over and math.isclose(_load(ds, rates), 0.9, rel_tol=1e-6) and len({round(r, 9) for r in rates.values()}) == 1
+    assert (
+        over
+        and math.isclose(_load(ds, rates), 0.9, rel_tol=1e-6)
+        and len({round(r, 9) for r in rates.values()}) == 1
+    )
 
 
 def test_properties_randomised() -> None:
     rng = random.Random(20261123)  # cố định ⇒ tái lập
     for _ in range(500):
         n = rng.randint(1, 16)
-        ds = [Demand(f"c{i}", rng.uniform(0.001, 0.3), (hi := rng.uniform(0.5, 15)), lo=min(0.5, hi), weight=rng.uniform(0.1, 3)) for i in range(n)]
+        ds = [
+            Demand(
+                f"c{i}",
+                rng.uniform(0.001, 0.3),
+                (hi := rng.uniform(0.5, 15)),
+                lo=min(0.5, hi),
+                weight=rng.uniform(0.1, 3),
+            )
+            for i in range(n)
+        ]
         budget = rng.uniform(0.05, 4)
         rates, over = water_fill(ds, budget)
         load = _load(ds, rates)
@@ -89,7 +106,9 @@ def test_allocator_tracks_measured_cost() -> None:
 
 
 def test_feedback_cap_lowers_everyone_equally() -> None:
-    rates, over = water_fill([Demand("a", 0.01, 8), Demand("b", 0.01, 8, weight=2.0)], 0.9, lam_cap=3.0)
+    rates, over = water_fill(
+        [Demand("a", 0.01, 8), Demand("b", 0.01, 8, weight=2.0)], 0.9, lam_cap=3.0
+    )
     assert over and rates == {"a": 3.0, "b": 6.0}  # trần áp lên mực nước chung, giữ tỷ lệ trọng số
 
 

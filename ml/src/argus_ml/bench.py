@@ -14,13 +14,44 @@ from argus_ml.calibration import choose_threshold, threshold_curve
 from argus_ml.evaluate import VideoResult, load_predictions, match_video, summarize
 from argus_ml.labels import GroundTruth
 
-EDGE_EXE = synth.ROOT / "apps" / "edge-agent" / ".venv" / "Scripts" / ("argus-edge.exe" if sys.platform == "win32" else "argus-edge")
+EDGE_EXE = (
+    synth.ROOT
+    / "apps"
+    / "edge-agent"
+    / ".venv"
+    / "Scripts"
+    / ("argus-edge.exe" if sys.platform == "win32" else "argus-edge")
+)
 
 
-def replay(video: Path, cfg: Path, events: Path, fps: float = 8.0, provider: str = "auto") -> dict[str, Any]:
-    cmd = [str(EDGE_EXE), "replay", str(video), "--config", str(cfg), "--fps", str(fps), "--events", str(events), "--t0", str(synth.T0), "--provider", provider, "--no-face"]
+def replay(
+    video: Path, cfg: Path, events: Path, fps: float = 8.0, provider: str = "auto"
+) -> dict[str, Any]:
+    cmd = [
+        str(EDGE_EXE),
+        "replay",
+        str(video),
+        "--config",
+        str(cfg),
+        "--fps",
+        str(fps),
+        "--events",
+        str(events),
+        "--t0",
+        str(synth.T0),
+        "--provider",
+        provider,
+        "--no-face",
+    ]
     started = time.perf_counter()
-    cp = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", env={**__import__("os").environ, "ARGUS_EDGE_MODELS_DIR": str(synth.ROOT / "models")}, check=False)  # noqa: S603 — đường dẫn cố định trong repo
+    cp = subprocess.run(  # noqa: S603 — đường dẫn cố định trong repo
+        cmd,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        env={**__import__("os").environ, "ARGUS_EDGE_MODELS_DIR": str(synth.ROOT / "models")},
+        check=False,
+    )
     if cp.returncode != 0:
         raise RuntimeError(f"replay lỗi ({cp.returncode}): {cp.stderr[-800:]}")
     out = json.loads(cp.stdout[cp.stdout.index("{") :])
@@ -39,15 +70,21 @@ def run(out_dir: Path, fps: float = 8.0, provider: str = "auto") -> dict[str, An
         gt = GroundTruth.load(gt_path)
         r = match_video(gt, load_predictions(ev, synth.T0))
         results.append(r)
-        per.append({
-            "scenario": sc.name,
-            "note": sc.note,
-            "expected": [f"{e.behavior}@{e.t_start:g}–{e.t_end:g}s" for e in gt.events] or ["không có (âm tính)"],
-            "tp": sum(r.tp.values()), "fp": sum(r.fp.values()), "fn": sum(r.fn.values()),
-            "false_alerts": [f"{p.behavior}@{p.start:.1f}s" for p in r.false_alerts],
-            "latency_s": {k: [round(x, 2) for x in v] for k, v in r.latency.items()},
-            "proc_fps": stats.get("proc_fps"), "timings_ms": stats.get("timings_ms"),
-        })
+        per.append(
+            {
+                "scenario": sc.name,
+                "note": sc.note,
+                "expected": [f"{e.behavior}@{e.t_start:g}–{e.t_end:g}s" for e in gt.events]
+                or ["không có (âm tính)"],
+                "tp": sum(r.tp.values()),
+                "fp": sum(r.fp.values()),
+                "fn": sum(r.fn.values()),
+                "false_alerts": [f"{p.behavior}@{p.start:.1f}s" for p in r.false_alerts],
+                "latency_s": {k: [round(x, 2) for x in v] for k, v in r.latency.items()},
+                "proc_fps": stats.get("proc_fps"),
+                "timings_ms": stats.get("timings_ms"),
+            }
+        )
     summary = summarize(results, boot=2000)
     hours = sum(r.hours for r in results)
     curves = {}
@@ -56,6 +93,13 @@ def run(out_dir: Path, fps: float = 8.0, provider: str = "auto") -> dict[str, An
         n_pos = sum(r.tp[beh] + r.fn[beh] for r in results)
         curve = threshold_curve(scored, n_pos, hours)
         curves[beh] = {"curve": curve, "at_faph_0_5": choose_threshold(curve, 0.5)}
-    report = {"benchmark": "ARGUS-SYNTH v1", "fps": fps, "provider": provider, "summary": summary, "scenarios": per, "threshold_curves": curves}
+    report = {
+        "benchmark": "ARGUS-SYNTH v1",
+        "fps": fps,
+        "provider": provider,
+        "summary": summary,
+        "scenarios": per,
+        "threshold_curves": curves,
+    }
     (out_dir / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), "utf-8")
     return report

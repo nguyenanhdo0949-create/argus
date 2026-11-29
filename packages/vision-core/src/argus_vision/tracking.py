@@ -40,7 +40,16 @@ class KalmanBox:
         z = _xyah(box)
         h = z[3]
         self.x: Arr = np.r_[z, np.zeros(4)]
-        std = [2 * W_POS * h, 2 * W_POS * h, 1e-2, 2 * W_POS * h, 10 * W_VEL * h, 10 * W_VEL * h, 1e-5, 10 * W_VEL * h]
+        std = [
+            2 * W_POS * h,
+            2 * W_POS * h,
+            1e-2,
+            2 * W_POS * h,
+            10 * W_VEL * h,
+            10 * W_VEL * h,
+            1e-5,
+            10 * W_VEL * h,
+        ]
         self.P: Arr = np.diag(np.square(std))
 
     def predict(self, dt: float) -> None:
@@ -48,7 +57,12 @@ class KalmanBox:
         f = np.eye(8)
         f[:4, 4:] = np.eye(4) * k
         h = max(self.x[3], 1e-3)
-        q = np.square([W_POS * h, W_POS * h, 1e-2, W_POS * h, W_VEL * h, W_VEL * h, 1e-5, W_VEL * h]) * k
+        q = (
+            np.square(
+                [W_POS * h, W_POS * h, 1e-2, W_POS * h, W_VEL * h, W_VEL * h, 1e-5, W_VEL * h]
+            )
+            * k
+        )
         self.x = f @ self.x
         self.P = f @ self.P @ f.T + np.diag(q)
 
@@ -80,7 +94,9 @@ class Track:
     score: float
     hits: int = 1
     state: TrackState = TrackState.TENTATIVE
-    keypoints: npt.NDArray[np.float32] = field(default_factory=lambda: np.zeros((17, 3), np.float32))
+    keypoints: npt.NDArray[np.float32] = field(
+        default_factory=lambda: np.zeros((17, 3), np.float32)
+    )
     updated: bool = True
 
     @property
@@ -109,8 +125,16 @@ def iou_matrix(a: list[Box], b: list[Box]) -> Arr:
         return np.zeros((len(a), len(b)))
     ba = np.array([x.as_tuple() for x in a], dtype=np.float64)
     bb = np.array([x.as_tuple() for x in b], dtype=np.float64)
-    ix = np.clip(np.minimum(ba[:, None, 2], bb[None, :, 2]) - np.maximum(ba[:, None, 0], bb[None, :, 0]), 0, None)
-    iy = np.clip(np.minimum(ba[:, None, 3], bb[None, :, 3]) - np.maximum(ba[:, None, 1], bb[None, :, 1]), 0, None)
+    ix = np.clip(
+        np.minimum(ba[:, None, 2], bb[None, :, 2]) - np.maximum(ba[:, None, 0], bb[None, :, 0]),
+        0,
+        None,
+    )
+    iy = np.clip(
+        np.minimum(ba[:, None, 3], bb[None, :, 3]) - np.maximum(ba[:, None, 1], bb[None, :, 1]),
+        0,
+        None,
+    )
     inter = ix * iy
     area_a = (ba[:, 2] - ba[:, 0]) * (ba[:, 3] - ba[:, 1])
     area_b = (bb[:, 2] - bb[:, 0]) * (bb[:, 3] - bb[:, 1])
@@ -118,7 +142,9 @@ def iou_matrix(a: list[Box], b: list[Box]) -> Arr:
     return out
 
 
-def associate(tracks: list[Track], dets: list[Person], min_iou: float) -> tuple[list[tuple[int, int]], list[int], list[int]]:
+def associate(
+    tracks: list[Track], dets: list[Person], min_iou: float
+) -> tuple[list[tuple[int, int]], list[int], list[int]]:
     """Gán Hungary trên 1 − IoU, loại cặp có IoU < min_iou. Trả (cặp, track chưa gán, det chưa gán)."""
     if not tracks or not dets:
         return [], list(range(len(tracks))), list(range(len(dets)))
@@ -128,7 +154,11 @@ def associate(tracks: list[Track], dets: list[Person], min_iou: float) -> tuple[
     rows, cols = linear_sum_assignment(cost)
     pairs = [(int(r), int(c)) for r, c in zip(rows, cols, strict=True) if cost[r, c] < 1e5]
     mt, md = {r for r, _ in pairs}, {c for _, c in pairs}
-    return pairs, [i for i in range(len(tracks)) if i not in mt], [j for j in range(len(dets)) if j not in md]
+    return (
+        pairs,
+        [i for i in range(len(tracks)) if i not in mt],
+        [j for j in range(len(dets)) if j not in md],
+    )
 
 
 class ByteTracker:
@@ -181,7 +211,15 @@ class ByteTracker:
             p = remaining[di]
             if p.score < self.new_track:
                 continue
-            t = Track(self._next, KalmanBox(p.box), p, ts, ts, p.score, keypoints=p.keypoints.astype(np.float32).copy())
+            t = Track(
+                self._next,
+                KalmanBox(p.box),
+                p,
+                ts,
+                ts,
+                p.score,
+                keypoints=p.keypoints.astype(np.float32).copy(),
+            )
             if first_frame:
                 t.state = TrackState.CONFIRMED  # khung đầu: kích hoạt ngay như ByteTrack
             self._next += 1

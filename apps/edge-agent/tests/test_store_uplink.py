@@ -71,7 +71,15 @@ class FakeCore:
             self.received += body["events"]
             return httpx.Response(
                 200,
-                json={"accepted": len(body["events"]), "duplicates": 0, "rejected": 0, "incidents_created": 1, "incidents_updated": 0, "suppressed": 0, "reasons": {}},
+                json={
+                    "accepted": len(body["events"]),
+                    "duplicates": 0,
+                    "rejected": 0,
+                    "incidents_created": 1,
+                    "incidents_updated": 0,
+                    "suppressed": 0,
+                    "reasons": {},
+                },
             )
         if path == "/api/v1/edge/evidence/presign":
             body = json.loads(req.content)
@@ -80,7 +88,12 @@ class FakeCore:
             self.evidence[eid] = {"key": key, **body}
             return httpx.Response(
                 200,
-                json={"evidence_id": eid, "storage_key": key, "upload_url": "http://s3.local/" + key, "headers": {"Content-Type": body["content_type"]}},
+                json={
+                    "evidence_id": eid,
+                    "storage_key": key,
+                    "upload_url": "http://s3.local/" + key,
+                    "headers": {"Content-Type": body["content_type"]},
+                },
             )
         if req.url.host == "s3.local" and req.method == "PUT":
             self.objects[path.lstrip("/")] = req.content
@@ -89,7 +102,9 @@ class FakeCore:
             eid = path.split("/")[-2]
             meta = self.evidence[eid]
             ok = hashlib.sha256(self.objects[meta["key"]]).hexdigest() == meta["sha256"]
-            return httpx.Response(200, json={"evidence_id": eid, "status": "VERIFIED" if ok else "FAILED"})
+            return httpx.Response(
+                200, json={"evidence_id": eid, "status": "VERIFIED" if ok else "FAILED"}
+            )
         if path == "/api/v1/edge/whoami":
             self.probes = getattr(self, "probes", 0) + 1
             return httpx.Response(200, json={"name": "edge-t"})
@@ -157,10 +172,14 @@ def test_evidence_upload_then_single_followup_event_with_all_refs(tmp_path: Path
         )
     up.run_once()  # tải lên + xác minh, rồi xếp hàng sự kiện kèm bằng chứng
     sent = {m["kind"]: m for m in core.evidence.values()}
-    assert sent["frame"]["subject_box"] == [0.1, 0.2, 0.5, 0.9] and "subject_box" not in sent["clip"]
+    assert (
+        sent["frame"]["subject_box"] == [0.1, 0.2, 0.5, 0.9] and "subject_box" not in sent["clip"]
+    )
     up.run_once()  # gửi sự kiện kèm bằng chứng
     assert up.stats["evidence_verified"] == 2 and store.evidence_pending() == 0
-    assert not clip.exists() and not still.exists()  # Core đã xác minh ⇒ xóa bản cục bộ, đĩa Edge không đầy dần
+    assert (
+        not clip.exists() and not still.exists()
+    )  # Core đã xác minh ⇒ xóa bản cục bộ, đĩa Edge không đầy dần
     follow = [e for e in core.received if e["evidence"]]
     assert len(follow) == 1 and follow[0]["state"] == "UPDATED"
     assert sorted(r["type"] for r in follow[0]["evidence"]) == ["clip", "frame"]
@@ -195,7 +214,9 @@ def test_low_disk_threshold(tmp_path: Path) -> None:
 
     from argus_edge.agent import EdgeAgent
 
-    agent = SimpleNamespace(settings=SimpleNamespace(data_dir=tmp_path, evidence_min_free_mb=10**12))
+    agent = SimpleNamespace(
+        settings=SimpleNamespace(data_dir=tmp_path, evidence_min_free_mb=10**12)
+    )
     assert isinstance(EdgeAgent.low_disk_mb(agent), int)  # type: ignore[arg-type]  # ngưỡng cực lớn ⇒ coi như sắp đầy
     agent.settings.evidence_min_free_mb = 0
     assert EdgeAgent.low_disk_mb(agent) is None  # type: ignore[arg-type]
@@ -209,10 +230,16 @@ def test_backlog_flushes_when_new_traffic_reconnects(tmp_path: Path) -> None:
         store.put("event", p, ref=p["event_id"])
     core.down = True
     up.run_once()
-    assert not up.online and store.pending("event") == 30 and store.due("event", 100) == []  # đều đang chờ backoff
+    assert (
+        not up.online and store.pending("event") == 30 and store.due("event", 100) == []
+    )  # đều đang chờ backoff
     core.down = False
     up._last_probe = 1e18  # chưa tới chu kỳ thăm dò: chỉ có lưu lượng mới báo hiệu kết nối trở lại
     p = ev(31)
     store.put("event", p, ref=p["event_id"])
     up.run_once()
-    assert up.online and store.pending("event") == 0 and len({e["event_id"] for e in core.received}) == 31
+    assert (
+        up.online
+        and store.pending("event") == 0
+        and len({e["event_id"] for e in core.received}) == 31
+    )

@@ -9,7 +9,9 @@ import pytest
 from argus_rf import PathLoss, RfTracker, SensorReport, fit_pathloss, locate, parse_line
 from argus_rf.sim import RfScene, SimDevice, corner_sensors
 
-SEATS = [(f"{chr(65 + r)}{c + 1}", 1.0 + 1.2 * c, 1.5 + 1.1 * r) for r in range(5) for c in range(6)]
+SEATS = [
+    (f"{chr(65 + r)}{c + 1}", 1.0 + 1.2 * c, 1.5 + 1.1 * r) for r in range(5) for c in range(6)
+]
 BOUNDS = (0.0, 0.0, 8.0, 7.0)
 
 
@@ -34,8 +36,20 @@ def test_parse_report_and_reject_malformed() -> None:
     assert isinstance(rep, SensorReport) and rep.sensor == "rf-01" and rep.dropped == 2
     assert [o.id for o in rep.obs] == ["0123456789abcdef", "fedcba9876543210"]
     assert rep.obs[0].device_class == "personal" and rep.obs[1].device_class == "wifi_client"
-    assert parse_line('{"v":1,"type":"hello","sensor":"rf-02","fw":"0.1.0"}') == {"type": "hello", "sensor": "rf-02", "fw": "0.1.0", "salted": False}
-    for bad in ("", "not json", "[1,2]", '{"v":2,"sensor":"x"}', '{"v":1,"type":"rf","sensor":"x","obs":5}', "x" * 20_000):
+    assert parse_line('{"v":1,"type":"hello","sensor":"rf-02","fw":"0.1.0"}') == {
+        "type": "hello",
+        "sensor": "rf-02",
+        "fw": "0.1.0",
+        "salted": False,
+    }
+    for bad in (
+        "",
+        "not json",
+        "[1,2]",
+        '{"v":2,"sensor":"x"}',
+        '{"v":1,"type":"rf","sensor":"x","obs":5}',
+        "x" * 20_000,
+    ):
         assert parse_line(bad) is None, bad
 
 
@@ -56,14 +70,25 @@ def test_locate_noise_free_with_unknown_power() -> None:
     sensors = corner_sensors()
     model = PathLoss()
     for x, y, offset in ((2.0, 3.0, 0.0), (6.2, 1.4, -8.0), (4.0, 5.5, 5.0)):
-        rssi = {s: float(model.rssi(np.hypot(x - sx, y - sy))) + offset for s, (sx, sy) in sensors.items()}
+        rssi = {
+            s: float(model.rssi(np.hypot(x - sx, y - sy))) + offset
+            for s, (sx, sy) in sensors.items()
+        }
         fix = locate(sensors, rssi, model, BOUNDS)
         assert fix is not None and fix.sensors == 4
         assert np.hypot(fix.x - x, fix.y - y) < 0.05, (x, y, offset, fix)
     assert locate(sensors, {"rf-01": -60.0, "rf-02": -70.0}, model) is None  # < 3 cảm biến
 
 
-def _run(tracker: RfTracker, scene: RfScene, t0: float, t1: float, rng: np.random.Generator, *, baseline_until: float | None = None) -> list:
+def _run(
+    tracker: RfTracker,
+    scene: RfScene,
+    t0: float,
+    t1: float,
+    rng: np.random.Generator,
+    *,
+    baseline_until: float | None = None,
+) -> list:
     found = []
     for t in np.arange(t0, t1, 1.0):
         if baseline_until is not None:
@@ -114,16 +139,30 @@ def test_activity_surge_detects_rotating_macs() -> None:
     _run(tr, scene, 0, 300, rng, baseline_until=300)
     tr.set_baseline_phase(False, 300.0)
     # 6 điện thoại quét Wi-Fi với MAC ngẫu nhiên đổi mỗi 20 s — từng định danh không đủ bền vững
-    scene.devices += [SimDevice(1.0 + i, 3.0, kind="w", company=None, rotate_s=20.0, adv_per_s=1.0, name=f"p{i}") for i in range(6)]
+    scene.devices += [
+        SimDevice(1.0 + i, 3.0, kind="w", company=None, rotate_s=20.0, adv_per_s=1.0, name=f"p{i}")
+        for i in range(6)
+    ]
     found = _run(tr, scene, 300, 480, rng)
     surges = [f for f in found if f.kind == "surge"]
     assert len(surges) == 1 and surges[0].features["ids_per_min"] > surges[0].features["threshold"]
-    assert [f for f in found if f.kind == "device"] == []  # MAC xoay vòng ⇒ không có thiết bị bền vững
+    assert [
+        f for f in found if f.kind == "device"
+    ] == []  # MAC xoay vòng ⇒ không có thiết bị bền vững
 
 
 def test_unknown_sensor_reports_are_ignored() -> None:
     tr = RfTracker(corner_sensors(), PathLoss(), SEATS)
-    rep = parse_line(json.dumps({"v": 1, "type": "rf", "sensor": "rogue", "obs": [{"k": "b", "id": "0123456789abcdef", "r": -50, "rm": -50, "n": 3}]}))
+    rep = parse_line(
+        json.dumps(
+            {
+                "v": 1,
+                "type": "rf",
+                "sensor": "rogue",
+                "obs": [{"k": "b", "id": "0123456789abcdef", "r": -50, "rm": -50, "n": 3}],
+            }
+        )
+    )
     assert isinstance(rep, SensorReport)
     tr.ingest(rep, 0.0)
     assert tr.tracks == {}

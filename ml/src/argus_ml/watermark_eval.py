@@ -35,7 +35,11 @@ def _jpeg(a: np.ndarray, q: int) -> np.ndarray:
 
 def _resize(a: np.ndarray, f: float) -> np.ndarray:
     h, w = a.shape[:2]
-    return np.asarray(Image.fromarray(a).resize((max(8, int(w * f)), max(8, int(h * f))), Image.Resampling.BILINEAR))
+    return np.asarray(
+        Image.fromarray(a).resize(
+            (max(8, int(w * f)), max(8, int(h * f))), Image.Resampling.BILINEAR
+        )
+    )
 
 
 def _crop(a: np.ndarray, frac: float, rng: np.random.Generator) -> np.ndarray:
@@ -62,7 +66,11 @@ def _print_scan(a: np.ndarray, rng: np.random.Generator) -> np.ndarray:
 
 
 def _rotate(a: np.ndarray, deg: float) -> np.ndarray:
-    return np.asarray(Image.fromarray(a).rotate(deg, resample=Image.Resampling.BILINEAR, fillcolor=(255, 255, 255)))
+    return np.asarray(
+        Image.fromarray(a).rotate(
+            deg, resample=Image.Resampling.BILINEAR, fillcolor=(255, 255, 255)
+        )
+    )
 
 
 #: (tên, tấn công, có biết khổ gốc không) — "biết khổ" ⇒ đưa ảnh về khổ trang trước khi giải
@@ -73,7 +81,11 @@ ATTACKS: list[tuple[str, Attack, bool]] = [
     ("JPEG chất lượng 50", lambda a, r: _jpeg(a, 50), True),
     ("JPEG chất lượng 30", lambda a, r: _jpeg(a, 30), True),
     ("Nhiễu Gauss σ = 6", lambda a, r: _noise(a, 6.0, r), True),
-    ("Đổi tương phản/độ sáng", lambda a, r: np.clip(a.astype(float) * 0.75 + 30, 0, 255).astype(np.uint8), True),
+    (
+        "Đổi tương phản/độ sáng",
+        lambda a, r: np.clip(a.astype(float) * 0.75 + 30, 0, 255).astype(np.uint8),
+        True,
+    ),
     ("Thu nhỏ 0,5× (biết khổ gốc)", lambda a, r: _resize(a, 0.5), True),
     ("Phóng 1,5× (biết khổ gốc)", lambda a, r: _resize(a, 1.5), True),
     ("Cắt giữ 50% cạnh (vị trí ngẫu nhiên)", lambda a, r: _crop(a, 0.5, r), False),
@@ -125,7 +137,16 @@ def run(out_dir: Path, trials: int = 6, seed: int = 21) -> dict[str, Any]:
                 confs.append(res.confidence)
             elif res.copy_id is not None:
                 wrong += 1
-        rows.append({"attack": name, "success": ok, "wrong": wrong, "trials": trials, "mean_confidence": round(float(np.mean(confs)), 2) if confs else None, "mean_seconds": round(float(np.mean(secs)), 1)})
+        rows.append(
+            {
+                "attack": name,
+                "success": ok,
+                "wrong": wrong,
+                "trials": trials,
+                "mean_confidence": round(float(np.mean(confs)), 2) if confs else None,
+                "mean_seconds": round(float(np.mean(secs)), 1),
+            }
+        )
     # Nhận nhầm trên trang không có watermark (cùng quy trình truy vết đầy đủ)
     false_hits = 0
     fp_trials = 0
@@ -137,13 +158,18 @@ def run(out_dir: Path, trials: int = 6, seed: int = 21) -> dict[str, Any]:
     res = {
         "seed": seed,
         "generated_at": time.strftime("%Y-%m-%d %H:%M"),
-        "visibility": {"psnr_db": round(float(np.mean([v[0] for v in vis])), 2), "ssim": round(float(np.mean([v[1] for v in vis])), 4)},
+        "visibility": {
+            "psnr_db": round(float(np.mean([v[0] for v in vis])), 2),
+            "ssim": round(float(np.mean([v[1] for v in vis])), 4),
+        },
         "attacks": rows,
         "false_positive": {"trials": fp_trials, "hits": false_hits},
     }
     res["elapsed_s"] = round(time.perf_counter() - t0, 1)
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "watermark_eval.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), "utf-8")
+    (out_dir / "watermark_eval.json").write_text(
+        json.dumps(res, ensure_ascii=False, indent=1), "utf-8"
+    )
     write_md(res, ROOT / "docs" / "evaluation" / "watermark.md")
     return res
 
@@ -158,7 +184,7 @@ def write_md(res: dict[str, Any], path: Path) -> None:
     failed = [r["attack"] for r in res["attacks"] if r["success"] < r["trials"]]
     text = f"""# Đánh giá watermark đề thi (P5.8 — R&D)
 
-> Sinh tự động bởi `argus-ml bench watermark` lúc {res['generated_at']} (seed {res['seed']}, {res['elapsed_s']:.0f} s).
+> Sinh tự động bởi `argus-ml bench watermark` lúc {res["generated_at"]} (seed {res["seed"]}, {res["elapsed_s"]:.0f} s).
 > Trang đề tổng hợp A4 ~150 dpi (1240×1754), nội dung giả; khóa bí mật dùng riêng cho đánh giá.
 
 ## Phương pháp
@@ -175,7 +201,7 @@ CRC-32 xác nhận ứng viên đúng. Khóa sai hoặc ảnh không có waterma
 
 ## Độ ẩn
 
-PSNR **{v['psnr_db']:.1f} dB**, SSIM **{v['ssim']:.4f}** so với trang gốc ở tông giấy 250. Ở tỉ lệ 1:1 nền giấy có
+PSNR **{v["psnr_db"]:.1f} dB**, SSIM **{v["ssim"]:.4f}** so với trang gốc ở tông giấy 250. Ở tỉ lệ 1:1 nền giấy có
 lấm tấm rất nhẹ khi đặt cạnh bản gốc; ở cỡ xem bình thường không nhận ra.
 
 ## Độ bền
@@ -184,7 +210,7 @@ lấm tấm rất nhẹ khi đặt cạnh bản gốc; ở cỡ xem bình thư�
 |---|---:|---:|---:|---:|
 {rows}
 
-**Nhận nhầm trên trang không có watermark:** {fp['hits']}/{fp['trials']} lượt (gồm ảnh gốc, JPEG, chụp màn hình).
+**Nhận nhầm trên trang không có watermark:** {fp["hits"]}/{fp["trials"]} lượt (gồm ảnh gốc, JPEG, chụp màn hình).
 
 ## Đọc kết quả và giới hạn
 

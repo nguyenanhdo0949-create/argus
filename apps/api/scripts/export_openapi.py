@@ -1,6 +1,6 @@
 """Xuất đặc tả OpenAPI của Core ra apps/web/lib/api/openapi.json (nguồn sinh kiểu TypeScript cho Console).
 
-    uv run python apps/api/scripts/export_openapi.py && (cd apps/web && pnpm gen:api)
+uv run python apps/api/scripts/export_openapi.py && (cd apps/web && pnpm gen:api)
 """
 
 from __future__ import annotations

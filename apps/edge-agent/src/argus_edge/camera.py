@@ -84,7 +84,11 @@ class LiveSource:
                         break
                     last_out = now
                     with self._lock:
-                        self._frame, self._ts, self._seq = np.asarray(frame, dtype=np.uint8), time.time(), self._seq + 1
+                        self._frame, self._ts, self._seq = (
+                            np.asarray(frame, dtype=np.uint8),
+                            time.time(),
+                            self._seq + 1,
+                        )
                 if self.source.startswith("file:"):
                     time.sleep(1 / 25)  # file thử nghiệm: phát theo thời gian thực
             cap.release()

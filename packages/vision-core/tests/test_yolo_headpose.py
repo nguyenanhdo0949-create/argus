@@ -74,7 +74,10 @@ def test_back_of_head_is_not_frontal() -> None:
 def test_baseline_learns_personal_neutral_and_resists_drift() -> None:
     bl = HeadBaseline(window_s=15)
     for i in range(40):  # thí sinh ngồi lệch tự nhiên 12° so với camera
-        bl.update(i * 0.5, head_pose_from_keypoints(make_person(400, 300, s=400, yaw_deg=12 + (i % 3 - 1))))
+        bl.update(
+            i * 0.5,
+            head_pose_from_keypoints(make_person(400, 300, s=400, yaw_deg=12 + (i % 3 - 1))),
+        )
     assert bl.ready and bl.yaw0 == pytest.approx(12, abs=1.5)
     for i in range(40, 200):  # nhìn sang bên kéo dài — không được kéo đường cơ sở theo
         bl.update(i * 0.5, head_pose_from_keypoints(make_person(400, 300, s=400, yaw_deg=50)))

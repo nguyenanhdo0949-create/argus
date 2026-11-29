@@ -26,13 +26,27 @@ def tiles(width: int, height: int, tile: int, overlap: float) -> list[tuple[int,
     return [(x, y, min(width, x + tile), min(height, y + tile)) for y in ys for x in xs]
 
 
-def sliced_detect(det: YoloDetector, img: npt.NDArray[np.uint8], tile: int = 640, overlap: float = 0.2, iou: float = 0.5, full_frame: bool = True) -> list[Detection]:
+def sliced_detect(
+    det: YoloDetector,
+    img: npt.NDArray[np.uint8],
+    tile: int = 640,
+    overlap: float = 0.2,
+    iou: float = 0.5,
+    full_frame: bool = True,
+) -> list[Detection]:
     h, w = img.shape[:2]
     found: list[Detection] = list(det(img)) if full_frame else []
     if w > tile or h > tile:
         for x1, y1, x2, y2 in tiles(w, h, tile, overlap):
             for d in det(img[y1:y2, x1:x2]):
-                found.append(Detection(Box(d.box.x1 + x1, d.box.y1 + y1, d.box.x2 + x1, d.box.y2 + y1), d.score, d.cls, d.label))
+                found.append(
+                    Detection(
+                        Box(d.box.x1 + x1, d.box.y1 + y1, d.box.x2 + x1, d.box.y2 + y1),
+                        d.score,
+                        d.cls,
+                        d.label,
+                    )
+                )
     out: list[Detection] = []
     for c in {d.cls for d in found}:
         group = [d for d in found if d.cls == c]

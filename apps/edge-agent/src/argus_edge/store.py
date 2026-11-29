@@ -122,7 +122,10 @@ class Store:
             self._db.execute("BEGIN IMMEDIATE")
             row = self._db.execute("SELECT value FROM meta WHERE key='seq'").fetchone()
             seq = int(row[0]) + 1 if row else 1
-            self._db.execute("INSERT INTO meta(key, value) VALUES('seq', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (str(seq),))
+            self._db.execute(
+                "INSERT INTO meta(key, value) VALUES('seq', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                (str(seq),),
+            )
             self._db.execute("COMMIT")
             return seq
 
@@ -131,7 +134,13 @@ class Store:
         with self._lock:
             cur = self._db.execute(
                 "INSERT OR IGNORE INTO outbox(kind, ref, payload, created_at, next_try) VALUES(?,?,?,?,?)",
-                (kind, ref, json.dumps(payload, ensure_ascii=False, separators=(",", ":")), time.time(), 0.0),
+                (
+                    kind,
+                    ref,
+                    json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
+                    time.time(),
+                    0.0,
+                ),
             )
             return cur.rowcount == 1
 
@@ -148,7 +157,9 @@ class Store:
         if not ids:
             return
         with self._lock:
-            self._db.executemany("UPDATE outbox SET sent_at=? WHERE id=?", [(time.time(), i) for i in ids])
+            self._db.executemany(
+                "UPDATE outbox SET sent_at=? WHERE id=?", [(time.time(), i) for i in ids]
+            )
 
     def retry_later(self, ids: list[int], error: str) -> None:
         with self._lock:
@@ -165,19 +176,36 @@ class Store:
         backoff mũ (tới 300 s) — chaos test P6.4: thời gian gửi bù sau sự cố 19 s → vài giây."""
         now = time.time()
         with self._lock:
-            a = self._db.execute("UPDATE outbox SET next_try=0 WHERE sent_at IS NULL AND dead=0 AND next_try>?", (now,)).rowcount
-            b = self._db.execute("UPDATE evidence SET next_try=0 WHERE status IN ('PENDING','UPLOADED') AND next_try>?", (now,)).rowcount
+            a = self._db.execute(
+                "UPDATE outbox SET next_try=0 WHERE sent_at IS NULL AND dead=0 AND next_try>?",
+                (now,),
+            ).rowcount
+            b = self._db.execute(
+                "UPDATE evidence SET next_try=0 WHERE status IN ('PENDING','UPLOADED') AND next_try>?",
+                (now,),
+            ).rowcount
         return int(a or 0) + int(b or 0)
 
     def dead_letter(self, ids: list[int], error: str) -> None:
         with self._lock:
-            self._db.executemany("UPDATE outbox SET dead=1, last_error=? WHERE id=?", [(error[:500], i) for i in ids])
+            self._db.executemany(
+                "UPDATE outbox SET dead=1, last_error=? WHERE id=?", [(error[:500], i) for i in ids]
+            )
 
     def pending(self, kind: str | None = None) -> int:
         with self._lock:
             if kind:
-                return int(self._db.execute("SELECT COUNT(*) FROM outbox WHERE sent_at IS NULL AND dead=0 AND kind=?", (kind,)).fetchone()[0])
-            return int(self._db.execute("SELECT COUNT(*) FROM outbox WHERE sent_at IS NULL AND dead=0").fetchone()[0])
+                return int(
+                    self._db.execute(
+                        "SELECT COUNT(*) FROM outbox WHERE sent_at IS NULL AND dead=0 AND kind=?",
+                        (kind,),
+                    ).fetchone()[0]
+                )
+            return int(
+                self._db.execute(
+                    "SELECT COUNT(*) FROM outbox WHERE sent_at IS NULL AND dead=0"
+                ).fetchone()[0]
+            )
 
     def dead_count(self) -> int:
         with self._lock:
@@ -185,15 +213,47 @@ class Store:
 
     def prune(self, keep_days: int) -> int:
         with self._lock:
-            cur = self._db.execute("DELETE FROM outbox WHERE sent_at IS NOT NULL AND sent_at < ?", (time.time() - keep_days * 86400,))
+            cur = self._db.execute(
+                "DELETE FROM outbox WHERE sent_at IS NOT NULL AND sent_at < ?",
+                (time.time() - keep_days * 86400,),
+            )
             return cur.rowcount
 
     # ── bằng chứng ────────────────────────────────────────────────
-    def add_evidence(self, *, grp: str, path: Path, kind: str, content_type: str, sha256: str, size: int, session_id: str, camera_id: str | None, captured_from: str, captured_to: str, followup: dict[str, Any], subject_box: list[float] | None = None) -> int:
+    def add_evidence(
+        self,
+        *,
+        grp: str,
+        path: Path,
+        kind: str,
+        content_type: str,
+        sha256: str,
+        size: int,
+        session_id: str,
+        camera_id: str | None,
+        captured_from: str,
+        captured_to: str,
+        followup: dict[str, Any],
+        subject_box: list[float] | None = None,
+    ) -> int:
         with self._lock:
             cur = self._db.execute(
                 "INSERT INTO evidence(grp, path, kind, content_type, sha256, size, session_id, camera_id, captured_from, captured_to, followup, next_try, subject_box) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                (grp, str(path), kind, content_type, sha256, size, session_id, camera_id, captured_from, captured_to, json.dumps(followup, ensure_ascii=False), 0.0, json.dumps(subject_box) if subject_box else None),
+                (
+                    grp,
+                    str(path),
+                    kind,
+                    content_type,
+                    sha256,
+                    size,
+                    session_id,
+                    camera_id,
+                    captured_from,
+                    captured_to,
+                    json.dumps(followup, ensure_ascii=False),
+                    0.0,
+                    json.dumps(subject_box) if subject_box else None,
+                ),
             )
             return int(cur.lastrowid or 0)
 
@@ -203,12 +263,19 @@ class Store:
         with self._lock:
             self._db.execute("BEGIN IMMEDIATE")
             try:
-                busy = self._db.execute("SELECT COUNT(*) FROM evidence WHERE grp=? AND status IN ('PENDING','UPLOADED')", (grp,)).fetchone()[0]
-                flag = self._db.execute("SELECT 1 FROM meta WHERE key=?", (f"followup:{grp}",)).fetchone()
+                busy = self._db.execute(
+                    "SELECT COUNT(*) FROM evidence WHERE grp=? AND status IN ('PENDING','UPLOADED')",
+                    (grp,),
+                ).fetchone()[0]
+                flag = self._db.execute(
+                    "SELECT 1 FROM meta WHERE key=?", (f"followup:{grp}",)
+                ).fetchone()
                 if busy or flag:
                     self._db.execute("COMMIT")
                     return None
-                self._db.execute("INSERT INTO meta(key, value) VALUES(?, '1')", (f"followup:{grp}",))
+                self._db.execute(
+                    "INSERT INTO meta(key, value) VALUES(?, '1')", (f"followup:{grp}",)
+                )
                 rows = self._db.execute(
                     "SELECT id, grp, path, kind, content_type, sha256, size, session_id, camera_id, captured_from, captured_to, followup, status, evidence_id, storage_key, attempts, subject_box "
                     "FROM evidence WHERE grp=? AND status='VERIFIED' ORDER BY id",
@@ -230,7 +297,9 @@ class Store:
         return [_item(r) for r in rows]
 
     #: Cột được phép cập nhật — tên cột không bao giờ lấy từ dữ liệu ngoài (chống chèn SQL qua tên cột)
-    _EVIDENCE_COLS = frozenset({"status", "evidence_id", "storage_key", "attempts", "next_try", "last_error", "followup"})
+    _EVIDENCE_COLS = frozenset(
+        {"status", "evidence_id", "storage_key", "attempts", "next_try", "last_error", "followup"}
+    )
 
     def update_evidence(self, item_id: int, **fields: Any) -> None:
         bad = set(fields) - self._EVIDENCE_COLS
@@ -240,11 +309,16 @@ class Store:
         with self._lock:
             self._db.execute(f"UPDATE evidence SET {cols} WHERE id=?", (*fields.values(), item_id))  # noqa: S608 — tên cột cố định trong mã
 
-    def evidence_backoff(self, item_id: int, attempts: int, error: str, fail_after: int = 12) -> None:
+    def evidence_backoff(
+        self, item_id: int, attempts: int, error: str, fail_after: int = 12
+    ) -> None:
         status = "FAILED" if attempts >= fail_after else None
         with self._lock:
             if status:
-                self._db.execute("UPDATE evidence SET status=?, attempts=?, last_error=? WHERE id=?", (status, attempts, error[:500], item_id))
+                self._db.execute(
+                    "UPDATE evidence SET status=?, attempts=?, last_error=? WHERE id=?",
+                    (status, attempts, error[:500], item_id),
+                )
             else:
                 self._db.execute(
                     "UPDATE evidence SET attempts=?, next_try=?, last_error=? WHERE id=?",
@@ -253,4 +327,8 @@ class Store:
 
     def evidence_pending(self) -> int:
         with self._lock:
-            return int(self._db.execute("SELECT COUNT(*) FROM evidence WHERE status IN ('PENDING','UPLOADED')").fetchone()[0])
+            return int(
+                self._db.execute(
+                    "SELECT COUNT(*) FROM evidence WHERE status IN ('PENDING','UPLOADED')"
+                ).fetchone()[0]
+            )

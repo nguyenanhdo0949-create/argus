@@ -11,7 +11,12 @@ import onnxruntime as ort
 
 log = logging.getLogger(__name__)
 
-_PREFERENCE = ["TensorrtExecutionProvider", "CUDAExecutionProvider", "DmlExecutionProvider", "CPUExecutionProvider"]
+_PREFERENCE = [
+    "TensorrtExecutionProvider",
+    "CUDAExecutionProvider",
+    "DmlExecutionProvider",
+    "CPUExecutionProvider",
+]
 
 
 def available_providers() -> list[str]:
@@ -23,16 +28,24 @@ def choose_providers(prefer: str = "auto") -> list[str]:
     if prefer == "cpu":
         return ["CPUExecutionProvider"]
     if prefer != "auto":
-        wanted = {"cuda": "CUDAExecutionProvider", "dml": "DmlExecutionProvider", "tensorrt": "TensorrtExecutionProvider"}.get(prefer, prefer)
+        wanted = {
+            "cuda": "CUDAExecutionProvider",
+            "dml": "DmlExecutionProvider",
+            "tensorrt": "TensorrtExecutionProvider",
+        }.get(prefer, prefer)
         return [wanted, "CPUExecutionProvider"] if wanted in avail else ["CPUExecutionProvider"]
     # TensorRT chỉ dùng khi được chọn rõ (cần build engine lâu ở lần đầu)
     return [p for p in _PREFERENCE[1:] if p in avail] or ["CPUExecutionProvider"]
 
 
-def create_session(path: Path | str, prefer: str = "auto", intra_threads: int | None = None) -> ort.InferenceSession:
+def create_session(
+    path: Path | str, prefer: str = "auto", intra_threads: int | None = None
+) -> ort.InferenceSession:
     path = Path(path)
     if not path.exists():
-        raise FileNotFoundError(f"Không thấy mô hình {path} — chạy scripts/export_yolo.py hoặc scripts/fetch_models.py --edge")
+        raise FileNotFoundError(
+            f"Không thấy mô hình {path} — chạy scripts/export_yolo.py hoặc scripts/fetch_models.py --edge"
+        )
     opts = ort.SessionOptions()
     opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
     if intra_threads:
@@ -45,7 +58,9 @@ def create_session(path: Path | str, prefer: str = "auto", intra_threads: int | 
         session = ort.InferenceSession(str(path), sess_options=opts, providers=providers)
     except Exception as exc:  # GPU lỗi → rơi về CPU (chế độ suy giảm)
         log.warning("Không khởi tạo được %s trên %s (%s) — chuyển CPU", path.name, providers, exc)
-        session = ort.InferenceSession(str(path), sess_options=opts, providers=["CPUExecutionProvider"])
+        session = ort.InferenceSession(
+            str(path), sess_options=opts, providers=["CPUExecutionProvider"]
+        )
     return session
 
 
@@ -82,7 +97,9 @@ class InferClock:
 INFER_CLOCK = InferClock()
 
 
-def timed_run(session: ort.InferenceSession, lock: threading.Lock, feeds: dict[str, object]) -> list[object]:
+def timed_run(
+    session: ort.InferenceSession, lock: threading.Lock, feeds: dict[str, object]
+) -> list[object]:
     with lock:
         t = time.perf_counter()
         try:

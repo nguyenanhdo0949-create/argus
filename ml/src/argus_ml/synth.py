@@ -51,14 +51,48 @@ class Scenario:
 
 SCENARIOS: list[Scenario] = [
     Scenario("normal", 120, [], "Phòng bình thường — chỉ nhiễu cảm biến; đo cảnh báo sai nền"),
-    Scenario("confusers", 90, [Segment("pass_by", 20, 21.2), Segment("flicker", 40, 60), Segment("pass_by", 70, 71.0)], "Người đi ngang che camera < 1,5 s, ánh sáng dao động ±10%"),
-    Scenario("lens_cover", 60, [Segment("cover", 30, 42, "V16_CAMERA_TAMPER")], "Che ống kính 12 s"),
-    Scenario("lights_off", 60, [Segment("dark", 25, 37, "V16_CAMERA_TAMPER")], "Tắt đèn: độ sáng còn 15%"),
-    Scenario("camera_bump", 60, [Segment("shift", 30, 60, "V16_CAMERA_TAMPER")], "Camera bị đẩy lệch 6% khung hình và giữ nguyên"),
-    Scenario("defocus", 60, [Segment("blur", 25, 40, "V16_CAMERA_TAMPER")], "Mất nét/bôi bẩn ống kính 15 s"),
-    Scenario("frozen_feed", 60, [Segment("freeze", 25, 40, "V16_CAMERA_TAMPER")], "Luồng bị thay bằng ảnh tĩnh 15 s"),
-    Scenario("leave_seat", 80, [Segment("remove_a2", 30, 60, "V02_ABSENCE", "A2")], "Thí sinh ghế A2 rời chỗ 30 s không xin phép"),
-    Scenario("short_leave", 60, [Segment("remove_a2", 30, 34)], "Rời chỗ 4 s (dưới ân hạn) — KHÔNG được cảnh báo"),
+    Scenario(
+        "confusers",
+        90,
+        [Segment("pass_by", 20, 21.2), Segment("flicker", 40, 60), Segment("pass_by", 70, 71.0)],
+        "Người đi ngang che camera < 1,5 s, ánh sáng dao động ±10%",
+    ),
+    Scenario(
+        "lens_cover", 60, [Segment("cover", 30, 42, "V16_CAMERA_TAMPER")], "Che ống kính 12 s"
+    ),
+    Scenario(
+        "lights_off", 60, [Segment("dark", 25, 37, "V16_CAMERA_TAMPER")], "Tắt đèn: độ sáng còn 15%"
+    ),
+    Scenario(
+        "camera_bump",
+        60,
+        [Segment("shift", 30, 60, "V16_CAMERA_TAMPER")],
+        "Camera bị đẩy lệch 6% khung hình và giữ nguyên",
+    ),
+    Scenario(
+        "defocus",
+        60,
+        [Segment("blur", 25, 40, "V16_CAMERA_TAMPER")],
+        "Mất nét/bôi bẩn ống kính 15 s",
+    ),
+    Scenario(
+        "frozen_feed",
+        60,
+        [Segment("freeze", 25, 40, "V16_CAMERA_TAMPER")],
+        "Luồng bị thay bằng ảnh tĩnh 15 s",
+    ),
+    Scenario(
+        "leave_seat",
+        80,
+        [Segment("remove_a2", 30, 60, "V02_ABSENCE", "A2")],
+        "Thí sinh ghế A2 rời chỗ 30 s không xin phép",
+    ),
+    Scenario(
+        "short_leave",
+        60,
+        [Segment("remove_a2", 30, 34)],
+        "Rời chỗ 4 s (dưới ân hạn) — KHÔNG được cảnh báo",
+    ),
 ]
 
 
@@ -82,7 +116,10 @@ def scene() -> tuple[np.ndarray, list[tuple[float, float]], tuple[int, int, int,
 
     base = cv2.imread(str(SAMPLE))[:, :500].copy()
     res = YOLO(str(POSE_PT)).predict(base, verbose=False, conf=0.6)[0]
-    people = sorted(zip(res.boxes.xyxy.cpu().numpy(), res.keypoints.data.cpu().numpy(), strict=True), key=lambda bk: bk[0][0])
+    people = sorted(
+        zip(res.boxes.xyxy.cpu().numpy(), res.keypoints.data.cpu().numpy(), strict=True),
+        key=lambda bk: bk[0][0],
+    )
     if len(people) != 2:
         raise RuntimeError(f"Cảnh nền cần đúng 2 người, thấy {len(people)}")
     anchors = [body_anchor(k) for _, k in people]
@@ -91,7 +128,14 @@ def scene() -> tuple[np.ndarray, list[tuple[float, float]], tuple[int, int, int,
 
 
 def config(anchors: list[tuple[float, float]], t0: float = T0) -> dict[str, Any]:
-    src = np.float32([anchors[0], anchors[1], (anchors[0][0], anchors[0][1] + 200), (anchors[1][0], anchors[1][1] + 200)])
+    src = np.float32(
+        [
+            anchors[0],
+            anchors[1],
+            (anchors[0][0], anchors[0][1] + 200),
+            (anchors[1][0], anchors[1][1] + 200),
+        ]
+    )
     dst = np.float32([SEATS["A1"], SEATS["A2"], SEATS["B1"], SEATS["B2"]])
     h = cv2.getPerspectiveTransform(src, dst)
     start = datetime.fromtimestamp(t0, UTC) - timedelta(minutes=10)
@@ -103,15 +147,32 @@ def config(anchors: list[tuple[float, float]], t0: float = T0) -> dict[str, Any]
         "ends_at": (start + timedelta(hours=2)).isoformat(),
         "policy": {"name": "Mặc định", "mode": "HALL"},
         "seats": [
-            {"seat_id": str(uuid.UUID(int=100 + i)), "label": k, "row": 0 if k[0] == "A" else 1, "col": int(k[1]) - 1, "x_m": x, "y_m": y,
-             "candidate_id": str(uuid.UUID(int=200 + i)), "seat_assignment_id": str(uuid.UUID(int=300 + i))}
+            {
+                "seat_id": str(uuid.UUID(int=100 + i)),
+                "label": k,
+                "row": 0 if k[0] == "A" else 1,
+                "col": int(k[1]) - 1,
+                "x_m": x,
+                "y_m": y,
+                "candidate_id": str(uuid.UUID(int=200 + i)),
+                "seat_assignment_id": str(uuid.UUID(int=300 + i)),
+            }
             for i, (k, (x, y)) in enumerate(SEATS.items())
         ],
-        "cameras": [{"camera_id": "synth-cam", "source": "file:synth", "role": "room_front", "homography": h.tolist()}],
+        "cameras": [
+            {
+                "camera_id": "synth-cam",
+                "source": "file:synth",
+                "role": "room_front",
+                "homography": h.tolist(),
+            }
+        ],
     }
 
 
-def render(sc: Scenario, base: np.ndarray, hide: tuple[int, int, int, int], out: Path, seed: int = 11) -> None:
+def render(
+    sc: Scenario, base: np.ndarray, hide: tuple[int, int, int, int], out: Path, seed: int = 11
+) -> None:
     rng = np.random.default_rng(seed)
     h, w = base.shape[:2]
     vw = cv2.VideoWriter(str(out), cv2.VideoWriter_fourcc(*"MJPG"), FPS, (w, h))
@@ -153,8 +214,12 @@ def render(sc: Scenario, base: np.ndarray, hide: tuple[int, int, int, int], out:
 
 def ground_truth(sc: Scenario) -> GroundTruth:
     subjects = [{"id": f"S{k}", "seat": k, "attributes": {}} for k in SEATS]
-    events = [GtEvent(s.gt, s.t_start, min(s.t_end, sc.duration), s.seat) for s in sc.segments if s.gt]
-    return GroundTruth(video=f"{sc.name}.avi", duration_s=sc.duration, fps=FPS, subjects=subjects, events=events)
+    events = [
+        GtEvent(s.gt, s.t_start, min(s.t_end, sc.duration), s.seat) for s in sc.segments if s.gt
+    ]
+    return GroundTruth(
+        video=f"{sc.name}.avi", duration_s=sc.duration, fps=FPS, subjects=subjects, events=events
+    )
 
 
 def build(out_dir: Path) -> list[tuple[Scenario, Path, Path, Path]]:

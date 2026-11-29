@@ -57,10 +57,21 @@ def water_level(demands: list[Demand], budget: float) -> float:
 
 
 def _clean(demands: list[Demand]) -> list[Demand]:
-    return [Demand(d.key, max(d.cost_s, 1e-4), max(d.hi, 1e-3), max(0.0, min(d.lo, d.hi)), max(d.weight, 1e-3)) for d in demands]
+    return [
+        Demand(
+            d.key,
+            max(d.cost_s, 1e-4),
+            max(d.hi, 1e-3),
+            max(0.0, min(d.lo, d.hi)),
+            max(d.weight, 1e-3),
+        )
+        for d in demands
+    ]
 
 
-def water_fill(demands: list[Demand], budget: float, lam_cap: float = math.inf) -> tuple[dict[str, float], bool]:
+def water_fill(
+    demands: list[Demand], budget: float, lam_cap: float = math.inf
+) -> tuple[dict[str, float], bool]:
     """→ (tốc độ từng camera, quá tải). `lam_cap`: trần mực nước từ vòng phản hồi."""
     if not demands:
         return {}, False
@@ -91,8 +102,19 @@ class RateAllocator:
         increase: float = 0.5,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
-        self.budget, self.floor_fps, self.alpha, self.refresh_s, self.default_cost_s = budget, floor_fps, alpha, refresh_s, default_cost_s
-        self.window_s, self.lag_ratio, self.decrease, self.increase = window_s, lag_ratio, decrease, increase
+        self.budget, self.floor_fps, self.alpha, self.refresh_s, self.default_cost_s = (
+            budget,
+            floor_fps,
+            alpha,
+            refresh_s,
+            default_cost_s,
+        )
+        self.window_s, self.lag_ratio, self.decrease, self.increase = (
+            window_s,
+            lag_ratio,
+            decrease,
+            increase,
+        )
         self._clock = clock
         self._lock = threading.Lock()
         self._cost: dict[str, float] = {}
@@ -124,17 +146,26 @@ class RateAllocator:
             self._count[key] = self._count.get(key, 0) + 1
             if cost_s > 0:
                 c = self._cost.get(key)
-                self._cost[key] = cost_s if c is None else (1 - self.alpha) * c + self.alpha * cost_s
+                self._cost[key] = (
+                    cost_s if c is None else (1 - self.alpha) * c + self.alpha * cost_s
+                )
 
     def _demands(self) -> list[Demand]:
-        return [Demand(k, self._cost.get(k, self.default_cost_s), hi, min(self.floor_fps, hi), w) for k, (hi, w) in self._want.items()]
+        return [
+            Demand(k, self._cost.get(k, self.default_cost_s), hi, min(self.floor_fps, hi), w)
+            for k, (hi, w) in self._want.items()
+        ]
 
     def _feedback(self, now: float) -> None:
         dt = now - self._fb_at
         if dt < self.window_s:
             return
         # chỉ xét camera có khung trong cửa sổ (camera mất kết nối không được kéo cả hệ thống xuống)
-        lag = [k for k, r in self._rates.items() if self._count.get(k, 0) > 0 and self._count[k] / dt < self.lag_ratio * r]
+        lag = [
+            k
+            for k, r in self._rates.items()
+            if self._count.get(k, 0) > 0 and self._count[k] / dt < self.lag_ratio * r
+        ]
         if lag:
             ds = _clean(self._demands())
             current = min(water_level(ds, self.budget), self._cap)
@@ -159,10 +190,17 @@ class RateAllocator:
     def snapshot(self) -> dict[str, Any]:
         with self._lock:
             cams = {
-                k: {"fps": round(self._rates.get(k, 0.0), 2), "want_fps": hi, "weight": w, "infer_ms": round(1000 * self._cost.get(k, self.default_cost_s), 1)}
+                k: {
+                    "fps": round(self._rates.get(k, 0.0), 2),
+                    "want_fps": hi,
+                    "weight": w,
+                    "infer_ms": round(1000 * self._cost.get(k, self.default_cost_s), 1),
+                }
                 for k, (hi, w) in self._want.items()
             }
-            util = sum(self._rates.get(k, 0.0) * self._cost.get(k, self.default_cost_s) for k in self._want)
+            util = sum(
+                self._rates.get(k, 0.0) * self._cost.get(k, self.default_cost_s) for k in self._want
+            )
             return {
                 "budget": self.budget,
                 "infer_utilization": round(util, 3),

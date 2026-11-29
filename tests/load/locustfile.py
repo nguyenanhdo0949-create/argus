@@ -25,7 +25,9 @@ from locust import HttpUser, between, constant_pacing, events, task
 
 FIXTURE = Path(__file__).resolve().parents[2] / "var" / "load" / "fixture.json"
 FX = json.loads(FIXTURE.read_text("utf-8"))
-API = os.environ.get("ARGUS_LOAD_API", FX["api"])  # đích đo: Core dev (8020) hoặc image phát hành (8030)
+API = os.environ.get(
+    "ARGUS_LOAD_API", FX["api"]
+)  # đích đo: Core dev (8020) hoặc image phát hành (8030)
 _edge_iter = itertools.cycle(FX["edges"])
 _edge_lock = threading.Lock()
 _token: dict[str, str] = {}
@@ -56,7 +58,11 @@ def _login(stale: str | None = None) -> None:
     with _login_lock:
         if stale is not None and _token.get("Authorization") != stale:
             return  # luồng khác đã đăng nhập lại
-        r = requests.post(f"{API}/api/v1/auth/login", json={"org_code": "DEMO", "username": "truongdiem", "password": _demo_password()}, timeout=30)
+        r = requests.post(
+            f"{API}/api/v1/auth/login",
+            json={"org_code": "DEMO", "username": "truongdiem", "password": _demo_password()},
+            timeout=30,
+        )
         r.raise_for_status()
         _token["Authorization"] = f"Bearer {r.json()['access_token']}"
 
@@ -110,15 +116,39 @@ class EdgeUser(HttpUser):
                     self.open.pop(ep)
                 evs.append(self._event(beh, state, start))
             else:
-                beh, start = random.choice(BEHAVIORS), _now() - timedelta(seconds=random.randint(1, 20))
+                beh, start = (
+                    random.choice(BEHAVIORS),
+                    _now() - timedelta(seconds=random.randint(1, 20)),
+                )
                 self.open[str(uuid.uuid4())] = (beh, start)
                 evs.append(self._event(beh, "ACTIVE", start))
-        self.client.post("/api/v1/edge/events", json={"edge_node": self.edge["name"], "sent_at": _now().isoformat(), "events": evs}, headers=self.h, name="edge: lô sự kiện")
+        self.client.post(
+            "/api/v1/edge/events",
+            json={"edge_node": self.edge["name"], "sent_at": _now().isoformat(), "events": evs},
+            headers=self.h,
+            name="edge: lô sự kiện",
+        )
 
     @task(1)
     def heartbeat(self) -> None:
-        cams = [{"camera_id": f"cam-{i}", "fps": 7.5, "status": "OK", "latency_ms": 60.0} for i in range(2)]
-        self.client.post("/api/v1/edge/heartbeat", json={"edge_node": self.edge["name"], "version": "load", "at": _now().isoformat(), "mode": "NORMAL", "execution_provider": "DmlExecutionProvider", "queue_depth": 0, "cameras": cams}, headers=self.h, name="edge: heartbeat")
+        cams = [
+            {"camera_id": f"cam-{i}", "fps": 7.5, "status": "OK", "latency_ms": 60.0}
+            for i in range(2)
+        ]
+        self.client.post(
+            "/api/v1/edge/heartbeat",
+            json={
+                "edge_node": self.edge["name"],
+                "version": "load",
+                "at": _now().isoformat(),
+                "mode": "NORMAL",
+                "execution_provider": "DmlExecutionProvider",
+                "queue_depth": 0,
+                "cameras": cams,
+            },
+            headers=self.h,
+            name="edge: heartbeat",
+        )
 
     @task(1)
     def config(self) -> None:

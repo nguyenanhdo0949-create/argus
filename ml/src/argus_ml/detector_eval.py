@@ -20,13 +20,34 @@ def _val(model_path: Path, imgsz: int, device: str, workdir: Path) -> dict[str, 
     from ultralytics import YOLO
 
     m = YOLO(str(model_path), task="detect")
-    r = m.val(data="coco128.yaml", imgsz=imgsz, batch=1, device=device, classes=list(CLASSES), plots=False, verbose=False, project=str(workdir), name=f"{model_path.stem}-{imgsz}", exist_ok=True)
+    r = m.val(
+        data="coco128.yaml",
+        imgsz=imgsz,
+        batch=1,
+        device=device,
+        classes=list(CLASSES),
+        plots=False,
+        verbose=False,
+        project=str(workdir),
+        name=f"{model_path.stem}-{imgsz}",
+        exist_ok=True,
+    )
     per = {}
     for ci, name in CLASSES.items():
         if ci in list(r.box.ap_class_index):
             k = list(r.box.ap_class_index).index(ci)
-            per[name] = {"map50": round(float(r.box.ap50[k]), 4), "map50_95": round(float(r.box.ap[k]), 4)}
-    return {"model": model_path.name, "imgsz": imgsz, "map50": round(float(r.box.map50), 4), "map50_95": round(float(r.box.map), 4), "per_class": per, "speed_ms": {k: round(v, 2) for k, v in r.speed.items()}}
+            per[name] = {
+                "map50": round(float(r.box.ap50[k]), 4),
+                "map50_95": round(float(r.box.ap[k]), 4),
+            }
+    return {
+        "model": model_path.name,
+        "imgsz": imgsz,
+        "map50": round(float(r.box.map50), 4),
+        "map50_95": round(float(r.box.map), 4),
+        "per_class": per,
+        "speed_ms": {k: round(v, 2) for k, v in r.speed.items()},
+    }
 
 
 def evaluate(out_dir: Path, device: str = "0") -> list[dict[str, Any]]:
@@ -40,7 +61,9 @@ def evaluate(out_dir: Path, device: str = "0") -> list[dict[str, Any]]:
     ]
     out = [_val(p, s, d, out_dir / "ultralytics") for p, s, d in runs if p.exists()]
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "detector_coco128.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), "utf-8")
+    (out_dir / "detector_coco128.json").write_text(
+        json.dumps(out, ensure_ascii=False, indent=1), "utf-8"
+    )
     return out
 
 
