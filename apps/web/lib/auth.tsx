@@ -22,7 +22,11 @@ type AuthContextValue = {
   status: Status
   user: Me | null
   can: (perm: string) => boolean
-  login: (org: string, username: string, password: string) => Promise<LoginResult>
+  login: (
+    org: string,
+    username: string,
+    password: string
+  ) => Promise<LoginResult>
   verifyMfa: (mfaToken: string, code: string) => Promise<void>
   logout: () => Promise<void>
 }
@@ -80,14 +84,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       can: (perm) => !!user?.permissions.includes(perm),
       async login(org, username, password) {
         const res = await unwrap(
-          api.POST("/api/v1/auth/login", { body: { org_code: org, username, password } })
+          api.POST("/api/v1/auth/login", {
+            body: { org_code: org, username, password },
+          })
         )
-        if ("mfa_required" in res) return { kind: "mfa", mfaToken: res.mfa_token }
+        if ("mfa_required" in res)
+          return { kind: "mfa", mfaToken: res.mfa_token }
         accept(res)
         return { kind: "ok" }
       },
       async verifyMfa(mfaToken, code) {
-        accept(await unwrap(api.POST("/api/v1/auth/mfa/verify", { body: { mfa_token: mfaToken, code } })))
+        accept(
+          await unwrap(
+            api.POST("/api/v1/auth/mfa/verify", {
+              body: { mfa_token: mfaToken, code },
+            })
+          )
+        )
       },
       async logout() {
         try {

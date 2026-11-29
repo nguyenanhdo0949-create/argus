@@ -1,6 +1,12 @@
 "use client"
 
-import { MagnifyingGlassIcon, MoonIcon, SignOutIcon, SunIcon, UserCircleIcon } from "@phosphor-icons/react"
+import {
+  MagnifyingGlassIcon,
+  MoonIcon,
+  SignOutIcon,
+  SunIcon,
+  UserCircleIcon,
+} from "@phosphor-icons/react"
 import { useQuery } from "@tanstack/react-query"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
@@ -20,7 +26,11 @@ import {
 import { Kbd } from "@/components/ui/kbd"
 import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import { api, unwrap } from "@/lib/api/client"
 import { useAuth } from "@/lib/auth"
 import { ROLE } from "@/lib/domain"
@@ -40,12 +50,23 @@ export function TopBar({ onOpenPalette }: { onOpenPalette: () => void }) {
       <div className="ml-auto flex items-center gap-1.5">
         <MissionClock />
         <LinkStatus />
-        <Button variant="outline" size="sm" onClick={onOpenPalette} className="hidden gap-2 text-muted-foreground md:inline-flex">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={onOpenPalette}
+          className="hidden gap-2 text-muted-foreground md:inline-flex"
+        >
           <MagnifyingGlassIcon data-icon="inline-start" />
           Tìm và chuyển nhanh
           <Kbd>Ctrl K</Kbd>
         </Button>
-        <Button variant="ghost" size="icon-sm" onClick={onOpenPalette} className="md:hidden" aria-label="Tìm và chuyển nhanh">
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onClick={onOpenPalette}
+          className="md:hidden"
+          aria-label="Tìm và chuyển nhanh"
+        >
           <MagnifyingGlassIcon />
         </Button>
         <ThemeToggle />
@@ -60,7 +81,12 @@ function MissionClock() {
   const { can } = useAuth()
   const { data } = useQuery({
     queryKey: ["sessions", "IN_PROGRESS"],
-    queryFn: () => unwrap(api.GET("/api/v1/sessions", { params: { query: { status: "IN_PROGRESS" } } })),
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/sessions", {
+          params: { query: { status: "IN_PROGRESS" } },
+        })
+      ),
     enabled: can("exam.read"),
     refetchInterval: 60_000,
   })
@@ -70,10 +96,15 @@ function MissionClock() {
     return () => clearInterval(t)
   }, [])
   if (!data?.length) return null
-  const next = [...data].sort((a, b) => +new Date(a.ends_at) - +new Date(b.ends_at))[0]
+  const next = [...data].sort(
+    (a, b) => +new Date(a.ends_at) - +new Date(b.ends_at)
+  )[0]
   const left = (new Date(next.ends_at).getTime() - now) / 1000
   const warn = left < 15 * 60
-  const shown = data.length > 1 ? `${data.length} ca đang thi` : `${next.exam_code ?? ""} ${next.code}`.trim()
+  const shown =
+    data.length > 1
+      ? `${data.length} ca đang thi`
+      : `${next.exam_code ?? ""} ${next.code}`.trim()
   return (
     <Tooltip>
       <TooltipTrigger
@@ -87,19 +118,41 @@ function MissionClock() {
       >
         <span className="size-1.5 animate-pulse bg-ok" aria-hidden />
         <span className="text-muted-foreground">{shown}</span>{" "}
-        <span className={cn("font-mono tabular-nums", warn ? "text-sev-medium" : "text-foreground")}>{left < 0 ? `+${fmtClock(-left)}` : fmtClock(left)}</span>
+        <span
+          className={cn(
+            "font-mono tabular-nums",
+            warn ? "text-sev-medium" : "text-foreground"
+          )}
+        >
+          {left < 0 ? `+${fmtClock(-left)}` : fmtClock(left)}
+        </span>
       </TooltipTrigger>
-      <TooltipContent>Thời gian còn lại của ca kết thúc sớm nhất</TooltipContent>
+      <TooltipContent>
+        Thời gian còn lại của ca kết thúc sớm nhất
+      </TooltipContent>
     </Tooltip>
   )
 }
 
 function LinkStatus() {
   const { state } = useRealtime()
-  const label = state === "live" ? "Realtime đã kết nối" : state === "connecting" ? "Đang kết nối realtime" : "Mất kết nối realtime"
+  const label =
+    state === "live"
+      ? "Realtime đã kết nối"
+      : state === "connecting"
+        ? "Đang kết nối realtime"
+        : "Mất kết nối realtime"
   return (
     <Tooltip>
-      <TooltipTrigger render={<span role="status" aria-label={label} className="flex size-8 items-center justify-center" />}>
+      <TooltipTrigger
+        render={
+          <span
+            role="status"
+            aria-label={label}
+            className="flex size-8 items-center justify-center"
+          />
+        }
+      >
         <span
           className={cn(
             "size-2",
@@ -118,7 +171,12 @@ function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme()
   const dark = resolvedTheme !== "light"
   return (
-    <Button variant="ghost" size="icon-sm" onClick={() => setTheme(dark ? "light" : "dark")} aria-label={dark ? "Chuyển giao diện sáng" : "Chuyển giao diện tối"}>
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      onClick={() => setTheme(dark ? "light" : "dark")}
+      aria-label={dark ? "Chuyển giao diện sáng" : "Chuyển giao diện tối"}
+    >
       {dark ? <SunIcon /> : <MoonIcon />}
     </Button>
   )
@@ -131,15 +189,28 @@ function UserMenu() {
   const roles = [...new Set(user.grants.map((g) => ROLE[g.role] ?? g.role))]
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" size="sm" className="gap-2" aria-label={`Tài khoản: ${user.full_name}`} />}>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="sm"
+            className="gap-2"
+            aria-label={`Tài khoản: ${user.full_name}`}
+          />
+        }
+      >
         <UserCircleIcon data-icon="inline-start" />
-        <span className="hidden max-w-32 truncate lg:inline">{user.full_name}</span>
+        <span className="hidden max-w-32 truncate lg:inline">
+          {user.full_name}
+        </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
         <DropdownMenuGroup>
           <DropdownMenuLabel className="flex flex-col gap-0.5">
             <span className="text-sm text-foreground">{user.full_name}</span>
-            <span className="text-xs font-normal text-muted-foreground">{roles.join(", ")}</span>
+            <span className="text-xs font-normal text-muted-foreground">
+              {roles.join(", ")}
+            </span>
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />

@@ -2,9 +2,27 @@
 
 const TZ = "Asia/Ho_Chi_Minh"
 
-const dtFmt = new Intl.DateTimeFormat("vi-VN", { timeZone: TZ, day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })
-const tFmt = new Intl.DateTimeFormat("vi-VN", { timeZone: TZ, hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })
-const dFmt = new Intl.DateTimeFormat("vi-VN", { timeZone: TZ, day: "2-digit", month: "2-digit", year: "numeric" })
+const dtFmt = new Intl.DateTimeFormat("vi-VN", {
+  timeZone: TZ,
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+})
+const tFmt = new Intl.DateTimeFormat("vi-VN", {
+  timeZone: TZ,
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hour12: false,
+})
+const dFmt = new Intl.DateTimeFormat("vi-VN", {
+  timeZone: TZ,
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+})
 const rel = new Intl.RelativeTimeFormat("vi", { numeric: "auto" })
 const num = new Intl.NumberFormat("vi-VN")
 

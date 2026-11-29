@@ -12,7 +12,17 @@ import { cn } from "@/lib/utils"
 
 type State = "connecting" | "playing" | "offline" | "error"
 
-export function WhepPlayer({ url, token, title, className }: { url: string; token: string; title: string; className?: string }) {
+export function WhepPlayer({
+  url,
+  token,
+  title,
+  className,
+}: {
+  url: string
+  token: string
+  title: string
+  className?: string
+}) {
   const video = React.useRef<HTMLVideoElement>(null)
   const [state, setState] = React.useState<State>("connecting")
   const [attempt, setAttempt] = React.useState(0)
@@ -24,7 +34,10 @@ export function WhepPlayer({ url, token, title, className }: { url: string; toke
     const schedule = (s: State) => {
       if (cancelled) return
       setState(s)
-      retry = setTimeout(() => setAttempt((a) => a + 1), Math.min(30_000, 3000 * 2 ** Math.min(attempt, 3)))
+      retry = setTimeout(
+        () => setAttempt((a) => a + 1),
+        Math.min(30_000, 3000 * 2 ** Math.min(attempt, 3))
+      )
     }
     ;(async () => {
       try {
@@ -36,7 +49,8 @@ export function WhepPlayer({ url, token, title, className }: { url: string; toke
           }
         }
         pc!.onconnectionstatechange = () => {
-          if (pc && ["failed", "disconnected"].includes(pc.connectionState)) schedule("offline")
+          if (pc && ["failed", "disconnected"].includes(pc.connectionState))
+            schedule("offline")
         }
         await pc!.setLocalDescription(await pc!.createOffer())
         await new Promise<void>((resolve) => {
@@ -51,11 +65,17 @@ export function WhepPlayer({ url, token, title, className }: { url: string; toke
         })
         const res = await fetch(url, {
           method: "POST",
-          headers: { "Content-Type": "application/sdp", Authorization: `Bearer ${token}` },
+          headers: {
+            "Content-Type": "application/sdp",
+            Authorization: `Bearer ${token}`,
+          },
           body: pc!.localDescription?.sdp ?? "",
         })
         if (!res.ok) return schedule(res.status === 404 ? "offline" : "error")
-        await pc!.setRemoteDescription({ type: "answer", sdp: await res.text() })
+        await pc!.setRemoteDescription({
+          type: "answer",
+          sdp: await res.text(),
+        })
       } catch {
         schedule("offline")
       }
@@ -69,16 +89,47 @@ export function WhepPlayer({ url, token, title, className }: { url: string; toke
   }, [url, token, attempt])
 
   return (
-    <div className={cn("relative flex aspect-video items-center justify-center overflow-hidden border bg-black", className)}>
-      <video ref={video} autoPlay muted playsInline className={cn("size-full object-contain", state !== "playing" && "hidden")} aria-label={title} />
+    <div
+      className={cn(
+        "relative flex aspect-video items-center justify-center overflow-hidden border bg-black",
+        className
+      )}
+    >
+      <video
+        ref={video}
+        autoPlay
+        muted
+        playsInline
+        className={cn(
+          "size-full object-contain",
+          state !== "playing" && "hidden"
+        )}
+        aria-label={title}
+      />
       {state !== "playing" && (
         <div className="flex flex-col items-center gap-2 px-4 text-center text-sm text-muted-foreground">
-          {state === "connecting" ? <Spinner /> : <VideoCameraSlashIcon className="size-6" aria-hidden />}
-          <span>{state === "connecting" ? "Đang kết nối luồng…" : state === "offline" ? "Camera chưa phát luồng — tự thử lại" : "Không được phép xem luồng này"}</span>
+          {state === "connecting" ? (
+            <Spinner />
+          ) : (
+            <VideoCameraSlashIcon className="size-6" aria-hidden />
+          )}
+          <span>
+            {state === "connecting"
+              ? "Đang kết nối luồng…"
+              : state === "offline"
+                ? "Camera chưa phát luồng — tự thử lại"
+                : "Không được phép xem luồng này"}
+          </span>
         </div>
       )}
-      <span className="absolute top-2 left-2 bg-background/80 px-1.5 py-0.5 font-mono text-xs">{title}</span>
-      {state === "playing" && <span className="absolute top-2 right-2 flex items-center gap-1 bg-sev-critical px-1.5 py-0.5 text-xs font-medium text-background">trực tiếp</span>}
+      <span className="absolute top-2 left-2 bg-background/80 px-1.5 py-0.5 font-mono text-xs">
+        {title}
+      </span>
+      {state === "playing" && (
+        <span className="absolute top-2 right-2 flex items-center gap-1 bg-sev-critical px-1.5 py-0.5 text-xs font-medium text-background">
+          trực tiếp
+        </span>
+      )}
     </div>
   )
 }

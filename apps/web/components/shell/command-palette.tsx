@@ -21,7 +21,13 @@ import { SESSION_STATUS } from "@/lib/domain"
 
 import { visibleNav } from "./nav"
 
-export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+export function CommandPalette({
+  open,
+  onOpenChange,
+}: {
+  open: boolean
+  onOpenChange: (v: boolean) => void
+}) {
   const router = useRouter()
   const { can, logout } = useAuth()
   const { resolvedTheme, setTheme } = useTheme()
@@ -32,7 +38,12 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
   })
   const incidents = useQuery({
     queryKey: ["incidents", "palette"],
-    queryFn: () => unwrap(api.GET("/api/v1/incidents", { params: { query: { active_only: true, limit: 30 } } })),
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/incidents", {
+          params: { query: { active_only: true, limit: 30 } },
+        })
+      ),
     enabled: open && can("incident.read"),
   })
 
@@ -42,14 +53,23 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
   }
 
   return (
-    <CommandDialog open={open} onOpenChange={onOpenChange} title="Tìm và chuyển nhanh" description="Tìm trang, ca thi, vụ việc hoặc thao tác">
+    <CommandDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Tìm và chuyển nhanh"
+      description="Tìm trang, ca thi, vụ việc hoặc thao tác"
+    >
       <CommandInput placeholder="Gõ tên trang, mã ca thi, số ghế…" />
       <CommandList>
         <CommandEmpty>Không có kết quả phù hợp.</CommandEmpty>
         {visibleNav(can).map((g) => (
           <CommandGroup key={g.label} heading={g.label}>
             {g.items.map((i) => (
-              <CommandItem key={i.href} value={`${g.label} ${i.label}`} onSelect={() => go(i.href)}>
+              <CommandItem
+                key={i.href}
+                value={`${g.label} ${i.label}`}
+                onSelect={() => go(i.href)}
+              >
                 <i.icon />
                 {i.label}
               </CommandItem>
@@ -59,10 +79,15 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
         {!!incidents.data?.length && (
           <CommandGroup heading="Vụ việc đang mở">
             {incidents.data.slice(0, 12).map((x) => (
-              <CommandItem key={x.id} value={`vụ việc ${x.room_code} ${x.seat_label ?? ""} ${x.candidate_code ?? ""} ${x.behaviors_vi.join(" ")}`} onSelect={() => go(`/incidents/${x.id}`)}>
+              <CommandItem
+                key={x.id}
+                value={`vụ việc ${x.room_code} ${x.seat_label ?? ""} ${x.candidate_code ?? ""} ${x.behaviors_vi.join(" ")}`}
+                onSelect={() => go(`/incidents/${x.id}`)}
+              >
                 <SirenIcon />
                 <span className="truncate">
-                  {x.room_code} {x.seat_label ?? "phòng"} — {x.behaviors_vi.join(", ")}
+                  {x.room_code} {x.seat_label ?? "phòng"} —{" "}
+                  {x.behaviors_vi.join(", ")}
                 </span>
               </CommandItem>
             ))}
@@ -71,18 +96,29 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
         {!!sessions.data?.length && (
           <CommandGroup heading="Ca thi">
             {sessions.data.slice(0, 15).map((s) => (
-              <CommandItem key={s.id} value={`ca thi ${s.exam_code} ${s.code} ${s.exam_name}`} onSelect={() => go(`/sessions/${s.id}`)}>
+              <CommandItem
+                key={s.id}
+                value={`ca thi ${s.exam_code} ${s.code} ${s.exam_name}`}
+                onSelect={() => go(`/sessions/${s.id}`)}
+              >
                 <span className="truncate">
                   {s.exam_code} {s.code} — {s.exam_name}
                 </span>
-                <span className="ml-auto text-xs text-muted-foreground">{SESSION_STATUS[s.status]?.label ?? s.status}</span>
+                <span className="ml-auto text-xs text-muted-foreground">
+                  {SESSION_STATUS[s.status]?.label ?? s.status}
+                </span>
               </CommandItem>
             ))}
           </CommandGroup>
         )}
         <CommandSeparator />
         <CommandGroup heading="Thao tác">
-          <CommandItem value="đổi giao diện sáng tối" onSelect={() => setTheme(resolvedTheme === "light" ? "dark" : "light")}>
+          <CommandItem
+            value="đổi giao diện sáng tối"
+            onSelect={() =>
+              setTheme(resolvedTheme === "light" ? "dark" : "light")
+            }
+          >
             <MoonIcon />
             Đổi giao diện sáng/tối
           </CommandItem>

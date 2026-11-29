@@ -8,21 +8,52 @@ import { toast } from "sonner"
 
 import { PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 import { api, errorMessage, unwrap } from "@/lib/api/client"
 import { useAuth } from "@/lib/auth"
 
-const MODE: Record<string, string> = { HALL: "Phòng thi giấy", CBT: "Phòng máy", REMOTE: "Từ xa" }
+const MODE: Record<string, string> = {
+  HALL: "Phòng thi giấy",
+  CBT: "Phòng máy",
+  REMOTE: "Từ xa",
+}
 
 export default function RoomsPage() {
   const router = useRouter()
   const { can } = useAuth()
-  const sites = useQuery({ queryKey: ["sites"], queryFn: () => unwrap(api.GET("/api/v1/sites")) })
-  const rooms = useQuery({ queryKey: ["rooms"], queryFn: () => unwrap(api.GET("/api/v1/rooms")) })
+  const sites = useQuery({
+    queryKey: ["sites"],
+    queryFn: () => unwrap(api.GET("/api/v1/sites")),
+  })
+  const rooms = useQuery({
+    queryKey: ["rooms"],
+    queryFn: () => unwrap(api.GET("/api/v1/rooms")),
+  })
   const [dialog, setDialog] = React.useState<"site" | "room" | null>(null)
   const siteName = new Map((sites.data ?? []).map((s) => [s.id, s.name]))
   const manage = can("org.manage") || can("device.manage")
@@ -38,7 +69,10 @@ export default function RoomsPage() {
                 <PlusIcon data-icon="inline-start" />
                 Thêm điểm thi
               </Button>
-              <Button onClick={() => setDialog("room")} disabled={!sites.data?.length}>
+              <Button
+                onClick={() => setDialog("room")}
+                disabled={!sites.data?.length}
+              >
                 <PlusIcon data-icon="inline-start" />
                 Thêm phòng
               </Button>
@@ -61,7 +95,15 @@ export default function RoomsPage() {
           </TableHeader>
           <TableBody>
             {(rooms.data ?? []).map((r) => (
-              <TableRow key={r.id} tabIndex={0} className="cursor-pointer" onClick={() => router.push(`/rooms/${r.id}`)} onKeyDown={(e) => e.key === "Enter" && router.push(`/rooms/${r.id}`)}>
+              <TableRow
+                key={r.id}
+                tabIndex={0}
+                className="cursor-pointer"
+                onClick={() => router.push(`/rooms/${r.id}`)}
+                onKeyDown={(e) =>
+                  e.key === "Enter" && router.push(`/rooms/${r.id}`)
+                }
+              >
                 <TableCell className="font-mono">{r.code}</TableCell>
                 <TableCell className="font-medium">{r.name}</TableCell>
                 <TableCell>{siteName.get(r.site_id) ?? "—"}</TableCell>
@@ -69,24 +111,50 @@ export default function RoomsPage() {
                 <TableCell className="text-right tabular-nums">
                   {r.width_m} × {r.depth_m} m
                 </TableCell>
-                <TableCell className="text-right tabular-nums">{r.seat_count}</TableCell>
-                <TableCell className="text-sm text-muted-foreground">{r.edge_node_id ? "Đã gán" : "Chưa gán"}</TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {r.seat_count}
+                </TableCell>
+                <TableCell className="text-sm text-muted-foreground">
+                  {r.edge_node_id ? "Đã gán" : "Chưa gán"}
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
       </div>
-      <SiteDialog open={dialog === "site"} onOpenChange={(v) => setDialog(v ? "site" : null)} />
-      <RoomDialog open={dialog === "room"} sites={sites.data ?? []} onOpenChange={(v) => setDialog(v ? "room" : null)} onCreated={(id) => router.push(`/rooms/${id}`)} />
+      <SiteDialog
+        open={dialog === "site"}
+        onOpenChange={(v) => setDialog(v ? "site" : null)}
+      />
+      <RoomDialog
+        open={dialog === "room"}
+        sites={sites.data ?? []}
+        onOpenChange={(v) => setDialog(v ? "room" : null)}
+        onCreated={(id) => router.push(`/rooms/${id}`)}
+      />
     </div>
   )
 }
 
-function SiteDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+function SiteDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean
+  onOpenChange: (v: boolean) => void
+}) {
   const qc = useQueryClient()
   const m = useMutation({
     mutationFn: (f: FormData) =>
-      unwrap(api.POST("/api/v1/sites", { body: { code: String(f.get("code")).trim(), name: String(f.get("name")).trim(), address: String(f.get("addr") || "") || null } })),
+      unwrap(
+        api.POST("/api/v1/sites", {
+          body: {
+            code: String(f.get("code")).trim(),
+            name: String(f.get("name")).trim(),
+            address: String(f.get("addr") || "") || null,
+          },
+        })
+      ),
     onSuccess: () => {
       toast.success("Đã thêm điểm thi.")
       void qc.invalidateQueries({ queryKey: ["sites"] })
@@ -99,7 +167,9 @@ function SiteDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: b
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Thêm điểm thi</DialogTitle>
-          <DialogDescription>Điểm thi gom các phòng dùng chung một máy Edge và mạng nội bộ.</DialogDescription>
+          <DialogDescription>
+            Điểm thi gom các phòng dùng chung một máy Edge và mạng nội bộ.
+          </DialogDescription>
         </DialogHeader>
         <form
           id="site-form"
@@ -138,7 +208,17 @@ function SiteDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: b
   )
 }
 
-function RoomDialog({ open, sites, onOpenChange, onCreated }: { open: boolean; sites: { id: string; name: string }[]; onOpenChange: (v: boolean) => void; onCreated: (id: string) => void }) {
+function RoomDialog({
+  open,
+  sites,
+  onOpenChange,
+  onCreated,
+}: {
+  open: boolean
+  sites: { id: string; name: string }[]
+  onOpenChange: (v: boolean) => void
+  onCreated: (id: string) => void
+}) {
   const qc = useQueryClient()
   const [site, setSite] = React.useState<string>("")
   const [mode, setMode] = React.useState<"HALL" | "CBT" | "REMOTE">("HALL")
@@ -169,7 +249,9 @@ function RoomDialog({ open, sites, onOpenChange, onCreated }: { open: boolean; s
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Thêm phòng thi</DialogTitle>
-          <DialogDescription>Kích thước thật (mét) dùng để vẽ sơ đồ và tính độ phủ camera.</DialogDescription>
+          <DialogDescription>
+            Kích thước thật (mét) dùng để vẽ sơ đồ và tính độ phủ camera.
+          </DialogDescription>
         </DialogHeader>
         <form
           id="room-form"
@@ -181,7 +263,11 @@ function RoomDialog({ open, sites, onOpenChange, onCreated }: { open: boolean; s
           <FieldGroup>
             <Field>
               <FieldLabel>Điểm thi</FieldLabel>
-              <Select items={Object.fromEntries(sites.map((s) => [s.id, s.name]))} value={site || sites[0]?.id} onValueChange={(v) => setSite(String(v))}>
+              <Select
+                items={Object.fromEntries(sites.map((s) => [s.id, s.name]))}
+                value={site || sites[0]?.id}
+                onValueChange={(v) => setSite(String(v))}
+              >
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
@@ -209,7 +295,11 @@ function RoomDialog({ open, sites, onOpenChange, onCreated }: { open: boolean; s
             <div className="grid grid-cols-3 gap-3">
               <Field>
                 <FieldLabel>Loại</FieldLabel>
-                <Select items={MODE} value={mode} onValueChange={(v) => setMode(v as typeof mode)}>
+                <Select
+                  items={MODE}
+                  value={mode}
+                  onValueChange={(v) => setMode(v as typeof mode)}
+                >
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
@@ -226,11 +316,27 @@ function RoomDialog({ open, sites, onOpenChange, onCreated }: { open: boolean; s
               </Field>
               <Field>
                 <FieldLabel htmlFor="w">Rộng (m)</FieldLabel>
-                <Input id="w" name="w" type="number" step="0.1" min={2} defaultValue={8} required />
+                <Input
+                  id="w"
+                  name="w"
+                  type="number"
+                  step="0.1"
+                  min={2}
+                  defaultValue={8}
+                  required
+                />
               </Field>
               <Field>
                 <FieldLabel htmlFor="d">Sâu (m)</FieldLabel>
-                <Input id="d" name="d" type="number" step="0.1" min={2} defaultValue={10} required />
+                <Input
+                  id="d"
+                  name="d"
+                  type="number"
+                  step="0.1"
+                  min={2}
+                  defaultValue={10}
+                  required
+                />
               </Field>
             </div>
           </FieldGroup>

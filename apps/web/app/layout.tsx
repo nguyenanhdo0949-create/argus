@@ -22,7 +22,8 @@ const jetbrains = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: { default: "ARGUS Console", template: "%s — ARGUS" },
-  description: "Giám sát thi cử thời gian thực, xử lý vụ việc và bằng chứng có thể kiểm chứng.",
+  description:
+    "Giám sát thi cử thời gian thực, xử lý vụ việc và bằng chứng có thể kiểm chứng.",
   applicationName: "ARGUS",
   robots: { index: false, follow: false },
 }
@@ -34,11 +35,17 @@ export const viewport: Viewport = {
   ],
 }
 
-export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
   // Nonce CSP do proxy.ts sinh cho từng yêu cầu (trang render động) — Next tự gắn cho script của nó
   const nonce = (await headers()).get("x-nonce") ?? undefined
   return (
-    <html lang="vi" suppressHydrationWarning className={cn("antialiased", beVietnam.variable, jetbrains.variable)}>
+    <html
+      lang="vi"
+      suppressHydrationWarning
+      className={cn("antialiased", beVietnam.variable, jetbrains.variable)}
+    >
       <body>
         <Providers nonce={nonce}>{children}</Providers>
       </body>

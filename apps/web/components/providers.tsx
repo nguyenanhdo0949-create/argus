@@ -12,7 +12,13 @@ import { AuthProvider } from "@/lib/auth"
 import { RealtimeProvider } from "@/lib/realtime"
 
 /** nonce: CSP nonce của yêu cầu (proxy.ts) cho script chống nháy giao diện của next-themes. */
-export function Providers({ children, nonce }: { children: React.ReactNode; nonce?: string }) {
+export function Providers({
+  children,
+  nonce,
+}: {
+  children: React.ReactNode
+  nonce?: string
+}) {
   const [qc] = React.useState(
     () =>
       new QueryClient({
@@ -20,7 +26,8 @@ export function Providers({ children, nonce }: { children: React.ReactNode; nonc
           queries: {
             staleTime: 15_000,
             refetchOnWindowFocus: true,
-            retry: (count, err) => !(err instanceof ApiError && err.status < 500) && count < 2,
+            retry: (count, err) =>
+              !(err instanceof ApiError && err.status < 500) && count < 2,
           },
         },
       })

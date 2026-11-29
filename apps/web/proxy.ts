@@ -11,12 +11,17 @@
 import { type NextRequest, NextResponse } from "next/server"
 
 const isDev = process.env.NODE_ENV === "development"
-const DEV_CONNECT = "ws://localhost:8000 ws://127.0.0.1:8000 http://localhost:8889 http://127.0.0.1:8889"
+const DEV_CONNECT =
+  "ws://localhost:8000 ws://127.0.0.1:8000 http://localhost:8889 http://127.0.0.1:8889"
 const DEV_MEDIA = "http://localhost:8333 http://127.0.0.1:8333"
 
 function origins(name: string, devDefault: string): string {
   const v = process.env[name]?.trim()
-  if (v) return v.split(/[\s,]+/).filter((o) => /^(https?|wss?):\/\/[^\s'";]+$/.test(o)).join(" ")
+  if (v)
+    return v
+      .split(/[\s,]+/)
+      .filter((o) => /^(https?|wss?):\/\/[^\s'";]+$/.test(o))
+      .join(" ")
   return isDev ? devDefault : ""
 }
 
@@ -49,7 +54,10 @@ export function proxy(request: NextRequest) {
   const response = NextResponse.next({ request: { headers: requestHeaders } })
   response.headers.set("Content-Security-Policy", csp)
   if (request.nextUrl.protocol === "https:") {
-    response.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    response.headers.set(
+      "Strict-Transport-Security",
+      "max-age=31536000; includeSubDomains"
+    )
   }
   return response
 }

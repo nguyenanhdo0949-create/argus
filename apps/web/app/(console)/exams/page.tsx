@@ -9,12 +9,36 @@ import { toast } from "sonner"
 import { PageHeader } from "@/components/page-header"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty"
+import {
+  Field,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { api, errorMessage, unwrap } from "@/lib/api/client"
 import { useAuth } from "@/lib/auth"
@@ -22,17 +46,28 @@ import { SESSION_STATUS } from "@/lib/domain"
 import { fmtDateTime } from "@/lib/format"
 import type { Session } from "@/lib/queries"
 
-const MODE: Record<string, string> = { HALL: "Thi giấy tại phòng", CBT: "Thi trên máy", REMOTE: "Thi từ xa" }
+const MODE: Record<string, string> = {
+  HALL: "Thi giấy tại phòng",
+  CBT: "Thi trên máy",
+  REMOTE: "Thi từ xa",
+}
 
 export default function ExamsPage() {
   const router = useRouter()
   const { can } = useAuth()
   const [open, setOpen] = React.useState(false)
-  const exams = useQuery({ queryKey: ["exams"], queryFn: () => unwrap(api.GET("/api/v1/exams")) })
-  const sessions = useQuery({ queryKey: ["sessions", "all"], queryFn: () => unwrap(api.GET("/api/v1/sessions")) })
+  const exams = useQuery({
+    queryKey: ["exams"],
+    queryFn: () => unwrap(api.GET("/api/v1/exams")),
+  })
+  const sessions = useQuery({
+    queryKey: ["sessions", "all"],
+    queryFn: () => unwrap(api.GET("/api/v1/sessions")),
+  })
   const byExam = React.useMemo(() => {
     const m = new Map<string, Session[]>()
-    for (const s of sessions.data ?? []) m.set(s.exam_id, [...(m.get(s.exam_id) ?? []), s])
+    for (const s of sessions.data ?? [])
+      m.set(s.exam_id, [...(m.get(s.exam_id) ?? []), s])
     return m
   }, [sessions.data])
 
@@ -71,25 +106,53 @@ export default function ExamsPage() {
               </TableRow>
             )}
             {(exams.data ?? []).map((e) => {
-              const list = (byExam.get(e.id) ?? []).sort((a, b) => +new Date(b.starts_at) - +new Date(a.starts_at))
+              const list = (byExam.get(e.id) ?? []).sort(
+                (a, b) => +new Date(b.starts_at) - +new Date(a.starts_at)
+              )
               const latest = list[0]
               return (
-                <TableRow key={e.id} tabIndex={0} className="cursor-pointer" onClick={() => router.push(`/exams/${e.id}`)} onKeyDown={(ev) => ev.key === "Enter" && router.push(`/exams/${e.id}`)}>
+                <TableRow
+                  key={e.id}
+                  tabIndex={0}
+                  className="cursor-pointer"
+                  onClick={() => router.push(`/exams/${e.id}`)}
+                  onKeyDown={(ev) =>
+                    ev.key === "Enter" && router.push(`/exams/${e.id}`)
+                  }
+                >
                   <TableCell className="font-mono">{e.code}</TableCell>
                   <TableCell className="font-medium">{e.name}</TableCell>
                   <TableCell>{MODE[e.mode] ?? e.mode}</TableCell>
-                  <TableCell className="text-right tabular-nums">{e.question_count ?? "—"}</TableCell>
-                  <TableCell>{e.has_answer_key ? <Badge variant="ok">Có</Badge> : <Badge variant="outline">Chưa</Badge>}</TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {e.question_count ?? "—"}
+                  </TableCell>
+                  <TableCell>
+                    {e.has_answer_key ? (
+                      <Badge variant="ok">Có</Badge>
+                    ) : (
+                      <Badge variant="outline">Chưa</Badge>
+                    )}
+                  </TableCell>
                   <TableCell>
                     {latest ? (
                       <span className="flex items-center gap-2 text-sm">
                         <span className="font-mono">{latest.code}</span>
-                        <span className="tabular-nums text-muted-foreground">{fmtDateTime(latest.starts_at)}</span>
-                        <span className={SESSION_STATUS[latest.status]?.tone}>{SESSION_STATUS[latest.status]?.label}</span>
-                        {list.length > 1 && <span className="text-muted-foreground">+{list.length - 1} ca</span>}
+                        <span className="text-muted-foreground tabular-nums">
+                          {fmtDateTime(latest.starts_at)}
+                        </span>
+                        <span className={SESSION_STATUS[latest.status]?.tone}>
+                          {SESSION_STATUS[latest.status]?.label}
+                        </span>
+                        {list.length > 1 && (
+                          <span className="text-muted-foreground">
+                            +{list.length - 1} ca
+                          </span>
+                        )}
                       </span>
                     ) : (
-                      <span className="text-sm text-muted-foreground">Chưa có ca thi</span>
+                      <span className="text-sm text-muted-foreground">
+                        Chưa có ca thi
+                      </span>
                     )}
                   </TableCell>
                 </TableRow>
@@ -101,17 +164,31 @@ export default function ExamsPage() {
           <Empty className="border-0 border-t">
             <EmptyHeader>
               <EmptyTitle>Chưa có kỳ thi nào</EmptyTitle>
-              <EmptyDescription>Tạo kỳ thi đầu tiên để bắt đầu lên lịch ca thi.</EmptyDescription>
+              <EmptyDescription>
+                Tạo kỳ thi đầu tiên để bắt đầu lên lịch ca thi.
+              </EmptyDescription>
             </EmptyHeader>
           </Empty>
         )}
       </div>
-      <CreateExamDialog open={open} onOpenChange={setOpen} onCreated={(id) => router.push(`/exams/${id}`)} />
+      <CreateExamDialog
+        open={open}
+        onOpenChange={setOpen}
+        onCreated={(id) => router.push(`/exams/${id}`)}
+      />
     </div>
   )
 }
 
-function CreateExamDialog({ open, onOpenChange, onCreated }: { open: boolean; onOpenChange: (v: boolean) => void; onCreated: (id: string) => void }) {
+function CreateExamDialog({
+  open,
+  onOpenChange,
+  onCreated,
+}: {
+  open: boolean
+  onOpenChange: (v: boolean) => void
+  onCreated: (id: string) => void
+}) {
   const qc = useQueryClient()
   const [mode, setMode] = React.useState<"HALL" | "CBT" | "REMOTE">("HALL")
   const m = useMutation({
@@ -125,7 +202,10 @@ function CreateExamDialog({ open, onOpenChange, onCreated }: { open: boolean; on
             mode,
             question_count: f.get("qc") ? Number(f.get("qc")) : null,
             option_count: Number(f.get("oc") || 4),
-            answer_key: String(f.get("key") || "").trim().toUpperCase() || null,
+            answer_key:
+              String(f.get("key") || "")
+                .trim()
+                .toUpperCase() || null,
           },
         })
       ),
@@ -142,7 +222,9 @@ function CreateExamDialog({ open, onOpenChange, onCreated }: { open: boolean; on
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Tạo kỳ thi</DialogTitle>
-          <DialogDescription>Đáp án dùng cho hậu kiểm thông đồng; có thể nhập sau.</DialogDescription>
+          <DialogDescription>
+            Đáp án dùng cho hậu kiểm thông đồng; có thể nhập sau.
+          </DialogDescription>
         </DialogHeader>
         <form
           id="exam-form"
@@ -155,11 +237,22 @@ function CreateExamDialog({ open, onOpenChange, onCreated }: { open: boolean; on
             <div className="grid grid-cols-[8rem_1fr] gap-3">
               <Field>
                 <FieldLabel htmlFor="code">Mã</FieldLabel>
-                <Input id="code" name="code" required maxLength={32} placeholder="PY2026" />
+                <Input
+                  id="code"
+                  name="code"
+                  required
+                  maxLength={32}
+                  placeholder="PY2026"
+                />
               </Field>
               <Field>
                 <FieldLabel htmlFor="name">Tên kỳ thi</FieldLabel>
-                <Input id="name" name="name" required placeholder="Lập trình Python — cuối kỳ" />
+                <Input
+                  id="name"
+                  name="name"
+                  required
+                  placeholder="Lập trình Python — cuối kỳ"
+                />
               </Field>
             </div>
             <Field>
@@ -168,14 +261,21 @@ function CreateExamDialog({ open, onOpenChange, onCreated }: { open: boolean; on
             </Field>
             <Field>
               <FieldLabel>Hình thức</FieldLabel>
-              <ToggleGroup value={[mode]} onValueChange={(v) => v[0] && setMode(v[0] as typeof mode)} variant="outline">
+              <ToggleGroup
+                value={[mode]}
+                onValueChange={(v) => v[0] && setMode(v[0] as typeof mode)}
+                variant="outline"
+              >
                 {(["HALL", "CBT", "REMOTE"] as const).map((m) => (
                   <ToggleGroupItem key={m} value={m}>
                     {MODE[m]}
                   </ToggleGroupItem>
                 ))}
               </ToggleGroup>
-              <FieldDescription>Hồ sơ chính sách mặc định chỉ bật các hành vi phù hợp với hình thức thi.</FieldDescription>
+              <FieldDescription>
+                Hồ sơ chính sách mặc định chỉ bật các hành vi phù hợp với hình
+                thức thi.
+              </FieldDescription>
             </Field>
             <div className="grid grid-cols-2 gap-3">
               <Field>
@@ -184,13 +284,27 @@ function CreateExamDialog({ open, onOpenChange, onCreated }: { open: boolean; on
               </Field>
               <Field>
                 <FieldLabel htmlFor="oc">Số phương án</FieldLabel>
-                <Input id="oc" name="oc" type="number" min={2} max={10} defaultValue={4} />
+                <Input
+                  id="oc"
+                  name="oc"
+                  type="number"
+                  min={2}
+                  max={10}
+                  defaultValue={4}
+                />
               </Field>
             </div>
             <Field>
               <FieldLabel htmlFor="key">Đáp án</FieldLabel>
-              <Input id="key" name="key" className="font-mono uppercase" placeholder="ABCDABCD…" />
-              <FieldDescription>Mỗi ký tự là đáp án một câu, theo thứ tự đề gốc.</FieldDescription>
+              <Input
+                id="key"
+                name="key"
+                className="font-mono uppercase"
+                placeholder="ABCDABCD…"
+              />
+              <FieldDescription>
+                Mỗi ký tự là đáp án một câu, theo thứ tự đề gốc.
+              </FieldDescription>
             </Field>
           </FieldGroup>
         </form>

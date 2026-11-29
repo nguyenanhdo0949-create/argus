@@ -22,7 +22,8 @@ const badgeVariants = cva(
         low: "border-sev-low/40 bg-sev-low/10 text-sev-low-text",
         medium: "border-sev-medium/40 bg-sev-medium/10 text-sev-medium-text",
         high: "border-sev-high/40 bg-sev-high/10 text-sev-high-text",
-        critical: "border-sev-critical/50 bg-sev-critical/15 text-sev-critical-text",
+        critical:
+          "border-sev-critical/50 bg-sev-critical/15 text-sev-critical-text",
         ok: "border-ok/40 bg-ok/10 text-ok",
         info: "border-info/40 bg-info/10 text-info",
       },

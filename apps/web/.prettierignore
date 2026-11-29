@@ -8,3 +8,5 @@ e2e/.report/
 coverage/
 pnpm-lock.yaml
 .pnpm-store/
+lib/api/schema.d.ts
+lib/api/openapi.json

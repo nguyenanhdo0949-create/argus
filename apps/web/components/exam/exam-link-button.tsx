@@ -11,15 +11,34 @@ import * as React from "react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { api, errorMessage, unwrap } from "@/lib/api/client"
 import { fmtTime } from "@/lib/format"
 
-export function ExamLinkButton({ sessionId, seatAssignmentId, candidate }: { sessionId: string; seatAssignmentId: string; candidate: string }) {
+export function ExamLinkButton({
+  sessionId,
+  seatAssignmentId,
+  candidate,
+}: {
+  sessionId: string
+  seatAssignmentId: string
+  candidate: string
+}) {
   const [open, setOpen] = React.useState(false)
-  const [link, setLink] = React.useState<{ url: string; qr: string; until: number } | null>(null)
+  const [link, setLink] = React.useState<{
+    url: string
+    qr: string
+    until: number
+  } | null>(null)
   const issue = useMutation({
     mutationFn: () =>
       unwrap(
@@ -30,7 +49,15 @@ export function ExamLinkButton({ sessionId, seatAssignmentId, candidate }: { ses
       ),
     onSuccess: async (r) => {
       const url = `${window.location.origin}/exam#t=${String(r.token)}`
-      setLink({ url, qr: await QRCode.toDataURL(url, { margin: 1, width: 256, errorCorrectionLevel: "L" }), until: Date.now() + Number(r.expires_in) * 1000 })
+      setLink({
+        url,
+        qr: await QRCode.toDataURL(url, {
+          margin: 1,
+          width: 256,
+          errorCorrectionLevel: "L",
+        }),
+        until: Date.now() + Number(r.expires_in) * 1000,
+      })
     },
     onError: (e) => {
       toast.error(errorMessage(e))
@@ -61,7 +88,8 @@ export function ExamLinkButton({ sessionId, seatAssignmentId, candidate }: { ses
           <DialogHeader>
             <DialogTitle>Đường dẫn vào bài thi — {candidate}</DialogTitle>
             <DialogDescription>
-              Mở trên máy thi của chính thí sinh này: quét mã QR hoặc dán đường dẫn. Không gửi qua nhóm chat hay kênh công khai.
+              Mở trên máy thi của chính thí sinh này: quét mã QR hoặc dán đường
+              dẫn. Không gửi qua nhóm chat hay kênh công khai.
             </DialogDescription>
           </DialogHeader>
           {issue.isPending || !link ? (
@@ -71,10 +99,22 @@ export function ExamLinkButton({ sessionId, seatAssignmentId, candidate }: { ses
           ) : (
             <div className="flex flex-col items-center gap-4">
               {/* eslint-disable-next-line @next/next/no-img-element -- QR sinh cục bộ dạng data URL */}
-              <img src={link.qr} alt="Mã QR đường dẫn vào bài thi" className="size-64 border bg-white p-1" />
-              <Input readOnly value={link.url} aria-label="Đường dẫn vào bài thi" onFocus={(e) => e.currentTarget.select()} className="font-mono text-xs" />
+              <img
+                src={link.qr}
+                alt="Mã QR đường dẫn vào bài thi"
+                className="size-64 border bg-white p-1"
+              />
+              <Input
+                readOnly
+                value={link.url}
+                aria-label="Đường dẫn vào bài thi"
+                onFocus={(e) => e.currentTarget.select()}
+                className="font-mono text-xs"
+              />
               <p className="text-sm text-muted-foreground">
-                Hiệu lực đến {fmtTime(link.until)} (hết ca thi + 30 phút). Cấp lại sẽ tạo đường dẫn mới; đường dẫn cũ vẫn dùng được đến khi hết hạn.
+                Hiệu lực đến {fmtTime(link.until)} (hết ca thi + 30 phút). Cấp
+                lại sẽ tạo đường dẫn mới; đường dẫn cũ vẫn dùng được đến khi hết
+                hạn.
               </p>
             </div>
           )}

@@ -10,8 +10,17 @@ const FLAGGED = new Set(["1-5", "3-2", "4-6"])
 
 export function SeatScan({ className }: { className?: string }) {
   return (
-    <svg viewBox={`0 0 ${COLS * 40} ${ROWS * 40 + 28}`} className={cn("overflow-visible", className)}>
-      <rect x="0" y="0" width={COLS * 40} height="10" className="fill-muted-foreground/25" />
+    <svg
+      viewBox={`0 0 ${COLS * 40} ${ROWS * 40 + 28}`}
+      className={cn("overflow-visible", className)}
+    >
+      <rect
+        x="0"
+        y="0"
+        width={COLS * 40}
+        height="10"
+        className="fill-muted-foreground/25"
+      />
       {Array.from({ length: ROWS }).flatMap((_, r) =>
         Array.from({ length: COLS }).map((__, c) => {
           const key = `${r}-${c}`

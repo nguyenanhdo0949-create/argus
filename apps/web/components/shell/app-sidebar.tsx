@@ -38,10 +38,18 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="h-12 justify-center border-b px-3">
-        <Link href="/" title="Về Trung tâm chỉ huy" className="group-data-[collapsible=icon]:hidden">
+        <Link
+          href="/"
+          title="Về Trung tâm chỉ huy"
+          className="group-data-[collapsible=icon]:hidden"
+        >
           <Wordmark />
         </Link>
-        <Link href="/" aria-label="ARGUS — về Trung tâm chỉ huy" className="hidden group-data-[collapsible=icon]:block">
+        <Link
+          href="/"
+          aria-label="ARGUS — về Trung tâm chỉ huy"
+          className="hidden group-data-[collapsible=icon]:block"
+        >
           <Wordmark compact />
         </Link>
       </SidebarHeader>
@@ -52,15 +60,27 @@ export function AppSidebar() {
             <SidebarGroupContent>
               <SidebarMenu>
                 {g.items.map((item) => {
-                  const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href)
-                  const count = item.badge === "queue" ? (queue.data?.length ?? 0) : 0
+                  const active =
+                    item.href === "/"
+                      ? pathname === "/"
+                      : pathname.startsWith(item.href)
+                  const count =
+                    item.badge === "queue" ? (queue.data?.length ?? 0) : 0
                   return (
                     <SidebarMenuItem key={item.href}>
-                      <SidebarMenuButton isActive={active} tooltip={item.label} render={<Link href={item.href} />}>
+                      <SidebarMenuButton
+                        isActive={active}
+                        tooltip={item.label}
+                        render={<Link href={item.href} />}
+                      >
                         <item.icon weight={active ? "fill" : "regular"} />
                         <span>{item.label}</span>
                       </SidebarMenuButton>
-                      {count > 0 && <SidebarMenuBadge className="tabular-nums text-sev-high">{count}</SidebarMenuBadge>}
+                      {count > 0 && (
+                        <SidebarMenuBadge className="text-sev-high tabular-nums">
+                          {count}
+                        </SidebarMenuBadge>
+                      )}
                     </SidebarMenuItem>
                   )
                 })}

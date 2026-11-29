@@ -9,13 +9,43 @@ import { PageHeader, Panel } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 import { api, errorMessage, unwrap } from "@/lib/api/client"
 import { useAuth } from "@/lib/auth"
 import { fmtDateTime, shortHash } from "@/lib/format"
 
-type Row = { seq: number; at: string; actor_type: string; actor_id: string | null; action: string; target_type: string | null; target_id: string | null; data: Record<string, unknown>; ip: string | null; hash: string }
-type Verify = { ok: boolean; records: number; last_seq: number | null; first_bad_seq: number | null; reason: string | null; daily_roots: { day: string; merkle_root: string; records: number; key_id: string }[] }
+type Row = {
+  seq: number
+  at: string
+  actor_type: string
+  actor_id: string | null
+  action: string
+  target_type: string | null
+  target_id: string | null
+  data: Record<string, unknown>
+  ip: string | null
+  hash: string
+}
+type Verify = {
+  ok: boolean
+  records: number
+  last_seq: number | null
+  first_bad_seq: number | null
+  reason: string | null
+  daily_roots: {
+    day: string
+    merkle_root: string
+    records: number
+    key_id: string
+  }[]
+}
 
 export default function AuditPage() {
   const { can } = useAuth()
@@ -27,10 +57,16 @@ export default function AuditPage() {
   }, [action])
   const rows = useQuery({
     queryKey: ["audit", debounced],
-    queryFn: async () => (await unwrap(api.GET("/api/v1/audit", { params: { query: { action: debounced || undefined, limit: 300 } } }))) as unknown as Row[],
+    queryFn: async () =>
+      (await unwrap(
+        api.GET("/api/v1/audit", {
+          params: { query: { action: debounced || undefined, limit: 300 } },
+        })
+      )) as unknown as Row[],
   })
   const verify = useMutation({
-    mutationFn: async () => (await unwrap(api.GET("/api/v1/audit/verify"))) as unknown as Verify,
+    mutationFn: async () =>
+      (await unwrap(api.GET("/api/v1/audit/verify"))) as unknown as Verify,
     onError: (e) => toast.error(errorMessage(e)),
   })
   return (
@@ -41,7 +77,11 @@ export default function AuditPage() {
         actions={
           can("audit.verify") && (
             <Button onClick={() => verify.mutate()} disabled={verify.isPending}>
-              {verify.isPending ? <Spinner data-icon="inline-start" /> : <SealCheckIcon data-icon="inline-start" />}
+              {verify.isPending ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <SealCheckIcon data-icon="inline-start" />
+              )}
               Xác minh toàn bộ chuỗi
             </Button>
           )
@@ -49,7 +89,13 @@ export default function AuditPage() {
       />
       {verify.data && (
         <Panel title="Kết quả xác minh">
-          <p className={verify.data.ok ? "flex items-center gap-2 text-ok" : "flex items-center gap-2 text-sev-critical"}>
+          <p
+            className={
+              verify.data.ok
+                ? "flex items-center gap-2 text-ok"
+                : "flex items-center gap-2 text-sev-critical"
+            }
+          >
             {verify.data.ok ? <SealCheckIcon /> : <SealWarningIcon />}
             {verify.data.ok
               ? `Nguyên vẹn: ${verify.data.records} bản ghi, chuỗi băm liên tục tới #${verify.data.last_seq}.`
@@ -69,9 +115,15 @@ export default function AuditPage() {
                 {verify.data.daily_roots.map((r) => (
                   <TableRow key={r.day}>
                     <TableCell className="tabular-nums">{r.day}</TableCell>
-                    <TableCell className="font-mono text-xs">{shortHash(r.merkle_root, 32)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{r.records}</TableCell>
-                    <TableCell className="font-mono text-xs">{r.key_id}</TableCell>
+                    <TableCell className="font-mono text-xs">
+                      {shortHash(r.merkle_root, 32)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {r.records}
+                    </TableCell>
+                    <TableCell className="font-mono text-xs">
+                      {r.key_id}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -79,7 +131,13 @@ export default function AuditPage() {
           )}
         </Panel>
       )}
-      <Input value={action} onChange={(e) => setAction(e.target.value)} placeholder="Lọc theo hành động, ví dụ incident.confirm" className="max-w-sm font-mono" aria-label="Lọc theo hành động" />
+      <Input
+        value={action}
+        onChange={(e) => setAction(e.target.value)}
+        placeholder="Lọc theo hành động, ví dụ incident.confirm"
+        className="max-w-sm font-mono"
+        aria-label="Lọc theo hành động"
+      />
       <div className="border">
         <Table>
           <TableHeader>
@@ -96,17 +154,31 @@ export default function AuditPage() {
           <TableBody>
             {(rows.data ?? []).map((r) => (
               <TableRow key={r.seq}>
-                <TableCell className="text-right font-mono text-xs tabular-nums">{r.seq}</TableCell>
-                <TableCell className="tabular-nums">{fmtDateTime(r.at)}</TableCell>
+                <TableCell className="text-right font-mono text-xs tabular-nums">
+                  {r.seq}
+                </TableCell>
+                <TableCell className="tabular-nums">
+                  {fmtDateTime(r.at)}
+                </TableCell>
                 <TableCell className="font-mono text-xs">{r.action}</TableCell>
                 <TableCell className="text-xs">
-                  {r.actor_type} <span className="font-mono text-muted-foreground">{r.actor_id?.slice(0, 8)}</span>
+                  {r.actor_type}{" "}
+                  <span className="font-mono text-muted-foreground">
+                    {r.actor_id?.slice(0, 8)}
+                  </span>
                 </TableCell>
                 <TableCell className="text-xs">
-                  {r.target_type ?? "—"} <span className="font-mono text-muted-foreground">{r.target_id?.slice(0, 8)}</span>
+                  {r.target_type ?? "—"}{" "}
+                  <span className="font-mono text-muted-foreground">
+                    {r.target_id?.slice(0, 8)}
+                  </span>
                 </TableCell>
-                <TableCell className="font-mono text-xs">{r.ip ?? "—"}</TableCell>
-                <TableCell className="font-mono text-xs text-muted-foreground">{shortHash(r.hash, 10)}</TableCell>
+                <TableCell className="font-mono text-xs">
+                  {r.ip ?? "—"}
+                </TableCell>
+                <TableCell className="font-mono text-xs text-muted-foreground">
+                  {shortHash(r.hash, 10)}
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>

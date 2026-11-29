@@ -5,14 +5,39 @@ import { useRouter } from "next/navigation"
 import * as React from "react"
 
 import { Badge } from "@/components/ui/badge"
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty"
 import { Input } from "@/components/ui/input"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { api, unwrap } from "@/lib/api/client"
-import { BEHAVIOR, INCIDENT_STATUS, SEVERITY, severityOf, type Severity } from "@/lib/domain"
+import {
+  BEHAVIOR,
+  INCIDENT_STATUS,
+  SEVERITY,
+  severityOf,
+  type Severity,
+} from "@/lib/domain"
 import { fmtDateTime, fmtPct } from "@/lib/format"
 
 const ALL = "__all__"
@@ -23,7 +48,10 @@ export default function IncidentsPage() {
   const [severity, setSeverity] = React.useState<string>(ALL)
   const [session, setSession] = React.useState<string>(ALL)
   const [text, setText] = React.useState("")
-  const sessions = useQuery({ queryKey: ["sessions", "all"], queryFn: () => unwrap(api.GET("/api/v1/sessions")) })
+  const sessions = useQuery({
+    queryKey: ["sessions", "all"],
+    queryFn: () => unwrap(api.GET("/api/v1/sessions")),
+  })
   const q = useQuery({
     queryKey: ["incidents", "list", scope, severity, session],
     queryFn: () =>
@@ -44,17 +72,37 @@ export default function IncidentsPage() {
   const rows = (q.data ?? []).filter(
     (i) =>
       !needle ||
-      [i.room_code, i.seat_label, i.candidate_code, i.candidate_name, ...i.behaviors_vi].some((v) => v?.toLowerCase().includes(needle))
+      [
+        i.room_code,
+        i.seat_label,
+        i.candidate_code,
+        i.candidate_name,
+        ...i.behaviors_vi,
+      ].some((v) => v?.toLowerCase().includes(needle))
   )
 
   return (
     <div className="flex flex-col gap-4 p-4 lg:p-6">
       <div className="flex flex-wrap items-end gap-3">
-        <ToggleGroup value={[scope]} onValueChange={(v) => v[0] && setScope(v[0] as "active" | "all")} variant="outline" aria-label="Phạm vi">
+        <ToggleGroup
+          value={[scope]}
+          onValueChange={(v) => v[0] && setScope(v[0] as "active" | "all")}
+          variant="outline"
+          aria-label="Phạm vi"
+        >
           <ToggleGroupItem value="active">Đang mở</ToggleGroupItem>
           <ToggleGroupItem value="all">Tất cả</ToggleGroupItem>
         </ToggleGroup>
-        <Select items={{ [ALL]: "Mọi mức độ", ...Object.fromEntries(Object.entries(SEVERITY).map(([k, v]) => [k, v.label])) }} value={severity} onValueChange={(v) => setSeverity(String(v))}>
+        <Select
+          items={{
+            [ALL]: "Mọi mức độ",
+            ...Object.fromEntries(
+              Object.entries(SEVERITY).map(([k, v]) => [k, v.label])
+            ),
+          }}
+          value={severity}
+          onValueChange={(v) => setSeverity(String(v))}
+        >
           <SelectTrigger className="w-44" aria-label="Mức độ">
             <SelectValue />
           </SelectTrigger>
@@ -69,7 +117,19 @@ export default function IncidentsPage() {
             </SelectGroup>
           </SelectContent>
         </Select>
-        <Select items={{ [ALL]: "Mọi ca thi", ...Object.fromEntries((sessions.data ?? []).map((s) => [s.id, `${s.exam_code} ${s.code} — ${s.exam_name}`])) }} value={session} onValueChange={(v) => setSession(String(v))}>
+        <Select
+          items={{
+            [ALL]: "Mọi ca thi",
+            ...Object.fromEntries(
+              (sessions.data ?? []).map((s) => [
+                s.id,
+                `${s.exam_code} ${s.code} — ${s.exam_name}`,
+              ])
+            ),
+          }}
+          value={session}
+          onValueChange={(v) => setSession(String(v))}
+        >
           <SelectTrigger className="w-64" aria-label="Ca thi">
             <SelectValue />
           </SelectTrigger>
@@ -84,8 +144,16 @@ export default function IncidentsPage() {
             </SelectGroup>
           </SelectContent>
         </Select>
-        <Input className="w-64" placeholder="Lọc theo phòng, ghế, thí sinh, hành vi" value={text} onChange={(e) => setText(e.target.value)} aria-label="Lọc nhanh" />
-        <span className="ml-auto text-sm tabular-nums text-muted-foreground">{rows.length} vụ việc</span>
+        <Input
+          className="w-64"
+          placeholder="Lọc theo phòng, ghế, thí sinh, hành vi"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          aria-label="Lọc nhanh"
+        />
+        <span className="ml-auto text-sm text-muted-foreground tabular-nums">
+          {rows.length} vụ việc
+        </span>
       </div>
       <div className="border">
         <Table>
@@ -118,22 +186,44 @@ export default function IncidentsPage() {
                   className="cursor-pointer"
                   tabIndex={0}
                   onClick={() => router.push(`/incidents/${i.id}`)}
-                  onKeyDown={(e) => e.key === "Enter" && router.push(`/incidents/${i.id}`)}
+                  onKeyDown={(e) =>
+                    e.key === "Enter" && router.push(`/incidents/${i.id}`)
+                  }
                 >
-                  <TableCell className="font-mono text-xs tabular-nums">{fmtDateTime(i.opened_at)}</TableCell>
-                  <TableCell>
-                    <Badge variant={sev.toLowerCase() as "low"}>{SEVERITY[sev].label}</Badge>
+                  <TableCell className="font-mono text-xs tabular-nums">
+                    {fmtDateTime(i.opened_at)}
                   </TableCell>
-                  <TableCell className="max-w-72 truncate">{i.behaviors.map((b) => BEHAVIOR[b] ?? b).join(", ")}</TableCell>
                   <TableCell>
-                    {i.room_code} <span className="text-muted-foreground">{i.seat_label ?? "phòng"}</span>
+                    <Badge variant={sev.toLowerCase() as "low"}>
+                      {SEVERITY[sev].label}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="max-w-72 truncate">
+                    {i.behaviors.map((b) => BEHAVIOR[b] ?? b).join(", ")}
+                  </TableCell>
+                  <TableCell>
+                    {i.room_code}{" "}
+                    <span className="text-muted-foreground">
+                      {i.seat_label ?? "phòng"}
+                    </span>
                   </TableCell>
                   <TableCell className="max-w-56 truncate">
-                    {i.candidate_name ?? "—"} {i.candidate_code && <span className="font-mono text-xs text-muted-foreground">{i.candidate_code}</span>}
+                    {i.candidate_name ?? "—"}{" "}
+                    {i.candidate_code && (
+                      <span className="font-mono text-xs text-muted-foreground">
+                        {i.candidate_code}
+                      </span>
+                    )}
                   </TableCell>
-                  <TableCell>{INCIDENT_STATUS[i.status]?.label ?? i.status}</TableCell>
-                  <TableCell className="text-right tabular-nums">{fmtPct(i.p_cheat)}</TableCell>
-                  <TableCell className="text-right tabular-nums">{i.event_count}</TableCell>
+                  <TableCell>
+                    {INCIDENT_STATUS[i.status]?.label ?? i.status}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {fmtPct(i.p_cheat)}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {i.event_count}
+                  </TableCell>
                 </TableRow>
               )
             })}
@@ -143,7 +233,10 @@ export default function IncidentsPage() {
           <Empty className="border-0 border-t">
             <EmptyHeader>
               <EmptyTitle>Không có vụ việc phù hợp</EmptyTitle>
-              <EmptyDescription>Đổi bộ lọc hoặc chọn &quot;Tất cả&quot; để xem cả vụ việc đã đóng.</EmptyDescription>
+              <EmptyDescription>
+                Đổi bộ lọc hoặc chọn &quot;Tất cả&quot; để xem cả vụ việc đã
+                đóng.
+              </EmptyDescription>
             </EmptyHeader>
           </Empty>
         )}

@@ -2,11 +2,34 @@
 
 export type Severity = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL"
 
-export const SEVERITY: Record<Severity, { label: string; rank: number; tone: string; dot: string }> = {
-  LOW: { label: "Thấp", rank: 0, tone: "text-sev-low-text border-sev-low/40 bg-sev-low/10", dot: "bg-sev-low" },
-  MEDIUM: { label: "Trung bình", rank: 1, tone: "text-sev-medium-text border-sev-medium/40 bg-sev-medium/10", dot: "bg-sev-medium" },
-  HIGH: { label: "Cao", rank: 2, tone: "text-sev-high-text border-sev-high/40 bg-sev-high/10", dot: "bg-sev-high" },
-  CRITICAL: { label: "Nghiêm trọng", rank: 3, tone: "text-sev-critical-text border-sev-critical/50 bg-sev-critical/12", dot: "bg-sev-critical" },
+export const SEVERITY: Record<
+  Severity,
+  { label: string; rank: number; tone: string; dot: string }
+> = {
+  LOW: {
+    label: "Thấp",
+    rank: 0,
+    tone: "text-sev-low-text border-sev-low/40 bg-sev-low/10",
+    dot: "bg-sev-low",
+  },
+  MEDIUM: {
+    label: "Trung bình",
+    rank: 1,
+    tone: "text-sev-medium-text border-sev-medium/40 bg-sev-medium/10",
+    dot: "bg-sev-medium",
+  },
+  HIGH: {
+    label: "Cao",
+    rank: 2,
+    tone: "text-sev-high-text border-sev-high/40 bg-sev-high/10",
+    dot: "bg-sev-high",
+  },
+  CRITICAL: {
+    label: "Nghiêm trọng",
+    rank: 3,
+    tone: "text-sev-critical-text border-sev-critical/50 bg-sev-critical/12",
+    dot: "bg-sev-critical",
+  },
 }
 
 export function severityOf(s: string): Severity {
@@ -38,7 +61,10 @@ export function behaviorCode(b: string) {
   return b.slice(0, 3)
 }
 
-export const INCIDENT_STATUS: Record<string, { label: string; active: boolean }> = {
+export const INCIDENT_STATUS: Record<
+  string,
+  { label: string; active: boolean }
+> = {
   OPEN: { label: "Mới", active: true },
   ACKNOWLEDGED: { label: "Đã tiếp nhận", active: true },
   ESCALATED: { label: "Đã chuyển cấp", active: true },
@@ -65,16 +91,47 @@ export const SESSION_STATUS: Record<string, { label: string; tone: string }> = {
 }
 
 /** Hành động chuyển trạng thái ca thi hợp lệ (khớp SESSION_ACTIONS ở Core) */
-export const SESSION_ACTIONS: Record<string, { label: string; from: string[]; danger?: boolean; perm: "exam.plan" | "session.operate" | "session.seal" }> = {
+export const SESSION_ACTIONS: Record<
+  string,
+  {
+    label: string
+    from: string[]
+    danger?: boolean
+    perm: "exam.plan" | "session.operate" | "session.seal"
+  }
+> = {
   schedule: { label: "Lên lịch", from: ["DRAFT"], perm: "exam.plan" },
-  open_checkin: { label: "Mở điểm danh", from: ["SCHEDULED"], perm: "session.operate" },
-  start: { label: "Bắt đầu thi", from: ["SCHEDULED", "CHECK_IN"], perm: "session.operate" },
+  open_checkin: {
+    label: "Mở điểm danh",
+    from: ["SCHEDULED"],
+    perm: "session.operate",
+  },
+  start: {
+    label: "Bắt đầu thi",
+    from: ["SCHEDULED", "CHECK_IN"],
+    perm: "session.operate",
+  },
   pause: { label: "Tạm dừng", from: ["IN_PROGRESS"], perm: "session.operate" },
   resume: { label: "Tiếp tục", from: ["PAUSED"], perm: "session.operate" },
-  end: { label: "Kết thúc ca thi", from: ["IN_PROGRESS", "PAUSED"], danger: true, perm: "session.operate" },
-  seal: { label: "Niêm phong bằng chứng", from: ["ENDED"], danger: true, perm: "session.seal" },
+  end: {
+    label: "Kết thúc ca thi",
+    from: ["IN_PROGRESS", "PAUSED"],
+    danger: true,
+    perm: "session.operate",
+  },
+  seal: {
+    label: "Niêm phong bằng chứng",
+    from: ["ENDED"],
+    danger: true,
+    perm: "session.seal",
+  },
   archive: { label: "Lưu trữ", from: ["SEALED"], perm: "exam.plan" },
-  cancel: { label: "Hủy ca thi", from: ["DRAFT", "SCHEDULED"], danger: true, perm: "exam.plan" },
+  cancel: {
+    label: "Hủy ca thi",
+    from: ["DRAFT", "SCHEDULED"],
+    danger: true,
+    perm: "exam.plan",
+  },
 }
 
 export const FAMILY: Record<string, string> = {
@@ -102,7 +159,8 @@ export const ROLE: Record<string, string> = {
 export function riskColor(p: number): string {
   const v = Math.max(0, Math.min(1, p))
   if (v < 0.15) return "color-mix(in oklab, var(--muted) 100%, transparent)"
-  if (v < 0.35) return `color-mix(in oklab, var(--sev-low) ${Math.round(30 + v * 120)}%, var(--muted))`
+  if (v < 0.35)
+    return `color-mix(in oklab, var(--sev-low) ${Math.round(30 + v * 120)}%, var(--muted))`
   if (v < 0.5) return "color-mix(in oklab, var(--sev-medium) 55%, var(--muted))"
   if (v < 0.75) return "color-mix(in oklab, var(--sev-high) 70%, var(--muted))"
   return "var(--sev-critical)"

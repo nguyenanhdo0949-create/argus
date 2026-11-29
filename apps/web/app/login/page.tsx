@@ -8,9 +8,18 @@ import { SeatScan } from "@/components/brand/seat-scan"
 import { Wordmark } from "@/components/brand/wordmark"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
+import {
+  Field,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp"
+import {
+  InputOTP,
+  InputOTPGroup,
+  InputOTPSlot,
+} from "@/components/ui/input-otp"
 import { Spinner } from "@/components/ui/spinner"
 import { errorMessage } from "@/lib/api/client"
 import { useAuth } from "@/lib/auth"
@@ -35,7 +44,8 @@ function Login() {
   const [busy, setBusy] = React.useState(false)
 
   React.useEffect(() => {
-    if (status === "authenticated") router.replace(next.startsWith("/") ? next : "/")
+    if (status === "authenticated")
+      router.replace(next.startsWith("/") ? next : "/")
   }, [status, next, router])
 
   async function onPassword(e: React.FormEvent<HTMLFormElement>) {
@@ -44,7 +54,11 @@ function Login() {
     setBusy(true)
     setError(null)
     try {
-      const r = await login(String(f.get("org")).trim(), String(f.get("username")).trim(), String(f.get("password")))
+      const r = await login(
+        String(f.get("org")).trim(),
+        String(f.get("username")).trim(),
+        String(f.get("password"))
+      )
       if (r.kind === "mfa") {
         setMfaToken(r.mfaToken)
         setStep("mfa")
@@ -71,13 +85,19 @@ function Login() {
 
   return (
     <main className="grid min-h-svh lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-      <section className="relative hidden flex-col justify-between overflow-hidden border-r bg-sidebar p-10 lg:flex" aria-hidden="true">
+      <section
+        className="relative hidden flex-col justify-between overflow-hidden border-r bg-sidebar p-10 lg:flex"
+        aria-hidden="true"
+      >
         <Wordmark />
         <SeatScan className="mx-auto w-full max-w-md" />
         <div className="flex max-w-md flex-col gap-2">
-          <p className="text-lg font-medium text-foreground">Mỗi cảnh báo đều có bằng chứng, mỗi bằng chứng đều kiểm chứng được.</p>
+          <p className="text-lg font-medium text-foreground">
+            Mỗi cảnh báo đều có bằng chứng, mỗi bằng chứng đều kiểm chứng được.
+          </p>
           <p className="text-sm text-muted-foreground">
-            Video được xử lý tại điểm thi. Chỉ sự kiện và đoạn clip đã băm SHA-256 được gửi về để hội đồng xem xét.
+            Video được xử lý tại điểm thi. Chỉ sự kiện và đoạn clip đã băm
+            SHA-256 được gửi về để hội đồng xem xét.
           </p>
         </div>
       </section>
@@ -97,7 +117,9 @@ function Login() {
             >
               <div className="flex flex-col gap-1">
                 <h1 className="text-2xl font-semibold">Đăng nhập</h1>
-                <p className="text-sm text-muted-foreground">Dùng tài khoản do quản trị tổ chức cấp.</p>
+                <p className="text-sm text-muted-foreground">
+                  Dùng tài khoản do quản trị tổ chức cấp.
+                </p>
               </div>
               {error && (
                 <Alert variant="destructive" role="alert">
@@ -107,16 +129,38 @@ function Login() {
               <FieldGroup>
                 <Field>
                   <FieldLabel htmlFor="org">Mã tổ chức</FieldLabel>
-                  <Input id="org" name="org" defaultValue="DEMO" autoComplete="organization" required className="uppercase" />
+                  <Input
+                    id="org"
+                    name="org"
+                    defaultValue="DEMO"
+                    autoComplete="organization"
+                    required
+                    className="uppercase"
+                  />
                 </Field>
                 <Field>
                   <FieldLabel htmlFor="username">Tên đăng nhập</FieldLabel>
-                  <Input id="username" name="username" autoComplete="username" required autoFocus />
+                  <Input
+                    id="username"
+                    name="username"
+                    autoComplete="username"
+                    required
+                    autoFocus
+                  />
                 </Field>
                 <Field>
                   <FieldLabel htmlFor="password">Mật khẩu</FieldLabel>
-                  <Input id="password" name="password" type="password" autoComplete="current-password" required />
-                  <FieldDescription>Nhập sai nhiều lần sẽ bị khóa tạm thời, thời gian khóa tăng dần.</FieldDescription>
+                  <Input
+                    id="password"
+                    name="password"
+                    type="password"
+                    autoComplete="current-password"
+                    required
+                  />
+                  <FieldDescription>
+                    Nhập sai nhiều lần sẽ bị khóa tạm thời, thời gian khóa tăng
+                    dần.
+                  </FieldDescription>
                 </Field>
               </FieldGroup>
               <Button type="submit" size="lg" disabled={busy}>
@@ -138,7 +182,9 @@ function Login() {
                   <ShieldCheckIcon className="text-primary" aria-hidden />
                   Xác thực hai lớp
                 </h1>
-                <p className="text-sm text-muted-foreground">Nhập mã 6 số trong ứng dụng xác thực của bạn.</p>
+                <p className="text-sm text-muted-foreground">
+                  Nhập mã 6 số trong ứng dụng xác thực của bạn.
+                </p>
               </div>
               {error && (
                 <Alert variant="destructive" role="alert">
@@ -167,11 +213,21 @@ function Login() {
                 </InputOTP>
               </Field>
               <div className="flex gap-2">
-                <Button type="submit" size="lg" disabled={busy || code.length < 6} className="flex-1">
+                <Button
+                  type="submit"
+                  size="lg"
+                  disabled={busy || code.length < 6}
+                  className="flex-1"
+                >
                   {busy ? <Spinner data-icon="inline-start" /> : null}
                   Xác thực
                 </Button>
-                <Button type="button" size="lg" variant="ghost" onClick={() => setStep("password")}>
+                <Button
+                  type="button"
+                  size="lg"
+                  variant="ghost"
+                  onClick={() => setStep("password")}
+                >
                   <ArrowClockwiseIcon data-icon="inline-start" />
                   Quay lại
                 </Button>
@@ -179,7 +235,8 @@ function Login() {
             </form>
           )}
           <p className="text-xs text-muted-foreground">
-            Phiên đăng nhập hết hạn sau 15 phút không hoạt động và được gia hạn tự động khi bạn đang dùng.
+            Phiên đăng nhập hết hạn sau 15 phút không hoạt động và được gia hạn
+            tự động khi bạn đang dùng.
           </p>
         </div>
       </section>

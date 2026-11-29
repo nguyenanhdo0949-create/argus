@@ -1,6 +1,13 @@
 "use client"
 
-import { CameraIcon, FileArrowUpIcon, PlusIcon, TrashIcon, UploadSimpleIcon, UserFocusIcon } from "@phosphor-icons/react"
+import {
+  CameraIcon,
+  FileArrowUpIcon,
+  PlusIcon,
+  TrashIcon,
+  UploadSimpleIcon,
+  UserFocusIcon,
+} from "@phosphor-icons/react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import * as React from "react"
 import { toast } from "sonner"
@@ -9,15 +16,47 @@ import { PageHeader } from "@/components/page-header"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import {
+  Field,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { api, errorMessage, getAccessToken, postForm, unwrap, type Schemas } from "@/lib/api/client"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import {
+  api,
+  errorMessage,
+  getAccessToken,
+  postForm,
+  unwrap,
+  type Schemas,
+} from "@/lib/api/client"
 import { useAuth } from "@/lib/auth"
 
 type Candidate = Schemas["CandidateOut"]
@@ -33,7 +72,12 @@ export default function CandidatesPage() {
   }, [q])
   const list = useQuery({
     queryKey: ["candidates", debounced],
-    queryFn: () => unwrap(api.GET("/api/v1/candidates", { params: { query: { q: debounced || undefined, limit: 500 } } })),
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/candidates", {
+          params: { query: { q: debounced || undefined, limit: 500 } },
+        })
+      ),
   })
   const [create, setCreate] = React.useState(false)
   const [importing, setImporting] = React.useState(false)
@@ -59,7 +103,13 @@ export default function CandidatesPage() {
           )
         }
       />
-      <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm theo số báo danh hoặc họ tên" className="max-w-sm" aria-label="Tìm thí sinh" />
+      <Input
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder="Tìm theo số báo danh hoặc họ tên"
+        className="max-w-sm"
+        aria-label="Tìm thí sinh"
+      />
       <div className="border">
         <Table>
           <TableHeader>
@@ -80,12 +130,28 @@ export default function CandidatesPage() {
               </TableRow>
             )}
             {(list.data ?? []).map((c) => (
-              <TableRow key={c.id} tabIndex={0} className="cursor-pointer" onClick={() => setCurrent(c)} onKeyDown={(e) => e.key === "Enter" && setCurrent(c)}>
+              <TableRow
+                key={c.id}
+                tabIndex={0}
+                className="cursor-pointer"
+                onClick={() => setCurrent(c)}
+                onKeyDown={(e) => e.key === "Enter" && setCurrent(c)}
+              >
                 <TableCell className="font-mono">{c.code}</TableCell>
                 <TableCell className="font-medium">{c.full_name}</TableCell>
                 <TableCell>{c.class_group ?? "—"}</TableCell>
-                <TableCell>{c.has_template ? <Badge variant="ok">Đã đăng ký</Badge> : <Badge variant="outline">Chưa</Badge>}</TableCell>
-                <TableCell className="text-xs text-muted-foreground">{(c.consents ?? []).map((x) => CONSENT_LABEL[x] ?? x).join(", ") || "—"}</TableCell>
+                <TableCell>
+                  {c.has_template ? (
+                    <Badge variant="ok">Đã đăng ký</Badge>
+                  ) : (
+                    <Badge variant="outline">Chưa</Badge>
+                  )}
+                </TableCell>
+                <TableCell className="text-xs text-muted-foreground">
+                  {(c.consents ?? [])
+                    .map((x) => CONSENT_LABEL[x] ?? x)
+                    .join(", ") || "—"}
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -104,7 +170,13 @@ const CONSENT_LABEL: Record<string, string> = {
   AUDIO_MONITORING: "Ghi âm",
 }
 
-function CreateDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+function CreateDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean
+  onOpenChange: (v: boolean) => void
+}) {
   const qc = useQueryClient()
   const m = useMutation({
     mutationFn: (f: FormData) =>
@@ -131,7 +203,9 @@ function CreateDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v:
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Thêm thí sinh</DialogTitle>
-          <DialogDescription>Thông tin định danh được mã hóa phong bì AES-256-GCM trước khi lưu.</DialogDescription>
+          <DialogDescription>
+            Thông tin định danh được mã hóa phong bì AES-256-GCM trước khi lưu.
+          </DialogDescription>
         </DialogHeader>
         <form
           id="cand-form"
@@ -162,7 +236,12 @@ function CreateDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v:
               </Field>
               <Field>
                 <FieldLabel htmlFor="nid">Số CCCD</FieldLabel>
-                <Input id="nid" name="nid" inputMode="numeric" pattern="\d{9}|\d{12}" />
+                <Input
+                  id="nid"
+                  name="nid"
+                  inputMode="numeric"
+                  pattern="\d{9}|\d{12}"
+                />
               </Field>
             </div>
           </FieldGroup>
@@ -180,7 +259,13 @@ function CreateDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v:
   )
 }
 
-function ImportDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+function ImportDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean
+  onOpenChange: (v: boolean) => void
+}) {
   const qc = useQueryClient()
   const [file, setFile] = React.useState<File | null>(null)
   const [report, setReport] = React.useState<ImportReport | null>(null)
@@ -188,12 +273,17 @@ function ImportDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v:
     mutationFn: (dry: boolean) => {
       const f = new FormData()
       f.append("file", file!)
-      return postForm<ImportReport>(`/api/v1/candidates/import?dry_run=${dry}`, f)
+      return postForm<ImportReport>(
+        `/api/v1/candidates/import?dry_run=${dry}`,
+        f
+      )
     },
     onSuccess: (r) => {
       setReport(r)
       if (!r.dry_run) {
-        toast.success(`Đã nhập: ${r.created} mới, ${r.updated} cập nhật, ${r.skipped} bỏ qua.`)
+        toast.success(
+          `Đã nhập: ${r.created} mới, ${r.updated} cập nhật, ${r.skipped} bỏ qua.`
+        )
         void qc.invalidateQueries({ queryKey: ["candidates"] })
       }
     },
@@ -212,21 +302,29 @@ function ImportDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v:
         <DialogHeader>
           <DialogTitle>Nhập thí sinh từ Excel/CSV</DialogTitle>
           <DialogDescription>
-            Cột nhận diện: số báo danh, họ tên, lớp, ngày sinh, CCCD (chấp nhận tên cột tiếng Việt hoặc tiếng Anh). Bước 1 chỉ kiểm tra, chưa ghi.
+            Cột nhận diện: số báo danh, họ tên, lớp, ngày sinh, CCCD (chấp nhận
+            tên cột tiếng Việt hoặc tiếng Anh). Bước 1 chỉ kiểm tra, chưa ghi.
           </DialogDescription>
         </DialogHeader>
         <Field>
           <FieldLabel htmlFor="file">Tệp</FieldLabel>
-          <Input id="file" type="file" accept=".csv,.xlsx" onChange={(e) => {
-            setFile(e.target.files?.[0] ?? null)
-            setReport(null)
-          }} />
+          <Input
+            id="file"
+            type="file"
+            accept=".csv,.xlsx"
+            onChange={(e) => {
+              setFile(e.target.files?.[0] ?? null)
+              setReport(null)
+            }}
+          />
           <FieldDescription>Tối đa 10 MB.</FieldDescription>
         </Field>
         {report && (
           <Alert variant={report.errors.length ? "destructive" : "default"}>
             <AlertTitle>
-              {report.dry_run ? "Kết quả kiểm tra" : "Đã nhập"}: {report.total_rows} dòng — {report.created} mới, {report.updated} cập nhật, {report.skipped} bỏ qua
+              {report.dry_run ? "Kết quả kiểm tra" : "Đã nhập"}:{" "}
+              {report.total_rows} dòng — {report.created} mới, {report.updated}{" "}
+              cập nhật, {report.skipped} bỏ qua
             </AlertTitle>
             {report.errors.length > 0 && (
               <AlertDescription>
@@ -242,10 +340,17 @@ function ImportDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v:
           </Alert>
         )}
         <DialogFooter>
-          <Button variant="outline" disabled={!file || run.isPending} onClick={() => run.mutate(true)}>
+          <Button
+            variant="outline"
+            disabled={!file || run.isPending}
+            onClick={() => run.mutate(true)}
+          >
             Kiểm tra tệp
           </Button>
-          <Button disabled={!file || !report?.dry_run || run.isPending} onClick={() => run.mutate(false)}>
+          <Button
+            disabled={!file || !report?.dry_run || run.isPending}
+            onClick={() => run.mutate(false)}
+          >
             {run.isPending && <Spinner data-icon="inline-start" />}
             <UploadSimpleIcon data-icon="inline-start" />
             Nhập dữ liệu
@@ -256,12 +361,21 @@ function ImportDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v:
   )
 }
 
-function CandidateSheet({ candidate, onClose }: { candidate: Candidate | null; onClose: () => void }) {
+function CandidateSheet({
+  candidate,
+  onClose,
+}: {
+  candidate: Candidate | null
+  onClose: () => void
+}) {
   const { can } = useAuth()
   const qc = useQueryClient()
   const texts = useQuery({
     queryKey: ["consent-texts"],
-    queryFn: async () => (await unwrap(api.GET("/api/v1/candidates/consent-texts/current"))) as Record<string, { version: string; text: string }>,
+    queryFn: async () =>
+      (await unwrap(
+        api.GET("/api/v1/candidates/consent-texts/current")
+      )) as Record<string, { version: string; text: string }>,
     staleTime: Infinity,
   })
   const [thumb, setThumb] = React.useState<string | null>(null)
@@ -271,7 +385,9 @@ function CandidateSheet({ candidate, onClose }: { candidate: Candidate | null; o
     let url: string | null = null
     let alive = true
     if (candidate?.has_template && can("biometric.enroll")) {
-      fetch(`/api/v1/candidates/${candidate.id}/thumbnail`, { headers: { Authorization: `Bearer ${getAccessToken() ?? ""}` } })
+      fetch(`/api/v1/candidates/${candidate.id}/thumbnail`, {
+        headers: { Authorization: `Bearer ${getAccessToken() ?? ""}` },
+      })
         .then((r) => (r.ok ? r.blob() : null))
         .then((b) => {
           if (b && alive) {
@@ -289,15 +405,26 @@ function CandidateSheet({ candidate, onClose }: { candidate: Candidate | null; o
   }, [candidate, can])
 
   const consent = useMutation({
-    mutationFn: (v: { purpose: "BIOMETRIC_VERIFICATION" | "VIDEO_MONITORING" | "AUDIO_MONITORING"; granted: boolean }) =>
+    mutationFn: (v: {
+      purpose:
+        "BIOMETRIC_VERIFICATION" | "VIDEO_MONITORING" | "AUDIO_MONITORING"
+      granted: boolean
+    }) =>
       unwrap(
         api.POST("/api/v1/candidates/{candidate_id}/consents", {
           params: { path: { candidate_id: candidate!.id } },
-          body: { ...v, text_version: texts.data?.[v.purpose]?.version ?? "v1" },
+          body: {
+            ...v,
+            text_version: texts.data?.[v.purpose]?.version ?? "v1",
+          },
         })
       ),
     onSuccess: (_, v) => {
-      toast.success(v.granted ? "Đã ghi nhận đồng ý (kèm phiên bản văn bản)." : "Đã ghi nhận rút lại đồng ý — mẫu sinh trắc (nếu có) đã bị xóa.")
+      toast.success(
+        v.granted
+          ? "Đã ghi nhận đồng ý (kèm phiên bản văn bản)."
+          : "Đã ghi nhận rút lại đồng ý — mẫu sinh trắc (nếu có) đã bị xóa."
+      )
       refresh()
       onClose()
     },
@@ -307,10 +434,15 @@ function CandidateSheet({ candidate, onClose }: { candidate: Candidate | null; o
     mutationFn: (file: Blob) => {
       const f = new FormData()
       f.append("image", file, "face.jpg")
-      return postForm<{ quality: number; face_px: number; yaw_deg: number }>(`/api/v1/candidates/${candidate!.id}/enrollment`, f)
+      return postForm<{ quality: number; face_px: number; yaw_deg: number }>(
+        `/api/v1/candidates/${candidate!.id}/enrollment`,
+        f
+      )
     },
     onSuccess: (r) => {
-      toast.success(`Đã đăng ký khuôn mặt — chất lượng ${(r.quality * 100).toFixed(0)}%, mặt ${r.face_px}px, lệch ${r.yaw_deg.toFixed(0)}°.`)
+      toast.success(
+        `Đã đăng ký khuôn mặt — chất lượng ${(r.quality * 100).toFixed(0)}%, mặt ${r.face_px}px, lệch ${r.yaw_deg.toFixed(0)}°.`
+      )
       refresh()
       onClose()
     },
@@ -326,40 +458,76 @@ function CandidateSheet({ candidate, onClose }: { candidate: Candidate | null; o
           <>
             <SheetHeader className="border-b">
               <SheetTitle>{candidate.full_name}</SheetTitle>
-              <SheetDescription className="font-mono">{candidate.code}</SheetDescription>
+              <SheetDescription className="font-mono">
+                {candidate.code}
+              </SheetDescription>
             </SheetHeader>
             <div className="flex flex-col gap-5 p-4">
               <section className="flex flex-col gap-2">
-                <h3 className="text-sm font-semibold">Đồng ý xử lý dữ liệu cá nhân</h3>
-                <p className="text-xs text-muted-foreground">Theo Luật Bảo vệ dữ liệu cá nhân 2025: thu thập sinh trắc chỉ khi có đồng ý rõ ràng, có thể rút lại bất cứ lúc nào.</p>
-                {(["BIOMETRIC_VERIFICATION", "VIDEO_MONITORING"] as const).map((p) => {
-                  const granted = (candidate.consents ?? []).includes(p)
-                  return (
-                    <div key={p} className="flex flex-col gap-2 border p-3">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-medium">{CONSENT_LABEL[p]}</span>
-                        {granted ? <Badge variant="ok">Đã đồng ý</Badge> : <Badge variant="outline">Chưa</Badge>}
+                <h3 className="text-sm font-semibold">
+                  Đồng ý xử lý dữ liệu cá nhân
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  Theo Luật Bảo vệ dữ liệu cá nhân 2025: thu thập sinh trắc chỉ
+                  khi có đồng ý rõ ràng, có thể rút lại bất cứ lúc nào.
+                </p>
+                {(["BIOMETRIC_VERIFICATION", "VIDEO_MONITORING"] as const).map(
+                  (p) => {
+                    const granted = (candidate.consents ?? []).includes(p)
+                    return (
+                      <div key={p} className="flex flex-col gap-2 border p-3">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-medium">
+                            {CONSENT_LABEL[p]}
+                          </span>
+                          {granted ? (
+                            <Badge variant="ok">Đã đồng ý</Badge>
+                          ) : (
+                            <Badge variant="outline">Chưa</Badge>
+                          )}
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          {texts.data?.[p]?.text}
+                        </p>
+                        {can("biometric.enroll") && (
+                          <Button
+                            size="sm"
+                            variant={granted ? "outline" : "secondary"}
+                            className="self-start"
+                            disabled={consent.isPending}
+                            onClick={() =>
+                              consent.mutate({ purpose: p, granted: !granted })
+                            }
+                          >
+                            {granted ? "Ghi nhận rút lại" : "Ghi nhận đồng ý"}
+                          </Button>
+                        )}
                       </div>
-                      <p className="text-xs text-muted-foreground">{texts.data?.[p]?.text}</p>
-                      {can("biometric.enroll") && (
-                        <Button size="sm" variant={granted ? "outline" : "secondary"} className="self-start" disabled={consent.isPending} onClick={() => consent.mutate({ purpose: p, granted: !granted })}>
-                          {granted ? "Ghi nhận rút lại" : "Ghi nhận đồng ý"}
-                        </Button>
-                      )}
-                    </div>
-                  )
-                })}
+                    )
+                  }
+                )}
               </section>
               <Separator />
               <section className="flex flex-col gap-3">
                 <h3 className="text-sm font-semibold">Mẫu khuôn mặt</h3>
                 {thumb ? (
                   // eslint-disable-next-line @next/next/no-img-element -- ảnh thu nhỏ 112px từ API có xác thực
-                  <img src={thumb} alt={`Ảnh đăng ký của ${candidate.full_name}`} className="size-28 border object-cover" />
+                  <img
+                    src={thumb}
+                    alt={`Ảnh đăng ký của ${candidate.full_name}`}
+                    className="size-28 border object-cover"
+                  />
                 ) : (
-                  <p className="text-sm text-muted-foreground">{candidate.has_template ? "Đã có mẫu (ảnh thu nhỏ cần quyền đăng ký sinh trắc)." : "Chưa đăng ký."}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {candidate.has_template
+                      ? "Đã có mẫu (ảnh thu nhỏ cần quyền đăng ký sinh trắc)."
+                      : "Chưa đăng ký."}
+                  </p>
                 )}
-                {can("biometric.enroll") && (candidate.consents ?? []).includes("BIOMETRIC_VERIFICATION") ? (
+                {can("biometric.enroll") &&
+                (candidate.consents ?? []).includes(
+                  "BIOMETRIC_VERIFICATION"
+                ) ? (
                   <div className="flex flex-wrap gap-2">
                     <input
                       ref={fileRef}
@@ -374,8 +542,16 @@ function CandidateSheet({ candidate, onClose }: { candidate: Candidate | null; o
                         e.target.value = ""
                       }}
                     />
-                    <Button variant="outline" disabled={enroll.isPending} onClick={() => fileRef.current?.click()}>
-                      {enroll.isPending ? <Spinner data-icon="inline-start" /> : <UserFocusIcon data-icon="inline-start" />}
+                    <Button
+                      variant="outline"
+                      disabled={enroll.isPending}
+                      onClick={() => fileRef.current?.click()}
+                    >
+                      {enroll.isPending ? (
+                        <Spinner data-icon="inline-start" />
+                      ) : (
+                        <UserFocusIcon data-icon="inline-start" />
+                      )}
                       Tải ảnh chân dung
                     </Button>
                     <Button variant="outline" onClick={() => setCapture(true)}>
@@ -383,19 +559,39 @@ function CandidateSheet({ candidate, onClose }: { candidate: Candidate | null; o
                       Chụp từ camera
                     </Button>
                     {candidate.has_template && (
-                      <Button variant="ghost" onClick={() => consent.mutate({ purpose: "BIOMETRIC_VERIFICATION", granted: false })}>
+                      <Button
+                        variant="ghost"
+                        onClick={() =>
+                          consent.mutate({
+                            purpose: "BIOMETRIC_VERIFICATION",
+                            granted: false,
+                          })
+                        }
+                      >
                         <TrashIcon data-icon="inline-start" />
                         Xóa mẫu
                       </Button>
                     )}
                   </div>
                 ) : (
-                  can("biometric.enroll") && <p className="text-xs text-muted-foreground">Cần ghi nhận đồng ý sinh trắc học trước khi đăng ký khuôn mặt.</p>
+                  can("biometric.enroll") && (
+                    <p className="text-xs text-muted-foreground">
+                      Cần ghi nhận đồng ý sinh trắc học trước khi đăng ký khuôn
+                      mặt.
+                    </p>
+                  )
                 )}
-                <p className="text-xs text-muted-foreground">Ảnh chính diện, đủ sáng, mặt ≥ 160 px. Hệ thống từ chối ảnh chất lượng thấp và chỉ lưu đặc trưng đã mã hóa.</p>
+                <p className="text-xs text-muted-foreground">
+                  Ảnh chính diện, đủ sáng, mặt ≥ 160 px. Hệ thống từ chối ảnh
+                  chất lượng thấp và chỉ lưu đặc trưng đã mã hóa.
+                </p>
               </section>
             </div>
-            <CaptureDialog open={capture} onOpenChange={setCapture} onCapture={(b) => enroll.mutate(b)} />
+            <CaptureDialog
+              open={capture}
+              onOpenChange={setCapture}
+              onCapture={(b) => enroll.mutate(b)}
+            />
           </>
         )}
       </SheetContent>
@@ -404,14 +600,25 @@ function CandidateSheet({ candidate, onClose }: { candidate: Candidate | null; o
 }
 
 /** Chụp ảnh từ webcam — chỉ bật khi người vận hành bấm mở hộp thoại; tắt ngay khi đóng. */
-function CaptureDialog({ open, onOpenChange, onCapture }: { open: boolean; onOpenChange: (v: boolean) => void; onCapture: (b: Blob) => void }) {
+function CaptureDialog({
+  open,
+  onOpenChange,
+  onCapture,
+}: {
+  open: boolean
+  onOpenChange: (v: boolean) => void
+  onCapture: (b: Blob) => void
+}) {
   const video = React.useRef<HTMLVideoElement>(null)
   const [error, setError] = React.useState<string | null>(null)
   React.useEffect(() => {
     if (!open) return
     let stream: MediaStream | null = null
     navigator.mediaDevices
-      ?.getUserMedia({ video: { width: 1280, height: 720, facingMode: "user" }, audio: false })
+      ?.getUserMedia({
+        video: { width: 1280, height: 720, facingMode: "user" },
+        audio: false,
+      })
       .then((s) => {
         stream = s
         if (video.current) video.current.srcObject = s
@@ -426,26 +633,44 @@ function CaptureDialog({ open, onOpenChange, onCapture }: { open: boolean; onOpe
     c.width = v.videoWidth
     c.height = v.videoHeight
     c.getContext("2d")?.drawImage(v, 0, 0)
-    c.toBlob((b) => {
-      if (b) {
-        onCapture(b)
-        onOpenChange(false)
-      }
-    }, "image/jpeg", 0.92)
+    c.toBlob(
+      (b) => {
+        if (b) {
+          onCapture(b)
+          onOpenChange(false)
+        }
+      },
+      "image/jpeg",
+      0.92
+    )
   }
   return (
-    <Dialog open={open} onOpenChange={(o) => { setError(null); onOpenChange(o) }}>
+    <Dialog
+      open={open}
+      onOpenChange={(o) => {
+        setError(null)
+        onOpenChange(o)
+      }}
+    >
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Chụp ảnh đăng ký</DialogTitle>
-          <DialogDescription>Thí sinh nhìn thẳng camera, bỏ khẩu trang và kính râm.</DialogDescription>
+          <DialogDescription>
+            Thí sinh nhìn thẳng camera, bỏ khẩu trang và kính râm.
+          </DialogDescription>
         </DialogHeader>
         {error ? (
           <Alert variant="destructive">
             <AlertDescription>Không mở được camera: {error}</AlertDescription>
           </Alert>
         ) : (
-          <video ref={video} autoPlay playsInline muted className="aspect-video w-full bg-black object-contain" />
+          <video
+            ref={video}
+            autoPlay
+            playsInline
+            muted
+            className="aspect-video w-full bg-black object-contain"
+          />
         )}
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>

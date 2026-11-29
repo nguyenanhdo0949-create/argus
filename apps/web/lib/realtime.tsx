@@ -13,7 +13,10 @@ import { getAccessToken, refreshAccessToken } from "@/lib/api/client"
 import { useAuth } from "@/lib/auth"
 
 export type LinkState = "offline" | "connecting" | "live"
-export type RtMessage = { channel: string; data: { type?: string; [k: string]: unknown } }
+export type RtMessage = {
+  channel: string
+  data: { type?: string; [k: string]: unknown }
+}
 type Listener = (m: RtMessage) => void
 
 type Ctx = {
@@ -34,7 +37,8 @@ function wsUrl() {
 export function RealtimeProvider({ children }: { children: React.ReactNode }) {
   const { status, user } = useAuth()
   // Phiên bị hạn chế (mật khẩu tạm / chưa bật MFA bắt buộc): Core từ chối kênh realtime ⇒ không kết nối
-  const restricted = !!user && (user.must_change_password || user.mfa_setup_required)
+  const restricted =
+    !!user && (user.must_change_password || user.mfa_setup_required)
   const qc = useQueryClient()
   const [state, setState] = React.useState<LinkState>("offline")
   const listeners = React.useRef(new Map<string, Set<Listener>>())
@@ -56,9 +60,15 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
       setState("connecting")
       const ws = new WebSocket(wsUrl())
       sock.current = ws
-      ws.onopen = () => ws.send(JSON.stringify({ type: "auth", token: getAccessToken() ?? "" }))
+      ws.onopen = () =>
+        ws.send(JSON.stringify({ type: "auth", token: getAccessToken() ?? "" }))
       ws.onmessage = (ev) => {
-        let msg: { type?: string; channel?: string; data?: RtMessage["data"]; error?: string }
+        let msg: {
+          type?: string
+          channel?: string
+          data?: RtMessage["data"]
+          error?: string
+        }
         try {
           msg = JSON.parse(String(ev.data))
         } catch {
@@ -67,7 +77,8 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
         if (msg.type === "ready") {
           attempt = 0
           setState("live")
-          for (const ch of listeners.current.keys()) ws.send(JSON.stringify({ type: "subscribe", channel: ch }))
+          for (const ch of listeners.current.keys())
+            ws.send(JSON.stringify({ type: "subscribe", channel: ch }))
         } else if (msg.type === "event" && msg.channel && msg.data) {
           const m = { channel: msg.channel, data: msg.data }
           const kind = String(msg.data.type ?? "")
@@ -85,7 +96,9 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
         if (stopped) return
         setState("offline")
         attempt += 1
-        const delay = Math.min(30_000, 1000 * 2 ** Math.min(attempt, 5)) * (0.75 + Math.random() / 2)
+        const delay =
+          Math.min(30_000, 1000 * 2 ** Math.min(attempt, 5)) *
+          (0.75 + Math.random() / 2)
         timer = setTimeout(connect, delay)
       }
     }
@@ -122,7 +135,11 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
   )
 
   const value = React.useMemo(() => ({ state, subscribe }), [state, subscribe])
-  return <RealtimeContext.Provider value={value}>{children}</RealtimeContext.Provider>
+  return (
+    <RealtimeContext.Provider value={value}>
+      {children}
+    </RealtimeContext.Provider>
+  )
 }
 
 export function useRealtime() {

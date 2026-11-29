@@ -5,7 +5,12 @@ import * as React from "react"
 
 import { IncidentWorkspace } from "@/components/incident/incident-workspace"
 import { Badge } from "@/components/ui/badge"
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty"
 import { Kbd } from "@/components/ui/kbd"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -28,21 +33,36 @@ export default function TriagePage() {
   })
   const items = React.useMemo(() => q.data ?? [], [q.data])
   const [selected, setSelected] = React.useState<string | null>(null)
-  const current = selected && items.some((i) => i.id === selected) ? selected : (items[0]?.id ?? null)
+  const current =
+    selected && items.some((i) => i.id === selected)
+      ? selected
+      : (items[0]?.id ?? null)
   const listRef = React.useRef<HTMLOListElement>(null)
 
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null
-      if (e.ctrlKey || e.metaKey || e.altKey || (t && ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName)) || document.querySelector("[role=dialog]")) return
+      if (
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
+        (t && ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName)) ||
+        document.querySelector("[role=dialog]")
+      )
+        return
       const k = e.key.toLowerCase()
       if (k !== "j" && k !== "k") return
       e.preventDefault()
       const idx = items.findIndex((i) => i.id === current)
-      const next = items[Math.min(items.length - 1, Math.max(0, idx + (k === "j" ? 1 : -1)))]
+      const next =
+        items[
+          Math.min(items.length - 1, Math.max(0, idx + (k === "j" ? 1 : -1)))
+        ]
       if (next) {
         setSelected(next.id)
-        listRef.current?.querySelector(`[data-id="${next.id}"]`)?.scrollIntoView({ block: "nearest" })
+        listRef.current
+          ?.querySelector(`[data-id="${next.id}"]`)
+          ?.scrollIntoView({ block: "nearest" })
       }
     }
     window.addEventListener("keydown", onKey)
@@ -57,10 +77,15 @@ export default function TriagePage() {
 
   return (
     <div className="grid min-h-0 flex-1 lg:grid-cols-[360px_minmax(0,1fr)]">
-      <aside className="flex min-h-0 flex-col border-r lg:h-[calc(100svh-3rem)]" aria-label="Hàng đợi vụ việc">
+      <aside
+        className="flex min-h-0 flex-col border-r lg:h-[calc(100svh-3rem)]"
+        aria-label="Hàng đợi vụ việc"
+      >
         <div className="flex items-center gap-2 border-b px-3 py-2.5">
           <h2 className="text-sm font-semibold">Chờ xử lý</h2>
-          <span className="text-sm tabular-nums text-muted-foreground">{items.length}</span>
+          <span className="text-sm text-muted-foreground tabular-nums">
+            {items.length}
+          </span>
           <span className="ml-auto flex items-center gap-1 text-xs text-muted-foreground">
             <Kbd>J</Kbd>
             <Kbd>K</Kbd> để chuyển
@@ -76,7 +101,9 @@ export default function TriagePage() {
           <Empty className="border-0">
             <EmptyHeader>
               <EmptyTitle>Hàng đợi trống</EmptyTitle>
-              <EmptyDescription>Mọi vụ việc trong phạm vi phụ trách của bạn đã được xử lý.</EmptyDescription>
+              <EmptyDescription>
+                Mọi vụ việc trong phạm vi phụ trách của bạn đã được xử lý.
+              </EmptyDescription>
             </EmptyHeader>
           </Empty>
         ) : (
@@ -93,21 +120,32 @@ export default function TriagePage() {
                       aria-current={active ? "true" : undefined}
                       className={cn(
                         "grid w-full grid-cols-[20px_1fr] gap-2 border-b px-3 py-2.5 text-left hover:bg-accent focus-visible:bg-accent focus-visible:outline-none",
-                        active && "bg-accent shadow-[inset_3px_0_0_var(--primary)]"
+                        active &&
+                          "bg-accent shadow-[inset_3px_0_0_var(--primary)]"
                       )}
                     >
-                      <span className="pt-0.5 font-mono text-xs tabular-nums text-muted-foreground">{idx + 1}</span>
+                      <span className="pt-0.5 font-mono text-xs text-muted-foreground tabular-nums">
+                        {idx + 1}
+                      </span>
                       <span className="flex min-w-0 flex-col gap-1">
-                        <span className="truncate text-sm font-medium">{i.behaviors.map((b) => BEHAVIOR[b] ?? b).join(", ")}</span>
+                        <span className="truncate text-sm font-medium">
+                          {i.behaviors.map((b) => BEHAVIOR[b] ?? b).join(", ")}
+                        </span>
                         <span className="flex items-center gap-2 text-xs text-muted-foreground">
-                          <Badge variant={sev.toLowerCase() as "low"}>{SEVERITY[sev].label}</Badge>
+                          <Badge variant={sev.toLowerCase() as "low"}>
+                            {SEVERITY[sev].label}
+                          </Badge>
                           <span className="text-foreground">{i.room_code}</span>
                           <span>{i.seat_label ?? "toàn phòng"}</span>
-                          <span className="ml-auto tabular-nums">{fmtRelative(i.opened_at, now)}</span>
+                          <span className="ml-auto tabular-nums">
+                            {fmtRelative(i.opened_at, now)}
+                          </span>
                         </span>
                         <span className="flex gap-3 text-xs text-muted-foreground">
                           <span>{INCIDENT_STATUS[i.status]?.label}</span>
-                          <span className="tabular-nums">P {fmtPct(i.p_cheat)}</span>
+                          <span className="tabular-nums">
+                            P {fmtPct(i.p_cheat)}
+                          </span>
                           <span className="tabular-nums" title="Điểm ưu tiên">
                             ưu tiên {i.priority.toFixed(2)}
                           </span>
@@ -121,15 +159,27 @@ export default function TriagePage() {
           </ScrollArea>
         )}
       </aside>
-      <section className="min-w-0 overflow-auto lg:h-[calc(100svh-3rem)]" aria-label="Vụ việc đang xem">
+      <section
+        className="min-w-0 overflow-auto lg:h-[calc(100svh-3rem)]"
+        aria-label="Vụ việc đang xem"
+      >
         {current ? (
-          <IncidentWorkspace key={current} id={current} onActed={(inc) => !["OPEN", "ACKNOWLEDGED"].includes(inc.status) && advance()} />
+          <IncidentWorkspace
+            key={current}
+            id={current}
+            onActed={(inc) =>
+              !["OPEN", "ACKNOWLEDGED"].includes(inc.status) && advance()
+            }
+          />
         ) : (
           !q.isLoading && (
             <Empty className="m-6 border">
               <EmptyHeader>
                 <EmptyTitle>Không có vụ việc cần xử lý</EmptyTitle>
-                <EmptyDescription>Khi Edge gửi cảnh báo mới, vụ việc sẽ xuất hiện ở đây kèm âm báo trên thiết bị giám thị.</EmptyDescription>
+                <EmptyDescription>
+                  Khi Edge gửi cảnh báo mới, vụ việc sẽ xuất hiện ở đây kèm âm
+                  báo trên thiết bị giám thị.
+                </EmptyDescription>
               </EmptyHeader>
             </Empty>
           )

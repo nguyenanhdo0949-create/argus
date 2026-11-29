@@ -39,7 +39,8 @@ export function readExamToken(): string | null {
 
 /** Gọi trong effect (không gọi lúc render: router của Next theo dõi history). */
 export function stripTokenFromUrl() {
-  if (/(?:^|[#&])t=/.test(window.location.hash)) history.replaceState(history.state, "", window.location.pathname)
+  if (/(?:^|[#&])t=/.test(window.location.hash))
+    history.replaceState(history.state, "", window.location.pathname)
 }
 
 export function clearExamToken() {
@@ -79,8 +80,19 @@ export class TelemetryQueue {
     for (const fn of this.listeners) fn(ok)
   }
 
-  push(kind: TelemetryKind, data: Record<string, string | number | boolean> = {}, durationMs?: number, at: Date = new Date()) {
-    this.q.push({ kind, at: at.toISOString(), duration_ms: durationMs === undefined ? null : Math.max(0, Math.round(durationMs)), data: { source: "exam_client", client_version: "web-1", ...data } })
+  push(
+    kind: TelemetryKind,
+    data: Record<string, string | number | boolean> = {},
+    durationMs?: number,
+    at: Date = new Date()
+  ) {
+    this.q.push({
+      kind,
+      at: at.toISOString(),
+      duration_ms:
+        durationMs === undefined ? null : Math.max(0, Math.round(durationMs)),
+      data: { source: "exam_client", client_version: "web-1", ...data },
+    })
     if (this.q.length > 500) this.q.splice(0, this.q.length - 500)
     if (this.q.length >= 20) void this.flush()
   }
@@ -98,7 +110,9 @@ export class TelemetryQueue {
     if (!this.q.length || Date.now() < this.backoffUntil) return
     const batch = this.q.slice(0, 200)
     try {
-      const { response } = await examApi.POST("/api/v1/telemetry", { body: { events: batch } })
+      const { response } = await examApi.POST("/api/v1/telemetry", {
+        body: { events: batch },
+      })
       if (response.ok || response.status === 422) {
         this.q.splice(0, batch.length) // 422 = lô hỏng: bỏ để không kẹt hàng đợi
         this.failures = 0
@@ -108,7 +122,8 @@ export class TelemetryQueue {
       throw new Error(String(response.status))
     } catch {
       this.failures += 1
-      this.backoffUntil = Date.now() + Math.min(60_000, 2000 * 2 ** this.failures)
+      this.backoffUntil =
+        Date.now() + Math.min(60_000, 2000 * 2 ** this.failures)
       this.emit(false)
     }
   }
@@ -126,7 +141,12 @@ const mad = (xs: number[]) => {
   return median(xs.map((x) => Math.abs(x - m)))
 }
 
-export type KeystrokeWindow = { n: number; dwellMs: number; flightMs: number; anomaly: number }
+export type KeystrokeWindow = {
+  n: number
+  dwellMs: number
+  flightMs: number
+  anomaly: number
+}
 
 /**
  * Hồ sơ nhịp gõ: thời gian giữ phím (dwell) và khoảng giữa hai lần nhấn (flight), thang log.
@@ -140,12 +160,19 @@ export class KeystrokeProfiler {
   private lastDown: number | null = null
   private dwell: number[] = []
   private flight: number[] = []
-  private base: { dwell: number[]; flight: number[] } = { dwell: [], flight: [] }
+  private base: { dwell: number[]; flight: number[] } = {
+    dwell: [],
+    flight: [],
+  }
   private baseReady = false
   static readonly BASE_N = 40
 
   keydown(e: KeyboardEvent) {
-    if (e.repeat || ["Shift", "Control", "Alt", "Meta", "CapsLock", "Tab"].includes(e.key)) return
+    if (
+      e.repeat ||
+      ["Shift", "Control", "Alt", "Meta", "CapsLock", "Tab"].includes(e.key)
+    )
+      return
     const t = e.timeStamp
     this.down.set(e.code, t)
     if (this.lastDown !== null) {
@@ -167,7 +194,11 @@ export class KeystrokeProfiler {
     const v = Math.log(ms)
     if (!this.baseReady) {
       this.base[kind].push(v)
-      if (this.base.dwell.length >= KeystrokeProfiler.BASE_N && this.base.flight.length >= KeystrokeProfiler.BASE_N) this.baseReady = true
+      if (
+        this.base.dwell.length >= KeystrokeProfiler.BASE_N &&
+        this.base.flight.length >= KeystrokeProfiler.BASE_N
+      )
+        this.baseReady = true
       return
     }
     ;(kind === "dwell" ? this.dwell : this.flight).push(v)
@@ -175,12 +206,21 @@ export class KeystrokeProfiler {
 
   /** Lấy và xóa cửa sổ hiện tại; null nếu chưa đủ nền hoặc cửa sổ < 15 lần gõ. */
   takeWindow(): KeystrokeWindow | null {
-    if (!this.baseReady || this.dwell.length < 15 || this.flight.length < 15) return null
-    const z = (cur: number[], base: number[]) => (median(cur) - median(base)) / (1.4826 * mad(base) / Math.sqrt(cur.length) + 0.05)
+    if (!this.baseReady || this.dwell.length < 15 || this.flight.length < 15)
+      return null
+    const z = (cur: number[], base: number[]) =>
+      (median(cur) - median(base)) /
+      ((1.4826 * mad(base)) / Math.sqrt(cur.length) + 0.05)
     const zd = z(this.dwell, this.base.dwell)
     const zf = z(this.flight, this.base.flight)
     const d = Math.sqrt((zd * zd + zf * zf) / 2)
-    const w = { n: this.dwell.length, dwellMs: Math.round(Math.exp(median(this.dwell))), flightMs: Math.round(Math.exp(median(this.flight))), anomaly: Math.round((1 - Math.exp(-Math.max(0, d - 2) / 2)) * 1000) / 1000 }
+    const w = {
+      n: this.dwell.length,
+      dwellMs: Math.round(Math.exp(median(this.dwell))),
+      flightMs: Math.round(Math.exp(median(this.flight))),
+      anomaly:
+        Math.round((1 - Math.exp(-Math.max(0, d - 2) / 2)) * 1000) / 1000,
+    }
     this.dwell = []
     this.flight = []
     return w

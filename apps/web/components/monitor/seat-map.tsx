@@ -22,13 +22,30 @@ export type SeatState = {
   p: number
 }
 
-export function seatStates(seats: PlanSeat[], incidents: Incident[]): SeatState[] {
+export function seatStates(
+  seats: PlanSeat[],
+  incidents: Incident[]
+): SeatState[] {
   const bySeat = new Map<string, Incident[]>()
-  for (const i of incidents) if (i.seat_id) bySeat.set(i.seat_id, [...(bySeat.get(i.seat_id) ?? []), i])
+  for (const i of incidents)
+    if (i.seat_id) bySeat.set(i.seat_id, [...(bySeat.get(i.seat_id) ?? []), i])
   return seats.map((seat) => {
     const list = bySeat.get(seat.seat_id) ?? []
-    const top = list.reduce<Incident | null>((a, b) => (!a || SEVERITY[severityOf(b.severity)].rank > SEVERITY[severityOf(a.severity)].rank ? b : a), null)
-    return { seat, incidents: list, severity: top ? severityOf(top.severity) : null, p: list.reduce((m, i) => Math.max(m, i.p_cheat), 0) }
+    const top = list.reduce<Incident | null>(
+      (a, b) =>
+        !a ||
+        SEVERITY[severityOf(b.severity)].rank >
+          SEVERITY[severityOf(a.severity)].rank
+          ? b
+          : a,
+      null
+    )
+    return {
+      seat,
+      incidents: list,
+      severity: top ? severityOf(top.severity) : null,
+      p: list.reduce((m, i) => Math.max(m, i.p_cheat), 0),
+    }
   })
 }
 
@@ -75,9 +92,20 @@ export function SeatMap({
       aria-label={label}
     >
       {/* Bảng / bục giám thị */}
-      <rect x={minX + w * 0.25} y={minY + 0.25} width={w * 0.5} height={0.12} className="fill-muted-foreground/40" />
+      <rect
+        x={minX + w * 0.25}
+        y={minY + 0.25}
+        width={w * 0.5}
+        height={0.12}
+        className="fill-muted-foreground/40"
+      />
       {!compact && (
-        <text x={minX + w / 2} y={minY + 0.75} textAnchor="middle" className="fill-muted-foreground text-[0.2px]">
+        <text
+          x={minX + w / 2}
+          y={minY + 0.75}
+          textAnchor="middle"
+          className="fill-muted-foreground text-[0.2px]"
+        >
           Bảng
         </text>
       )}
@@ -110,7 +138,10 @@ export function SeatMap({
                 onSelect(st)
               }
             }}
-            className={cn("outline-none", onSelect && "cursor-pointer [&:focus-visible>rect]:stroke-ring")}
+            className={cn(
+              "outline-none",
+              onSelect && "cursor-pointer [&:focus-visible>rect]:stroke-ring"
+            )}
           >
             <title>{`${name} — ${desc}`}</title>
             <rect
@@ -122,19 +153,37 @@ export function SeatMap({
               strokeDasharray={pending ? "0.08 0.06" : undefined}
               className={cn(
                 "transition-[fill] duration-300",
-                severity ? FILL[severity] : absent ? "fill-transparent stroke-muted-foreground/30" : pending ? "fill-transparent stroke-muted-foreground/60" : "fill-muted-foreground/25 stroke-muted-foreground/40",
+                severity
+                  ? FILL[severity]
+                  : absent
+                    ? "fill-transparent stroke-muted-foreground/30"
+                    : pending
+                      ? "fill-transparent stroke-muted-foreground/60"
+                      : "fill-muted-foreground/25 stroke-muted-foreground/40",
                 isSel && "stroke-primary",
                 flash?.has(seat.seat_id) && "animate-seat-alert"
               )}
               style={isSel ? { strokeWidth: 0.09 } : undefined}
             />
-            {severity === "CRITICAL" && <circle cx={x + SEAT - 0.1} cy={y + 0.1} r={0.07} className="fill-background" />}
+            {severity === "CRITICAL" && (
+              <circle
+                cx={x + SEAT - 0.1}
+                cy={y + 0.1}
+                r={0.07}
+                className="fill-background"
+              />
+            )}
             {!compact && (
               <text
                 x={seat.x_m}
                 y={seat.y_m + 0.09}
                 textAnchor="middle"
-                className={cn("pointer-events-none select-none font-mono text-[0.22px]", severity === "CRITICAL" ? "fill-background" : "fill-foreground/80")}
+                className={cn(
+                  "pointer-events-none font-mono text-[0.22px] select-none",
+                  severity === "CRITICAL"
+                    ? "fill-background"
+                    : "fill-foreground/80"
+                )}
               >
                 {seat.label}
               </text>
@@ -156,7 +205,13 @@ export function SeatLegend({ className }: { className?: string }) {
     ["Nghiêm trọng", "bg-sev-critical/80 border-sev-critical"],
   ]
   return (
-    <ul className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground", className)} aria-label="Chú giải sơ đồ ghế">
+    <ul
+      className={cn(
+        "flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground",
+        className
+      )}
+      aria-label="Chú giải sơ đồ ghế"
+    >
       {items.map(([label, cls]) => (
         <li key={label} className="flex items-center gap-1.5">
           <span className={cn("size-3 border", cls)} aria-hidden />

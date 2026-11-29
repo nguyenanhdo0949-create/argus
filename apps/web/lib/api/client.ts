@@ -41,7 +41,10 @@ export function getAccessToken() {
   return accessToken
 }
 
-export function bindSessionHandlers(lost: () => void, refreshed: (t: TokenOut) => void) {
+export function bindSessionHandlers(
+  lost: () => void,
+  refreshed: (t: TokenOut) => void
+) {
   onSessionLost = lost
   onTokenRefreshed = refreshed
 }
@@ -51,7 +54,10 @@ export function refreshAccessToken(): Promise<TokenOut | null> {
   if (!refreshing) {
     refreshing = (async () => {
       try {
-        const r = await fetch("/api/v1/auth/refresh", { method: "POST", credentials: "same-origin" })
+        const r = await fetch("/api/v1/auth/refresh", {
+          method: "POST",
+          credentials: "same-origin",
+        })
         if (!r.ok) return null
         const t = (await r.json()) as TokenOut
         accessToken = t.access_token
@@ -73,7 +79,8 @@ const pending = new Map<string, Request>()
 
 const auth: Middleware = {
   async onRequest({ request, id }) {
-    if (accessToken) request.headers.set("Authorization", `Bearer ${accessToken}`)
+    if (accessToken)
+      request.headers.set("Authorization", `Bearer ${accessToken}`)
     if (!request.url.includes("/api/v1/auth/")) pending.set(id, request.clone())
     return request
   },
@@ -86,7 +93,9 @@ const auth: Middleware = {
       onSessionLost?.()
       return response
     }
-    const retry = new Request(original, { headers: new Headers(original.headers) })
+    const retry = new Request(original, {
+      headers: new Headers(original.headers),
+    })
     retry.headers.set("Authorization", `Bearer ${t.access_token}`)
     return fetch(retry)
   },
@@ -95,7 +104,10 @@ const auth: Middleware = {
   },
 }
 
-export const api = createClient<paths>({ baseUrl: "", credentials: "same-origin" })
+export const api = createClient<paths>({
+  baseUrl: "",
+  credentials: "same-origin",
+})
 api.use(auth)
 
 type Result<T> = { data?: T; error?: unknown; response: Response }
@@ -105,7 +117,11 @@ export async function unwrap<T>(p: Promise<Result<T>>): Promise<T> {
   const { data, error, response } = await p
   if (error !== undefined || !response.ok) {
     const e = (error ?? {}) as { title?: string; detail?: unknown }
-    throw new ApiError(response.status, e.title ?? response.statusText, e.detail ?? e.title ?? "Yêu cầu thất bại")
+    throw new ApiError(
+      response.status,
+      e.title ?? response.statusText,
+      e.detail ?? e.title ?? "Yêu cầu thất bại"
+    )
   }
   return data as T
 }
@@ -115,7 +131,10 @@ export function errorMessage(e: unknown): string {
     if (typeof e.detail === "string") return e.detail
     if (Array.isArray(e.detail)) {
       return e.detail
-        .map((d: { loc?: unknown[]; msg?: string }) => `${(d.loc ?? []).slice(1).join(".")}: ${d.msg ?? ""}`)
+        .map(
+          (d: { loc?: unknown[]; msg?: string }) =>
+            `${(d.loc ?? []).slice(1).join(".")}: ${d.msg ?? ""}`
+        )
         .join("; ")
     }
     return e.title
@@ -127,10 +146,18 @@ export function errorMessage(e: unknown): string {
 /** Tải tệp nhị phân có xác thực (PDF biên bản, gói bằng chứng ZIP). */
 export async function downloadFile(path: string, filename: string) {
   const doFetch = () =>
-    fetch(path, { headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {}, credentials: "same-origin" })
+    fetch(path, {
+      headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+      credentials: "same-origin",
+    })
   let r = await doFetch()
   if (r.status === 401 && (await refreshAccessToken())) r = await doFetch()
-  if (!r.ok) throw new ApiError(r.status, r.statusText, `Không tải được tệp (${r.status})`)
+  if (!r.ok)
+    throw new ApiError(
+      r.status,
+      r.statusText,
+      `Không tải được tệp (${r.status})`
+    )
   const blob = await r.blob()
   const url = URL.createObjectURL(blob)
   const a = document.createElement("a")
@@ -151,7 +178,14 @@ export async function postForm<T>(path: string, form: FormData): Promise<T> {
     })
   let r = await doFetch()
   if (r.status === 401 && (await refreshAccessToken())) r = await doFetch()
-  const body = r.headers.get("content-type")?.includes("json") ? await r.json() : null
-  if (!r.ok) throw new ApiError(r.status, body?.title ?? r.statusText, body?.detail ?? `Yêu cầu thất bại (${r.status})`)
+  const body = r.headers.get("content-type")?.includes("json")
+    ? await r.json()
+    : null
+  if (!r.ok)
+    throw new ApiError(
+      r.status,
+      body?.title ?? r.statusText,
+      body?.detail ?? `Yêu cầu thất bại (${r.status})`
+    )
   return body as T
 }

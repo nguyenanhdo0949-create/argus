@@ -24,7 +24,12 @@ export type PlanSeat = {
   variant: string | null
   status: "ASSIGNED" | "CHECKED_IN" | "ABSENT" | "CANCELLED"
 }
-export type PlanRoom = { room_id: string; code: string; name: string; seats: PlanSeat[] }
+export type PlanRoom = {
+  room_id: string
+  code: string
+  name: string
+  seats: PlanSeat[]
+}
 export type SeatPlan = { session_id: string; rooms: PlanRoom[] }
 
 export function useLiveSessions() {
@@ -33,7 +38,12 @@ export function useLiveSessions() {
     queryKey: ["sessions", "live"],
     queryFn: async () => {
       const all = await unwrap(api.GET("/api/v1/sessions"))
-      return all.filter((s) => s.status === "IN_PROGRESS" || s.status === "PAUSED" || s.status === "CHECK_IN")
+      return all.filter(
+        (s) =>
+          s.status === "IN_PROGRESS" ||
+          s.status === "PAUSED" ||
+          s.status === "CHECK_IN"
+      )
     },
     enabled: can("exam.read"),
     refetchInterval: 60_000,
@@ -45,7 +55,9 @@ export function useSeatPlan(sessionId: string | undefined) {
     queryKey: ["seat-plan", sessionId],
     queryFn: async () =>
       (await unwrap(
-        api.GET("/api/v1/sessions/{session_id}/seat-plan", { params: { path: { session_id: sessionId! } } })
+        api.GET("/api/v1/sessions/{session_id}/seat-plan", {
+          params: { path: { session_id: sessionId! } },
+        })
       )) as unknown as SeatPlan,
     enabled: !!sessionId,
     staleTime: 60_000,
@@ -57,7 +69,17 @@ export function useActiveIncidents(sessionId?: string) {
   return useQuery({
     queryKey: ["incidents", "active", sessionId ?? "all"],
     queryFn: () =>
-      unwrap(api.GET("/api/v1/incidents", { params: { query: { active_only: true, limit: 500, ...(sessionId ? { session_id: sessionId } : {}) } } })),
+      unwrap(
+        api.GET("/api/v1/incidents", {
+          params: {
+            query: {
+              active_only: true,
+              limit: 500,
+              ...(sessionId ? { session_id: sessionId } : {}),
+            },
+          },
+        })
+      ),
     enabled: can("incident.read"),
     refetchInterval: 30_000,
   })
