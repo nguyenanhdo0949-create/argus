@@ -11,6 +11,8 @@ import {
   CameraIcon,
   CheckIcon,
   FootprintsIcon,
+  SunIcon,
+  WifiSlashIcon,
   XIcon,
 } from "@phosphor-icons/react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -46,6 +48,14 @@ import { BEHAVIOR, SEVERITY, severityOf } from "@/lib/domain"
 import { fmtRelative } from "@/lib/format"
 import { useSeatPlan, type Incident } from "@/lib/queries"
 import { useChannel, useRealtime } from "@/lib/realtime"
+import {
+  isNetworkError,
+  loadQueue,
+  type QueuedAction,
+  saveQueue,
+  useOnline,
+  useWakeLock,
+} from "@/lib/offline"
 import { cn } from "@/lib/utils"
 
 const BAR: Record<string, string> = {
@@ -117,6 +127,66 @@ function Proctor() {
     refetchInterval: 20_000,
   })
   const [open, setOpen] = React.useState<Incident | null>(null)
+  const online = useOnline()
+  const wake = useWakeLock()
+  const qc = useQueryClient()
+  const [pending, setPending] = React.useState<QueuedAction[]>(loadQueue)
+  const flushing = React.useRef(false)
+
+  React.useEffect(() => {
+    // Chỉ bản build production: tránh cache mã cũ khi phát triển
+    if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator)
+      void navigator.serviceWorker.register("/sw.js").catch(() => {})
+  }, [])
+
+  const enqueue = React.useCallback((a: QueuedAction) => {
+    setPending((q) => {
+      const next = [...q, a]
+      saveQueue(next)
+      return next
+    })
+    toast.warning("Mất mạng — đã lưu thao tác, sẽ tự gửi khi có mạng.")
+  }, [])
+
+  React.useEffect(() => {
+    if (!online || !pending.length || flushing.current) return
+    flushing.current = true
+    void (async () => {
+      let left = [...pending]
+      let sent = 0
+      while (left.length) {
+        const a = left[0]
+        try {
+          await unwrap(
+            api.POST("/api/v1/incidents/{incident_id}/actions", {
+              params: { path: { incident_id: a.incidentId } },
+              body: {
+                action: a.action,
+                notes: a.notes,
+                witnessed: !!a.witnessed,
+              },
+            })
+          )
+          sent++
+        } catch (e) {
+          if (isNetworkError(e)) {
+            // mạng chưa thông thật (máy báo có mạng): chờ 5 s rồi mới thử lại, giữ phần còn lại
+            await new Promise((r) => setTimeout(r, 5000))
+            break
+          }
+          toast.error(`Không gửi được thao tác đã lưu: ${errorMessage(e)}`)
+        }
+        left = left.slice(1)
+      }
+      saveQueue(left)
+      setPending(left)
+      flushing.current = false
+      if (sent) {
+        toast.success(`Đã gửi ${sent} thao tác đã lưu khi mất mạng.`)
+        void qc.invalidateQueries({ queryKey: ["queue"] })
+      }
+    })()
+  }, [online, pending, qc])
 
   useChannel("alerts", (m) => {
     if (m.data.type !== "incident.created") return
@@ -153,10 +223,22 @@ function Proctor() {
                 : "Mất kết nối"
           }
         />
+        {wake.supported && (
+          <Button
+            variant={wake.on ? "secondary" : "outline"}
+            size="sm"
+            className="ml-auto h-10"
+            aria-pressed={wake.on}
+            onClick={wake.toggle}
+          >
+            <SunIcon weight="bold" data-icon="inline-start" />
+            {wake.on ? "Màn hình luôn sáng" : "Giữ màn hình sáng"}
+          </Button>
+        )}
         <Button
           variant={alarm.on ? "secondary" : "default"}
           size="sm"
-          className="ml-auto h-10"
+          className={cn("h-10", !wake.supported && "ml-auto")}
           onClick={alarm.on ? alarm.disable : alarm.enable}
         >
           {alarm.on ? (
@@ -167,6 +249,17 @@ function Proctor() {
           {alarm.on ? "Âm báo bật" : "Bật âm báo"}
         </Button>
       </header>
+      {(!online || pending.length > 0) && (
+        <div
+          role="status"
+          className="flex items-center gap-2 border-b border-sev-medium/40 bg-sev-medium/10 px-4 py-2 text-sm text-sev-medium-text"
+        >
+          <WifiSlashIcon weight="bold" aria-hidden />
+          {!online
+            ? `Mất mạng — cảnh báo mới sẽ đến khi có kết nối lại.${pending.length ? ` ${pending.length} thao tác chờ gửi.` : ""}`
+            : `Đang gửi ${pending.length} thao tác đã lưu…`}
+        </div>
+      )}
       <main className="flex flex-1 flex-col gap-3 p-3">
         <p className="px-1 text-sm text-muted-foreground">
           {items.length
@@ -218,7 +311,11 @@ function Proctor() {
           )
         })}
       </main>
-      <AlertSheet incident={open} onClose={() => setOpen(null)} />
+      <AlertSheet
+        incident={open}
+        onClose={() => setOpen(null)}
+        onQueue={enqueue}
+      />
     </div>
   )
 }
@@ -226,9 +323,11 @@ function Proctor() {
 function AlertSheet({
   incident,
   onClose,
+  onQueue,
 }: {
   incident: Incident | null
   onClose: () => void
+  onQueue: (a: QueuedAction) => void
 }) {
   const qc = useQueryClient()
   const plan = useSeatPlan(incident?.session_id)
@@ -237,18 +336,41 @@ function AlertSheet({
   const [witnessed, setWitnessed] = React.useState(true)
   const fileRef = React.useRef<HTMLInputElement>(null)
   const act = useMutation({
-    mutationFn: (body: {
+    // Tự xử lý mất mạng (xếp hàng) ⇒ không để TanStack Query tạm dừng mutation khi offline
+    networkMode: "always",
+    mutationFn: async (body: {
       action: "acknowledge" | "confirm" | "dismiss"
       notes?: string
       witnessed?: boolean
-    }) =>
-      unwrap(
-        api.POST("/api/v1/incidents/{incident_id}/actions", {
-          params: { path: { incident_id: incident!.id } },
-          body: { ...body, witnessed: !!body.witnessed },
+    }) => {
+      const queue = () => {
+        onQueue({
+          incidentId: incident!.id,
+          ...body,
+          at: new Date().toISOString(),
         })
-      ),
+        return null
+      }
+      if (!navigator.onLine) return queue()
+      try {
+        return await unwrap(
+          api.POST("/api/v1/incidents/{incident_id}/actions", {
+            params: { path: { incident_id: incident!.id } },
+            body: { ...body, witnessed: !!body.witnessed },
+          })
+        )
+      } catch (e) {
+        if (isNetworkError(e)) return queue()
+        throw e
+      }
+    },
     onSuccess: (r, v) => {
+      if (r === null) {
+        setMode(null)
+        setNotes("")
+        onClose()
+        return
+      }
       toast.success(
         v.action === "acknowledge"
           ? "Đã nhận — đến kiểm tra ghế."

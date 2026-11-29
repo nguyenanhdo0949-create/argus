@@ -56,3 +56,50 @@ test("Kiosk điểm danh: nhập số báo danh rồi chuyển sang bước came
     page.getByText("Nhìn thẳng vào camera", { exact: true }).first()
   ).toBeVisible()
 })
+
+test("PWA ngoại tuyến: thao tác khi mất mạng được lưu, tự gửi khi có mạng; trang ngoại tuyến", async ({
+  page,
+  context,
+}) => {
+  await login(page, "gt05", "/proctor")
+  await expect(
+    page.getByRole("heading", { name: "Giám thị", level: 1 })
+  ).toBeVisible()
+  // Service worker (bản production) đã cài và nắm quyền trang
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true))
+  const alert = page.getByRole("button", {
+    name: /^B2 A101 Nhìn bài người khác/,
+  })
+  await expect(alert).toBeVisible()
+
+  await context.setOffline(true)
+  const banner = page.getByRole("status").filter({ hasText: "Mất mạng" })
+  await expect(banner).toBeVisible()
+  await alert.click()
+  await page.getByRole("button", { name: "Bỏ qua", exact: true }).click()
+  await page
+    .getByLabel("Ghi chú")
+    .fill("Thí sinh chỉnh lại kính, không nhìn bài")
+  await page.getByRole("button", { name: "Bỏ qua cảnh báo" }).click()
+  await expect(
+    page.getByText("Mất mạng — đã lưu thao tác, sẽ tự gửi khi có mạng.")
+  ).toBeVisible()
+  await expect(banner).toContainText("1 thao tác chờ gửi")
+
+  // Mở lại ứng dụng khi mất mạng ⇒ trang ngoại tuyến do service worker phục vụ
+  const again = await context.newPage()
+  await again.goto("/proctor")
+  await expect(
+    again.getByRole("heading", { name: "Mất kết nối mạng" })
+  ).toBeVisible()
+  await again.close()
+
+  await context.setOffline(false)
+  await expect(
+    page.getByText("Đã gửi 1 thao tác đã lưu khi mất mạng.")
+  ).toBeVisible({ timeout: 20_000 })
+  await expect(alert).toBeHidden() // đã bỏ qua ⇒ rời danh sách
+  expect(
+    await page.evaluate(() => localStorage.getItem("argus.proctor.pending"))
+  ).toBeNull() // xóa ngay sau khi gửi
+})

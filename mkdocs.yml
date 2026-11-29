@@ -97,6 +97,7 @@ nav:
           - "ADR-0018 — Thi trên máy (CBT) bằng trang thi trình duyệt + tác tử Python": adr/0018-exam-client-browser.md
           - "ADR-0019 — Mã hóa phong bì cho dữ liệu cá nhân, blind index, crypto-shredding": adr/0019-envelope-encryption.md
           - "ADR-0020 — Hợp nhất bằng chứng log-odds; con người quyết định": adr/0020-human-in-the-loop-fusion.md
+          - "ADR-0021 — PWA giám thị: không Web Push qua Internet; ngoại tuyến": adr/0021-no-internet-push.md
   - Cài đặt:
       - Yêu cầu hệ thống và mạng: install/requirements.md
       - Máy chủ on-prem: install/onprem.md

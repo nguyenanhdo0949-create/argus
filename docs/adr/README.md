@@ -26,6 +26,7 @@ thể: [Kiến trúc C4](../architecture/index.md).
 | [0018](0018-exam-client-browser.md) | Thi trên máy (CBT) bằng trang thi trình duyệt + tác tử Python | Đã chấp nhận (P5) — Tauri hoãn |
 | [0019](0019-envelope-encryption.md) | Mã hóa phong bì cho dữ liệu cá nhân, blind index, crypto-shredding | Đã chấp nhận (P1) |
 | [0020](0020-human-in-the-loop-fusion.md) | Hợp nhất bằng chứng log-odds; con người quyết định | Đã chấp nhận (P2) |
+| [0021](0021-no-internet-push.md) | PWA giám thị: không dùng Web Push qua dịch vụ Internet; ngoại tuyến + giữ màn hình sáng | Đã chấp nhận (sau P7) |
 
 ## Viết ADR mới
 
