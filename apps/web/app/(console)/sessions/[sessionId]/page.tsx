@@ -368,7 +368,8 @@ function ProctorsTab({ sessionId, examId }: { sessionId: string; examId: string 
       unwrap(
         api.POST("/api/v1/exams/{exam_id}/assign-proctors", {
           params: { path: { exam_id: examId } },
-          body: { session_ids: [sessionId], proctor_user_ids: proctorIds, required_per_room: 2, max_pair_repeats: 1, building_gap_min: 30, apply, seed: null },
+          // 30 s: đủ người thì thường xong dưới 1 s; kịch bản chặt (ít giám thị dư) cần CP-SAT lâu hơn
+          body: { session_ids: [sessionId], proctor_user_ids: proctorIds, required_per_room: 2, max_pair_repeats: 1, building_gap_min: 30, time_limit_s: 30, apply, seed: null },
         })
       ) as Promise<{ status: string; reasons?: string[]; load_spread?: number }>,
     onSuccess: (r, apply) => {

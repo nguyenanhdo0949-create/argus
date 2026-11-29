@@ -3354,6 +3354,11 @@ export interface components {
              * @default 30
              */
             building_gap_min: number;
+            /**
+             * Time Limit S
+             * @default 10
+             */
+            time_limit_s: number;
             /** Seed */
             seed?: number | null;
             /**

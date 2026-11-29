@@ -3,7 +3,7 @@
  "info": {
   "title": "ARGUS — Exam Integrity Platform API",
   "description": "Nền tảng liêm chính thi cử đa lớp. Tài liệu: docs/KE_HOACH_NANG_CAP.md",
-  "version": "2.0.0-dev"
+  "version": "2.0.0"
  },
  "paths": {
   "/api/v1/version": {
@@ -9054,7 +9054,7 @@
        "format": "uuid"
       },
       "type": "array",
-      "maxItems": 500,
+      "maxItems": 2000,
       "minItems": 1,
       "title": "Proctor User Ids"
      },
@@ -9078,6 +9078,13 @@
       "minimum": 0.0,
       "title": "Building Gap Min",
       "default": 30
+     },
+     "time_limit_s": {
+      "type": "number",
+      "maximum": 120.0,
+      "minimum": 1.0,
+      "title": "Time Limit S",
+      "default": 10.0
      },
      "seed": {
       "anyOf": [
