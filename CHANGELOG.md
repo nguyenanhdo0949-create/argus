@@ -73,4 +73,3 @@ kiểm chứng độc lập được. Không tương thích ngược với v1 (d
 ## 1.0-legacy — 2026-11-22
 
 Mã nguồn v1 (đồ án ban đầu: phát hiện gian lận bằng camera) giữ nguyên trạng ở `legacy/v1`, thẻ `v1.0-legacy`.
-

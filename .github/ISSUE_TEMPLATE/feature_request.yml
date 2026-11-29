@@ -1,0 +1,26 @@
+name: Đề xuất tính năng
+description: Nhu cầu nghiệp vụ hoặc cải tiến kỹ thuật
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Vấn đề cần giải quyết
+      description: Ai gặp vấn đề, trong tình huống thi nào, hiện đang xử lý ra sao
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Đề xuất
+    validations:
+      required: true
+  - type: textarea
+    id: privacy
+    attributes:
+      label: Tác động tới dữ liệu cá nhân và quyền của thí sinh
+      description: Có thu thêm dữ liệu không? Có ảnh hưởng tới nguyên tắc "con người quyết định" không?
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Phương án khác đã cân nhắc

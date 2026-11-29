@@ -1,0 +1,46 @@
+name: Báo lỗi
+description: Hành vi sai của Core, Console, Edge Agent hoặc bộ cài
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Lỗ hổng bảo mật **không** báo ở đây — xem SECURITY.md. Không đính kèm ảnh/video người thật hay dữ liệu thí sinh.
+  - type: input
+    id: version
+    attributes:
+      label: Phiên bản / commit
+      placeholder: "2.0.0 hoặc be1cd3c"
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Thành phần
+      options: [Core API, Worker, Console web, PWA giám thị, Kiosk, Edge Agent, Tác tử máy thi, Bộ cài on-prem, Bộ cài Edge, Tài liệu]
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Các bước tái hiện
+      placeholder: "1. ...\n2. ...\n3. ..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Kỳ vọng và thực tế
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: Môi trường
+      description: Hệ điều hành, GPU/provider ONNX (CUDA/DirectML/CPU), trình duyệt, kiểu triển khai
+  - type: textarea
+    id: logs
+    attributes:
+      label: Nhật ký liên quan
+      description: Đã xóa thông tin cá nhân, token, mật khẩu
+      render: text

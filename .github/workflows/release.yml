@@ -5,6 +5,10 @@
 #    Không có khóa riêng dài hạn nào phải cất giữ.
 #  - Action ghim theo SHA commit (tag có thể bị đổi hướng), quyền tối thiểu theo job.
 #  Khách hàng xác minh: docs/security/supply-chain.md §4
+#  - BẬT CÓ CHỦ ĐÍCH: đẩy thẻ v* chỉ phát hành khi biến kho `ARGUS_PUBLISH_IMAGES` = "true"
+#    (Settings → Secrets and variables → Actions → Variables), hoặc chạy tay (workflow_dispatch).
+#    Lý do: ký keyless ghi chứng chỉ chứa tên kho + workflow vào nhật ký minh bạch CÔNG KHAI Rekor — với kho riêng tư,
+#    việc đó công khai tên kho; đẩy GHCR cũng tốn dung lượng. Chủ kho quyết định, không tự xảy ra khi đẩy thẻ.
 # ═══════════════════════════════════════════════════════════
 name: Phát hành image
 
@@ -22,6 +26,7 @@ concurrency:
 
 jobs:
   images:
+    if: github.event_name == 'workflow_dispatch' || vars.ARGUS_PUBLISH_IMAGES == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     permissions:
@@ -44,9 +49,13 @@ jobs:
           docker build -f apps/api/Dockerfile -t "localhost/argus/api:$ARGUS_VERSION" --build-arg "VERSION=$ARGUS_VERSION" .
           docker build -t "localhost/argus/web:$ARGUS_VERSION" --build-arg "VERSION=$ARGUS_VERSION" apps/web
 
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
       - name: Môi trường Edge (nguồn SBOM của Edge Agent)
         run: |
-          python3 -m pip install --user "uv==0.13.9"
+          python -m pip install "uv==0.13.9"
           uv sync --frozen --no-dev --project apps/edge-agent
 
       - name: SBOM + quét lỗ hổng/bí mật/cấu hình (chặn nếu có CRITICAL/HIGH đã có bản sửa)

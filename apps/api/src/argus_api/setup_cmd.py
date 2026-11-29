@@ -309,8 +309,10 @@ def _sha256_file(path: Path) -> str:
 
 
 def _http_get(url: str) -> bytes:
-    req = urllib.request.Request(url, headers={"User-Agent": "argus-setup/2"})  # noqa: S310 — URL cố định
-    with urllib.request.urlopen(req, timeout=120) as r:  # noqa: S310
+    if not url.startswith("https://"):  # chặn file:// và lược đồ lạ (Bandit B310)
+        raise ValueError(f"Chỉ tải mô hình qua HTTPS: {url}")
+    req = urllib.request.Request(url, headers={"User-Agent": "argus-setup/2"})  # noqa: S310 — đã kiểm https ở trên  # nosec B310
+    with urllib.request.urlopen(req, timeout=120) as r:  # noqa: S310  # nosec B310
         data: bytes = r.read()
     if data.startswith(b"version https://git-lfs"):
         raise RuntimeError("nhận được con trỏ Git LFS thay vì tệp thật")

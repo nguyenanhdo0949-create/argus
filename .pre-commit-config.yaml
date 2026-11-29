@@ -1,0 +1,70 @@
+# Hook git (pre-commit): `uv run just setup` cài sẵn; chạy tay trên toàn bộ mã: `uv run just precommit`.
+# Cùng phiên bản công cụ với lockfile/CI (ruff 0.17.6, mypy strict qua `just typecheck-py`, gitleaks 8.21.2 ghim digest).
+# Bỏ qua tạm một hook: SKIP=gitleaks git commit ...  (CI vẫn chạy đủ).
+default_install_hook_types: [pre-commit, commit-msg]
+default_stages: [pre-commit]
+exclude: |
+  (?x)^(
+    apps/web/lib/api/(openapi\.json|schema\.d\.ts)|   # sinh tự động từ Core
+    .*\.(png|jpe?g|webp|ttf|woff2?|ico|pdf)|
+    apps/api/src/argus_api/migrations/versions/.*\.sql|  # lược đồ nền đã đóng băng — giữ nguyên từng byte
+    legacy/.*|site/.*|var/.*
+  )$
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: check-added-large-files
+        args: [--maxkb=1024]
+      - id: check-toml
+      - id: check-yaml
+        args: [--unsafe] # mkdocs.yml dùng thẻ !!python/name — chỉ kiểm cú pháp
+      - id: check-json
+        exclude: tsconfig\.json$ # JSONC (có chú thích)
+      - id: detect-private-key
+        exclude: ^apps/api/tests/ # khóa thử sinh trong test, không phải bí mật thật
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff-format
+      - id: ruff-check
+
+  - repo: https://github.com/compilerla/conventional-pre-commit
+    rev: v4.5.0
+    hooks:
+      - id: conventional-pre-commit
+        stages: [commit-msg]
+        args: [feat, fix, perf, refactor, docs, test, chore, style, build, ci, revert]
+
+  - repo: local
+    hooks:
+      - id: mypy
+        name: mypy strict (Core + Edge)
+        language: system
+        entry: uv run just typecheck-py
+        types: [python]
+        pass_filenames: false
+      - id: web-lint
+        name: ESLint + TypeScript (Console)
+        language: system
+        entry: pnpm --dir apps/web lint --max-warnings 0
+        files: ^apps/web/.*\.(ts|tsx|mjs)$
+        pass_filenames: false # ESLint chạy trong apps/web, đường dẫn tương đối repo không khớp ⇒ lint cả ứng dụng
+      - id: web-typecheck
+        name: tsc --noEmit (Console)
+        language: system
+        entry: pnpm --dir apps/web typecheck
+        files: ^apps/web/.*\.(ts|tsx)$
+        pass_filenames: false
+      - id: gitleaks
+        name: gitleaks (bí mật trong thay đổi đã stage)
+        language: docker_image
+        entry: zricethezav/gitleaks:v8.21.2@sha256:0e99e8821643ea5b235718642b93bb32486af9c8162c8b8731f7cbdc951a7f46 protect --staged --redact --no-banner --config .gitleaks.toml
+        pass_filenames: false

@@ -307,7 +307,7 @@ class Store:
             raise ValueError(f"Cột không được phép: {sorted(bad)}")
         cols = ", ".join(f"{k}=?" for k in fields)
         with self._lock:
-            self._db.execute(f"UPDATE evidence SET {cols} WHERE id=?", (*fields.values(), item_id))  # noqa: S608 — tên cột cố định trong mã
+            self._db.execute(f"UPDATE evidence SET {cols} WHERE id=?", (*fields.values(), item_id))  # noqa: S608 — tên cột từ danh sách cố định _EVIDENCE_COLS  # nosec B608
 
     def evidence_backoff(
         self, item_id: int, attempts: int, error: str, fail_after: int = 12
