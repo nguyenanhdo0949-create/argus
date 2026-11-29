@@ -1370,6 +1370,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/incidents/{incident_id}/signals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Incident Signals
+         * @description Làn tín hiệu theo phút của thí sinh trong vụ việc, cả ca thi (P3.3).
+         *
+         *     Chỉ mức tổng hợp mỗi phút (có mặt, lệch chú ý, xác suất cao nhất, số sự kiện) — Core không lưu khung hình.
+         *     Quyền như xem vụ việc (ABAC theo phòng/khung giờ): xem được vụ việc thì mới xem được tín hiệu của thí sinh đó.
+         */
+        get: operations["incident_signals_api_v1_incidents__incident_id__signals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/incidents/{incident_id}/minutes.pdf": {
         parameters: {
             query?: never;
@@ -3714,6 +3737,18 @@ export interface components {
          * @enum {string}
          */
         Severity: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+        /** SignalLanes */
+        SignalLanes: {
+            /** Candidate Id */
+            candidate_id: string | null;
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+            /** Points */
+            points: components["schemas"]["SignalPoint"][];
+        };
         /**
          * SignalMinute
          * @description Tổng hợp theo phút của một thí sinh — Core chỉ lưu mức tổng hợp này (Phần IV.6).
@@ -3729,6 +3764,22 @@ export interface components {
              * Format: uuid
              */
             candidate_id: string;
+            /**
+             * Minute
+             * Format: date-time
+             */
+            minute: string;
+            /** Present Ratio */
+            present_ratio: number;
+            /** Attention Off Ratio */
+            attention_off_ratio: number;
+            /** Max P */
+            max_p: number;
+            /** Events */
+            events: number;
+        };
+        /** SignalPoint */
+        SignalPoint: {
             /**
              * Minute
              * Format: date-time
@@ -7522,6 +7573,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IncidentOut"];
+                };
+            };
+            /** @description Dữ liệu không hợp lệ */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Lỗi (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    incident_signals_api_v1_incidents__incident_id__signals_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignalLanes"];
                 };
             };
             /** @description Dữ liệu không hợp lệ */

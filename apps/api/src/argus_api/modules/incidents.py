@@ -37,6 +37,7 @@ from argus_api.db.models import (
     Review,
     Room,
     Seal,
+    SignalMinuteRow,
 )
 from argus_api.deps import get_container, require
 from argus_api.domain.incidents import priority
@@ -614,6 +615,62 @@ async def decide_appeal(
         )
         await audit(c, s, p, f"appeal.{action}", "incident", inc.id, {"appeal_id": str(appeal_id)})
         return await _out(c, s, inc, utcnow(), {})
+
+
+class SignalPoint(ApiModel):
+    minute: datetime
+    present_ratio: float
+    attention_off_ratio: float
+    max_p: float
+    events: int
+
+
+class SignalLanes(ApiModel):
+    candidate_id: uuid.UUID | None
+    session_id: uuid.UUID
+    points: list[SignalPoint]
+
+
+@router.get("/{incident_id}/signals", response_model=SignalLanes)
+async def incident_signals(
+    incident_id: uuid.UUID,
+    p: Principal = Depends(require(Perm.INCIDENT_READ)),
+    c: Container = Depends(get_container),
+) -> Any:
+    """Làn tín hiệu theo phút của thí sinh trong vụ việc, cả ca thi (P3.3).
+
+    Chỉ mức tổng hợp mỗi phút (có mặt, lệch chú ý, xác suất cao nhất, số sự kiện) — Core không lưu khung hình.
+    Quyền như xem vụ việc (ABAC theo phòng/khung giờ): xem được vụ việc thì mới xem được tín hiệu của thí sinh đó.
+    """
+    async with c.db.session(p.org_id) as s:
+        inc = await _load(s, p, incident_id, Perm.INCIDENT_READ)
+        if inc.candidate_id is None:  # vụ việc toàn phòng
+            return {"candidate_id": None, "session_id": inc.session_id, "points": []}
+        rows = (
+            await s.scalars(
+                select(SignalMinuteRow)
+                .where(
+                    SignalMinuteRow.session_id == inc.session_id,
+                    SignalMinuteRow.candidate_id == inc.candidate_id,
+                )
+                .order_by(SignalMinuteRow.minute)
+                .limit(24 * 60)
+            )
+        ).all()
+        return {
+            "candidate_id": inc.candidate_id,
+            "session_id": inc.session_id,
+            "points": [
+                {
+                    "minute": r.minute,
+                    "present_ratio": float(r.metrics.get("present_ratio", 0.0)),
+                    "attention_off_ratio": float(r.metrics.get("attention_off_ratio", 0.0)),
+                    "max_p": float(r.metrics.get("max_p", 0.0)),
+                    "events": int(r.metrics.get("events", 0)),
+                }
+                for r in rows
+            ],
+        }
 
 
 @router.get("/{incident_id}/minutes.pdf")

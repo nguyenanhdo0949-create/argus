@@ -4844,6 +4844,60 @@
     }
    }
   },
+  "/api/v1/incidents/{incident_id}/signals": {
+   "get": {
+    "tags": [
+     "Vụ việc"
+    ],
+    "summary": "Incident Signals",
+    "description": "Làn tín hiệu theo phút của thí sinh trong vụ việc, cả ca thi (P3.3).\n\nChỉ mức tổng hợp mỗi phút (có mặt, lệch chú ý, xác suất cao nhất, số sự kiện) — Core không lưu khung hình.\nQuyền như xem vụ việc (ABAC theo phòng/khung giờ): xem được vụ việc thì mới xem được tín hiệu của thí sinh đó.",
+    "operationId": "incident_signals_api_v1_incidents__incident_id__signals_get",
+    "parameters": [
+     {
+      "name": "incident_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Incident Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SignalLanes"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Dữ liệu không hợp lệ",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/incidents/{incident_id}/minutes.pdf": {
    "get": {
     "tags": [
@@ -11094,6 +11148,41 @@
     ],
     "title": "Severity"
    },
+   "SignalLanes": {
+    "properties": {
+     "candidate_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Candidate Id"
+     },
+     "session_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Session Id"
+     },
+     "points": {
+      "items": {
+       "$ref": "#/components/schemas/SignalPoint"
+      },
+      "type": "array",
+      "title": "Points"
+     }
+    },
+    "type": "object",
+    "required": [
+     "candidate_id",
+     "session_id",
+     "points"
+    ],
+    "title": "SignalLanes"
+   },
    "SignalMinute": {
     "properties": {
      "session_id": {
@@ -11148,6 +11237,40 @@
     ],
     "title": "SignalMinute",
     "description": "Tổng hợp theo phút của một thí sinh — Core chỉ lưu mức tổng hợp này (Phần IV.6)."
+   },
+   "SignalPoint": {
+    "properties": {
+     "minute": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Minute"
+     },
+     "present_ratio": {
+      "type": "number",
+      "title": "Present Ratio"
+     },
+     "attention_off_ratio": {
+      "type": "number",
+      "title": "Attention Off Ratio"
+     },
+     "max_p": {
+      "type": "number",
+      "title": "Max P"
+     },
+     "events": {
+      "type": "integer",
+      "title": "Events"
+     }
+    },
+    "type": "object",
+    "required": [
+     "minute",
+     "present_ratio",
+     "attention_off_ratio",
+     "max_p",
+     "events"
+    ],
+    "title": "SignalPoint"
    },
    "SiteIn": {
     "properties": {

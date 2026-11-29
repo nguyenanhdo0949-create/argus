@@ -58,6 +58,7 @@ import { FAMILY, INCIDENT_STATUS, SEVERITY, severityOf } from "@/lib/domain"
 import { fmtDateTime, fmtPct, fmtTime } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
+import { SignalLanes } from "./signal-lanes"
 import { EvidenceViewer } from "./evidence-viewer"
 import { Explanation } from "./explanation"
 
@@ -298,6 +299,14 @@ export function IncidentWorkspace({
             </h3>
             <Explanation contributions={contributions} />
           </section>
+          {inc.candidate_id && (
+            <section className="flex flex-col gap-3" aria-labelledby="sig-h">
+              <h3 id="sig-h" className="text-sm font-semibold">
+                Tín hiệu theo phút của thí sinh
+              </h3>
+              <SignalLanes incidentId={inc.id} openedAt={inc.opened_at} />
+            </section>
+          )}
         </div>
         <div className="flex min-w-0 flex-col gap-6">
           <History inc={inc} />

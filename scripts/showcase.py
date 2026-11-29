@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import os
+import random
 import sys
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -348,6 +349,52 @@ async def scenario() -> None:
                     json={"edge_node": name, "sent_at": now.isoformat(), "events": events},
                 )
             )
+
+            # Tín hiệu tổng hợp theo phút (P3.3) — Edge gửi mức tổng hợp này cho mọi thí sinh có mặt. Thí sinh
+            # bình thường: chú ý lệch thấp; C4 (điện thoại) và B2 (nhìn bài) tăng dần tới phút mở vụ việc.
+            rng = random.Random(7)  # noqa: S311 — dữ liệu trình diễn tái lập được, không phải mật mã
+            first = (now - timedelta(minutes=5)).replace(second=0, microsecond=0)
+            minutes = [first + timedelta(minutes=k) for k in range(6)]
+            special = {
+                ("A101", "C4"): [
+                    (0.05, 0.10),
+                    (0.06, 0.12),
+                    (0.18, 0.35),
+                    (0.42, 0.68),
+                    (0.55, 0.91),
+                    (0.38, 0.91),
+                ],
+                ("A101", "B2"): [
+                    (0.04, 0.08),
+                    (0.08, 0.15),
+                    (0.21, 0.40),
+                    (0.33, 0.63),
+                    (0.25, 0.63),
+                    (0.12, 0.63),
+                ],
+            }
+            signals = []
+            for key, s in seats.items():
+                if key in absent or not s.get("candidate_id"):
+                    continue
+                for k, minute in enumerate(minutes):
+                    off, top = (
+                        special.get(key, [])[k]
+                        if key in special
+                        else (rng.uniform(0.01, 0.07), rng.uniform(0.02, 0.12))
+                    )
+                    signals.append(
+                        {
+                            "session_id": sid,
+                            "candidate_id": s["candidate_id"],
+                            "minute": minute.isoformat(),
+                            "present_ratio": 1.0 if k < 5 else round(rng.uniform(0.92, 1.0), 2),
+                            "attention_off_ratio": round(off, 3),
+                            "max_p": round(top, 3),
+                            "events": 1 if key in special and k >= 3 else 0,
+                        }
+                    )
+            await cl.post("/api/v1/edge/signals", headers=edge, json=signals)
 
             incs = ok(await cl.get("/api/v1/incidents", headers=chief, params={"session_id": sid}))
             items = incs["items"] if isinstance(incs, dict) else incs

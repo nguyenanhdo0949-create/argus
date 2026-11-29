@@ -14,7 +14,8 @@ import path from "node:path"
 import { defineConfig, devices } from "@playwright/test"
 
 const ROOT = path.resolve(import.meta.dirname, "../..")
-const API_PORT = 8030
+// Mặc định 8030 (tách khỏi Core dev :8000). Kiểm thử media đặt 8000 vì MediaMTX dev gọi hook xác thực về cổng đó.
+const API_PORT = Number(process.env.ARGUS_E2E_API_PORT ?? 8030)
 const WEB_PORT = 3030
 
 // Mật khẩu tài khoản trình diễn: một nguồn duy nhất là seed.py (dữ liệu tổng hợp, chỉ dùng cho dev/kiểm thử)

@@ -1,6 +1,7 @@
 "use client"
 
 import {
+  BroadcastIcon,
   CopyIcon,
   CrosshairIcon,
   PlusIcon,
@@ -279,16 +280,28 @@ export default function DevicesPage() {
                   </Badge>
                 </TableCell>
                 <TableCell>
-                  {d.kind === "camera" && d.room_id && (
-                    <LinkButton
-                      size="xs"
-                      variant="outline"
-                      href={`/devices/${d.id}/calibrate`}
-                    >
-                      <CrosshairIcon data-icon="inline-start" />
-                      Hiệu chuẩn
-                    </LinkButton>
-                  )}
+                  <div className="flex gap-2">
+                    {d.kind === "camera" && d.room_id && (
+                      <LinkButton
+                        size="xs"
+                        variant="outline"
+                        href={`/devices/${d.id}/calibrate`}
+                      >
+                        <CrosshairIcon data-icon="inline-start" />
+                        Hiệu chuẩn
+                      </LinkButton>
+                    )}
+                    {d.kind === "camera" && d.stream_path && (
+                      <LinkButton
+                        size="xs"
+                        variant="outline"
+                        href={`/devices/${d.id}/capture`}
+                      >
+                        <BroadcastIcon data-icon="inline-start" />
+                        Phát từ trình duyệt
+                      </LinkButton>
+                    )}
+                  </div>
                 </TableCell>
               </TableRow>
             ))}

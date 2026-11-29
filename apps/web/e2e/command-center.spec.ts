@@ -35,4 +35,14 @@ test("Trung tâm chỉ huy: phòng đang thi, vụ việc mở, realtime, mở v
     page.getByRole("heading", { name: "Vì sao hệ thống cảnh báo" })
   ).toBeVisible()
   await expect(page.getByText(/phát hiện vật thể: điện thoại/)).toBeVisible()
+
+  // Làn tín hiệu theo phút (P3.3): 3 làn + bảng số liệu tương đương
+  const lanes = page.getByRole("region", {
+    name: "Tín hiệu theo phút của thí sinh",
+  })
+  await expect(lanes.locator("svg.recharts-surface")).toHaveCount(3)
+  await lanes.getByText("Bảng số liệu").click()
+  await expect(lanes.getByRole("table")).toBeVisible()
+  await expect(lanes.getByRole("cell", { name: "91%" }).first()).toBeVisible()
+  await expectAccessible(page)
 })
