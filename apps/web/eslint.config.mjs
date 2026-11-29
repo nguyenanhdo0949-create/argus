@@ -12,6 +12,7 @@ const eslintConfig = defineConfig([
     ".next-e2e/**", // bản build kiểm thử e2e (playwright.config.ts)
     "e2e/.results/**",
     "e2e/.report/**",
+    "e2e/.results-demo/**",
     "out/**",
     "build/**",
     "next-env.d.ts",

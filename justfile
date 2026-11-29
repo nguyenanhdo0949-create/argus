@@ -117,6 +117,11 @@ supply-chain:
     bash scripts/supply-chain.sh sbom
     bash scripts/supply-chain.sh scan
 
+# Video demo tự động (Console thật, dữ liệu tổng hợp) → dist/demo/argus-demo.mp4 — cần `just up`
+demo-video:
+    pnpm --dir apps/web exec playwright test -c playwright.demo.config.ts
+    uv run --directory apps/edge-agent python ../../scripts/make_demo_video.py
+
 # Dựng dữ liệu trình diễn (CSDL riêng argus_show) và phục vụ API trình diễn
 showcase:
     uv run python scripts/showcase.py --serve

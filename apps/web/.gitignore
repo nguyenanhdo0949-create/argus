@@ -20,6 +20,7 @@
 /e2e/.results/
 /e2e/.report/
 /e2e/.explore/
+/e2e/.results-demo/
 
 # production
 /build

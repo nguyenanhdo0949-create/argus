@@ -4,6 +4,28 @@ Video quay **màn hình** Console và điện thoại giám thị với dữ li�
 muốn thêm cảnh phòng thi thật, chỉ quay khi có đồng ý bằng văn bản của mọi người xuất hiện trong khung hình
 ([Phiếu đồng ý](../pilot/consent.md)) và làm mờ khuôn mặt trước khi công bố.
 
+## Video tự động (không cần quay tay)
+
+Một lệnh dựng lại toàn bộ video từ Console thật chạy trên dữ liệu trình diễn tổng hợp:
+
+```powershell
+uv run just up            # hạ tầng dev
+uv run just demo-video    # ghi khung hình (Playwright + CDP) rồi ghép MP4 → dist/demo/argus-demo.mp4
+```
+
+- `apps/web/e2e/demo/record.demo.ts` điều khiển 4 vai trong 7 cảnh (Trung tâm chỉ huy → điện thoại giám thị A101 →
+  hàng đợi xử lý với xác nhận cần người thứ hai → vụ báo nhầm đã bỏ qua → niêm phong vỡ trên trang giới thiệu →
+  thanh tra xác minh chuỗi kiểm toán → lập kế hoạch và phân công giám thị), ghi khung hình bằng CDP screencast kèm mốc
+  thời gian; con trỏ chuột vẽ bằng phần tử phủ.
+- `scripts/make_demo_video.py` ghép 1920×1080, 30 khung/giây, H.264 (`-crf 20`), phụ đề tiếng Việt in sẵn, khung
+  điện thoại, nhãn "Dữ liệu mô phỏng — không có người thật" ở mọi cảnh, màn mở đầu và kết.
+- Bản dựng ngày 29/11/2026: **1 phút 43 giây, 3,6 MB**. Phụ đề chỉ dùng số đã đo (xếp chỗ 1.000 thí sinh 1,8 s,
+  phân công giám thị 3.000 thí sinh 0,3 s); bỏ các con số chỉ có trong dữ liệu trình diễn (ví dụ tốc độ khung hình
+  Edge mô phỏng).
+- Video không nằm trong git (`dist/` bị bỏ qua) — đính kèm vào bản phát hành hoặc chia sẻ riêng.
+
+Bản có lời dẫn và cảnh điện thoại thật vẫn quay theo kịch bản tay dưới đây.
+
 ## Chuẩn bị (10 phút)
 
 ```powershell
