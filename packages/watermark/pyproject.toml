@@ -13,7 +13,7 @@ dependencies = [
 argus-watermark = "argus_watermark.cli:main"
 
 [build-system]
-requires = ["hatchling>=1.25"]
+requires = ["hatchling>=1.33.0"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]

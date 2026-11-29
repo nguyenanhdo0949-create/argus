@@ -6,7 +6,7 @@ requires-python = ">=3.12,<3.13"
 dependencies = ["ortools>=9.11", "numpy>=1.26"]
 
 [build-system]
-requires = ["hatchling>=1.25"]
+requires = ["hatchling>=1.33.0"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
