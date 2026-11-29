@@ -33,12 +33,20 @@ from argus_api.errors import Conflict, Forbidden, Unprocessable
 from argus_api.modules.common import Out, audit, candidate_name, found, utcnow
 from argus_api.security.authz import Perm, Principal
 from argus_api.security.crypto import DataClass, aad_for
-from argus_api.services.face import MODEL_VERSION, FaceError, decode_image, thumbnail_jpeg
+from argus_api.services.face import (
+    MODEL_VERSION,
+    FaceError,
+    decode_image,
+    head_turn_problems,
+    thumbnail_jpeg,
+)
 
 router = APIRouter(prefix="/api/v1/candidates", tags=["Thí sinh"])
 CODE_RE = re.compile(r"^[A-Za-z0-9_-]{2,32}$")
 CCCD_RE = re.compile(r"^\d{9}$|^\d{12}$")
 MIN_ENROLL_QUALITY = 0.5
+#: Ngưỡng cosine SFace mặc định (trùng kiosk) — khung quay đầu so với chính khung nhìn thẳng vừa chụp
+LIVENESS_IDENTITY_THRESHOLD = 0.363
 
 CONSENT_TEXTS = {
     "BIOMETRIC_VERIFICATION": (
@@ -119,6 +127,8 @@ class EnrollmentOut(ApiModel):
     face_px: int
     model_version: str
     yaw_deg: float
+    #: True khi chụp kèm hai khung quay trái/phải và đạt liveness chủ động; None khi đăng ký từ ảnh có sẵn
+    liveness_passed: bool | None = None
 
 
 def _validate(body: CandidateIn) -> None:
@@ -517,10 +527,23 @@ async def set_consent(
 async def enroll_face(
     candidate_id: uuid.UUID,
     image: UploadFile = File(..., description="Ảnh khuôn mặt chính diện (JPEG/PNG)"),
+    frame_left: UploadFile | None = File(
+        None, description="Liveness chủ động (chụp webcam): khung thí sinh quay mặt sang TRÁI"
+    ),
+    frame_right: UploadFile | None = File(
+        None, description="Liveness chủ động (chụp webcam): khung thí sinh quay mặt sang PHẢI"
+    ),
     p: Principal = Depends(require(Perm.BIOMETRIC_ENROLL)),
     c: Container = Depends(get_container),
 ) -> EnrollmentOut:
     data = await image.read()
+    if (frame_left is None) != (frame_right is None):
+        raise Unprocessable("Liveness cần đủ hai khung: quay mặt sang trái và sang phải")
+    turns = (
+        (await frame_left.read(), await frame_right.read())
+        if frame_left is not None and frame_right is not None
+        else None
+    )
     async with c.db.session(p.org_id) as s:
         cand = found(await s.get(Candidate, candidate_id), "Thí sinh")
         consent = await s.scalar(
@@ -547,6 +570,23 @@ async def enroll_face(
             raise Unprocessable(
                 f"Chất lượng ảnh chưa đạt ({fa.quality:.2f} < {MIN_ENROLL_QUALITY}): nhìn thẳng, đủ sáng, lại gần camera hơn"
             )
+        liveness: bool | None = None
+        if turns is not None:
+            # Chụp trực tiếp tại bàn đăng ký: thí sinh làm theo hiệu lệnh quay đầu — ảnh in/màn hình bị loại
+            try:
+                left, right = (c.face.analyze(decode_image(t)) for t in turns)
+            except FaceError as exc:
+                raise Unprocessable(f"Khung liveness: {exc}") from exc
+            problems = [
+                f"Khung '{label}': cần đúng một khuôn mặt"
+                for label, a in (("left", left), ("right", right))
+                if a.face_count != 1
+            ] + head_turn_problems(
+                fa, left, right, [data, *turns], fa.embedding, LIVENESS_IDENTITY_THRESHOLD
+            )
+            if problems:
+                raise Unprocessable("Chưa đạt liveness: " + "; ".join(problems))
+            liveness = True
         await s.execute(
             update(FaceTemplate)
             .where(FaceTemplate.candidate_id == cand.id, FaceTemplate.is_active)
@@ -581,6 +621,7 @@ async def enroll_face(
                 thumbnail_enc=thumb,
                 model_version=MODEL_VERSION,
                 quality=fa.quality,
+                liveness_score=1.0 if liveness else None,
                 created_by=p.user_id,
             )
         )
@@ -591,7 +632,11 @@ async def enroll_face(
             "biometric.enrolled",
             "candidate",
             cand.id,
-            {"quality": fa.quality, "model": MODEL_VERSION},
+            {
+                "quality": fa.quality,
+                "model": MODEL_VERSION,
+                "liveness": "active_head_turn" if liveness else None,
+            },
         )
         return EnrollmentOut(
             candidate_id=cand.id,
@@ -599,6 +644,7 @@ async def enroll_face(
             face_px=fa.face_px,
             model_version=MODEL_VERSION,
             yaw_deg=round(fa.yaw_deg, 1),
+            liveness_passed=liveness,
         )
 
 

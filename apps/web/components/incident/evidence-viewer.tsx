@@ -10,6 +10,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import * as React from "react"
 import { toast } from "sonner"
 
+import { isSyncClip, SyncPlayback } from "@/components/incident/sync-playback"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -20,6 +21,7 @@ import {
 } from "@/components/ui/empty"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import {
   Tooltip,
   TooltipContent,
@@ -52,6 +54,11 @@ export function EvidenceViewer({
     ordered[0]?.id ?? null
   )
   const active = ordered.find((e) => e.id === current) ?? ordered[0]
+  // Nhiều góc quay của cùng khoảnh khắc (Edge cắt từ đoạn ghi liên tục) ⇒ mặc định phát đồng bộ (P3.4)
+  const clips = React.useMemo(() => items.filter(isSyncClip), [items])
+  const angles = new Set(clips.map((c) => c.camera_id ?? c.id)).size
+  const [mode, setMode] = React.useState<"sync" | "single">("sync")
+  const synced = clips.length >= 2 && angles >= 2 && mode === "sync"
 
   if (!can("evidence.view")) {
     return (
@@ -75,8 +82,25 @@ export function EvidenceViewer({
   }
   return (
     <div className="flex flex-col gap-3">
-      {active && <Player key={active.id} ev={active} incidentId={incidentId} />}
-      {ordered.length > 1 && (
+      {clips.length >= 2 && angles >= 2 && (
+        <ToggleGroup
+          value={[mode]}
+          onValueChange={(v) => v[0] && setMode(v[0] as "sync" | "single")}
+          variant="outline"
+          size="sm"
+          aria-label="Cách xem bằng chứng"
+        >
+          <ToggleGroupItem value="sync">
+            Đồng bộ {angles} góc quay
+          </ToggleGroupItem>
+          <ToggleGroupItem value="single">Từng bằng chứng</ToggleGroupItem>
+        </ToggleGroup>
+      )}
+      {synced && <SyncPlayback clips={clips} />}
+      {!synced && active && (
+        <Player key={active.id} ev={active} incidentId={incidentId} />
+      )}
+      {!synced && ordered.length > 1 && (
         <ul className="flex flex-wrap gap-2" aria-label="Danh sách bằng chứng">
           {ordered.map((e) => (
             <li key={e.id}>

@@ -60,6 +60,11 @@ vệ, mọi lần xem đều được ghi nhật ký.
 **Hàng đợi xử lý** xếp mọi vụ việc mở theo **điểm ưu tiên** (mức độ × xác suất × thời gian chờ). Trưởng điểm thi
 theo dõi vụ việc chuyển cấp, đồng ký vụ nghiêm trọng, điều giám thị hành lang tới phòng cần hỗ trợ.
 
+**Xem lại nhiều góc quay.** Khi Edge bật ghi liên tục, vụ việc kèm clip của **mọi camera trong phòng** cho cùng
+khoảnh khắc. Trang vụ việc mặc định **Đồng bộ N góc quay**: các clip đặt cạnh nhau trên một trục thời gian theo giờ
+thực — một nút phát, thanh thời gian (phím mũi tên, Home/End), lùi/tới 1 giây, tốc độ 0,5×/1×/2×. Góc nào ngoài
+khoảng ghi được làm mờ và ghi rõ; chọn **Từng bằng chứng** để xem riêng clip, ảnh và kiểm tra lại mã băm.
+
 ## Kết thúc ca
 
 1. Thu bài theo quy chế; trưởng điểm thi chuyển ca sang **Kết thúc** — Edge gửi nốt sự kiện và bằng chứng còn trong

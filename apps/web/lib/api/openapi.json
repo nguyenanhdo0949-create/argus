@@ -1275,6 +1275,74 @@
     }
    }
   },
+  "/api/v1/rooms/{room_id}/seat-positions": {
+   "put": {
+    "tags": [
+     "Tổ chức & hạ tầng"
+    ],
+    "summary": "Move Seats",
+    "description": "Chỉnh tay vị trí ghế (kéo-thả trên sơ đồ — P3.5). Cùng quy tắc với sinh lưới: không đổi khi phòng đã có ca\nxếp chỗ (khoảng cách chống thông đồng của ca đó dựa trên vị trí cũ).",
+    "operationId": "move_seats_api_v1_rooms__room_id__seat_positions_put",
+    "parameters": [
+     {
+      "name": "room_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Room Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SeatPositionsIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/SeatOut"
+         },
+         "title": "Response Move Seats Api V1 Rooms  Room Id  Seat Positions Put"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Dữ liệu không hợp lệ",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/rooms/{room_id}/seats": {
    "get": {
     "tags": [
@@ -6638,9 +6706,28 @@
    "Body_check_in_api_v1_sessions__session_id__check_in_post": {
     "properties": {
      "candidate_code": {
-      "type": "string",
-      "maxLength": 32,
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 32
+       },
+       {
+        "type": "null"
+       }
+      ],
       "title": "Candidate Code"
+     },
+     "national_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^\\d{12}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "National Id"
      },
      "frame_center": {
       "type": "string",
@@ -6674,7 +6761,6 @@
     },
     "type": "object",
     "required": [
-     "candidate_code",
      "frame_center"
     ],
     "title": "Body_check_in_api_v1_sessions__session_id__check_in_post"
@@ -6686,6 +6772,32 @@
       "contentMediaType": "application/octet-stream",
       "title": "Image",
       "description": "Ảnh khuôn mặt chính diện (JPEG/PNG)"
+     },
+     "frame_left": {
+      "anyOf": [
+       {
+        "type": "string",
+        "contentMediaType": "application/octet-stream"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Frame Left",
+      "description": "Liveness chủ động (chụp webcam): khung thí sinh quay mặt sang TRÁI"
+     },
+     "frame_right": {
+      "anyOf": [
+       {
+        "type": "string",
+        "contentMediaType": "application/octet-stream"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Frame Right",
+      "description": "Liveness chủ động (chụp webcam): khung thí sinh quay mặt sang PHẢI"
      }
     },
     "type": "object",
@@ -8211,6 +8323,17 @@
      "yaw_deg": {
       "type": "number",
       "title": "Yaw Deg"
+     },
+     "liveness_passed": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Liveness Passed"
      }
     },
     "type": "object",
@@ -8397,6 +8520,28 @@
        }
       ],
       "title": "Camera Id"
+     },
+     "camera_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Camera Name"
+     },
+     "camera_role": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Camera Role"
      }
     },
     "type": "object",
@@ -10942,6 +11087,65 @@
     },
     "type": "object",
     "title": "SeatPatch"
+   },
+   "SeatPosition": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "x_m": {
+      "type": "number",
+      "maximum": 200.0,
+      "minimum": 0.0,
+      "title": "X M"
+     },
+     "y_m": {
+      "type": "number",
+      "maximum": 200.0,
+      "minimum": 0.0,
+      "title": "Y M"
+     },
+     "orientation_deg": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 360.0,
+        "minimum": -360.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Orientation Deg"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "x_m",
+     "y_m"
+    ],
+    "title": "SeatPosition"
+   },
+   "SeatPositionsIn": {
+    "properties": {
+     "seats": {
+      "items": {
+       "$ref": "#/components/schemas/SeatPosition"
+      },
+      "type": "array",
+      "maxItems": 1600,
+      "minItems": 1,
+      "title": "Seats"
+     }
+    },
+    "type": "object",
+    "required": [
+     "seats"
+    ],
+    "title": "SeatPositionsIn"
    },
    "SessionIn": {
     "properties": {

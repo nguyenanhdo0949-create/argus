@@ -40,6 +40,7 @@ dev = [
   "pip-audit>=2.7",
   "types-PyYAML",
   "schemathesis>=4",
+  "imageio-ffmpeg>=0.5",  # clip H.264 tổng hợp cho kịch bản trình diễn/e2e (scripts/showcase.py)
 ]
 
 # ── Ruff: lint + format ──

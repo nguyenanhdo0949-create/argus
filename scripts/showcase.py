@@ -7,16 +7,21 @@
 Kịch bản: tổ chức DEMO (seed.py — tên thí sinh tổng hợp ngẫu nhiên), 2 phòng × 2 camera, 60 thí sinh, ca CA1 bắt đầu 5
 phút trước; Edge trực tuyến (CUDA); 57/60 thí sinh đã điểm danh; sự kiện do kịch bản sinh (KHÔNG có video/ảnh người
 thật) mở các vụ việc ở đủ trạng thái: mới (điện thoại, nhìn bài), đã tiếp nhận (tài liệu), đã xác nhận (rời chỗ), đã
-bỏ qua (giám thị đi ngang che camera); một sự kiện "thì thầm" dưới ngưỡng không mở vụ việc. Tài khoản: như seed demo.
+bỏ qua (giám thị đi ngang che camera); một sự kiện "thì thầm" dưới ngưỡng không mở vụ việc. Vụ điện thoại kèm hai
+clip TỔNG HỢP (hình mẫu thử của ffmpeg, không có người) từ camera đầu phòng và cuối phòng cùng khoảng thời gian — phát
+đồng bộ nhiều góc quay. Tài khoản: như seed demo.
 """
 
 from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
 import os
 import random
+import subprocess
 import sys
+import tempfile
 import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -56,6 +61,39 @@ async def recreate_db() -> None:
         await conn.execute(f"GRANT CONNECT ON DATABASE {DB} TO argus_app")
     finally:
         await conn.close()
+
+
+def synthetic_clip(pattern: str, seconds: int = 10) -> bytes:
+    """Clip H.264 tổng hợp từ nguồn mẫu thử của ffmpeg (không có hình người) — thay video camera trong trình diễn."""
+    import imageio_ffmpeg
+
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "clip.mp4"
+        subprocess.run(  # noqa: S603 — ffmpeg đóng gói sẵn, tham số cố định
+            [
+                imageio_ffmpeg.get_ffmpeg_exe(),
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-f",
+                "lavfi",
+                "-i",
+                f"{pattern}=size=640x360:rate=10",
+                "-t",
+                str(seconds),
+                "-c:v",
+                "libx264",
+                "-g",
+                "10",
+                "-pix_fmt",
+                "yuv420p",
+                "-movflags",
+                "+faststart",
+                str(out),
+            ],
+            check=True,
+        )
+        return out.read_bytes()
 
 
 def ok(r: Any) -> Any:
@@ -347,6 +385,77 @@ async def scenario() -> None:
                     "/api/v1/edge/events",
                     headers=edge,
                     json={"edge_node": name, "sent_at": now.isoformat(), "events": events},
+                )
+            )
+
+            # Bằng chứng nhiều góc quay cho vụ điện thoại C4 (P3.4): mỗi camera của A101 một clip tổng hợp 10 giây,
+            # cùng khoảng thời gian; đi đúng luồng Edge: URL ký → tải thẳng lên kho → Core tự băm lại → sự kiện kèm theo
+            phone_at = now - timedelta(seconds=21)
+            a101_cams = {
+                d["role"]: d["id"]
+                for d in devices
+                if d["kind"] == "camera" and d["room_id"] == room_id["A101"]
+            }
+            refs = []
+            t_from, t_to = phone_at - timedelta(seconds=4), phone_at + timedelta(seconds=6)
+            for role, pattern in (("room_front", "testsrc2"), ("room_back", "mandelbrot")):
+                data = synthetic_clip(pattern)
+                digest = hashlib.sha256(data).hexdigest()
+                pre = ok(
+                    await cl.post(
+                        "/api/v1/edge/evidence/presign",
+                        headers=edge,
+                        json={
+                            "session_id": sid,
+                            "kind": "clip",
+                            "content_type": "video/mp4",
+                            "size": len(data),
+                            "sha256": digest,
+                            "captured_from": t_from.isoformat(),
+                            "captured_to": t_to.isoformat(),
+                            "camera_id": a101_cams[role],
+                        },
+                    )
+                )
+                async with httpx.AsyncClient(timeout=60) as raw:
+                    (
+                        await raw.put(pre["upload_url"], content=data, headers=pre["headers"])
+                    ).raise_for_status()
+                done = ok(
+                    await cl.post(
+                        f"/api/v1/edge/evidence/{pre['evidence_id']}/complete", headers=edge
+                    )
+                )
+                if done.get("status") != "VERIFIED":
+                    raise RuntimeError(f"Bằng chứng trình diễn không xác minh được: {done}")
+                refs.append(
+                    {
+                        "type": "clip",
+                        "storage_key": pre["storage_key"],
+                        "sha256": digest,
+                        "size": len(data),
+                        "mime": "video/mp4",
+                        "captured_from": t_from.isoformat(),
+                        "captured_to": t_to.isoformat(),
+                        "camera_id": a101_cams[role],
+                    }
+                )
+            follow = ev(
+                "A101",
+                "C4",
+                "V04_PHONE_USE",
+                "UPDATED",
+                21,
+                0.91,
+                3.2,
+                {"object": "phone", "det_score": 0.88, "in_hand": True},
+            )
+            follow["evidence"] = refs
+            ok(
+                await cl.post(
+                    "/api/v1/edge/events",
+                    headers=edge,
+                    json={"edge_node": name, "sent_at": now.isoformat(), "events": [follow]},
                 )
             )
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import uuid
 from datetime import timedelta
 from typing import Annotated, Any, Literal
@@ -242,6 +243,106 @@ async def set_layout(
             c, s, p, "room.layout_set", "room", room_id, {"rows": body.rows, "cols": body.cols}
         )
         return seats
+
+
+#: Khoảng cách tâm-tâm tối thiểu giữa hai ghế (một bàn thi ~0,5 m) — chặn kéo chồng ghế lên nhau
+MIN_SEAT_GAP_M = 0.5
+
+
+class SeatPosition(ApiModel):
+    id: uuid.UUID
+    x_m: float = Field(ge=0, le=200)
+    y_m: float = Field(ge=0, le=200)
+    orientation_deg: float | None = Field(None, ge=-360, le=360)
+
+
+class SeatPositionsIn(ApiModel):
+    seats: list[SeatPosition] = Field(min_length=1, max_length=1600)
+
+
+def _natural(label: str) -> tuple[tuple[int, int | str], ...]:
+    """Khóa sắp xếp tự nhiên cho nhãn ghế: A2 trước A10."""
+    return tuple((0, int(t)) if t.isdigit() else (1, t) for t in re.split(r"(\d+)", label) if t)
+
+
+def _too_close(points: list[tuple[str, float, float]], gap: float) -> tuple[str, str, float] | None:
+    """Cặp ghế gần nhau hơn `gap` (quét theo trục x đã sắp — O(n log n) với sơ đồ thực tế)."""
+    pts = sorted(points, key=lambda t: t[1])
+    for i, (a, xa, ya) in enumerate(pts):
+        for b, xb, yb in pts[i + 1 :]:
+            if xb - xa >= gap:
+                break
+            d = float(np.hypot(xb - xa, yb - ya))
+            if (
+                d < gap - 1e-6
+            ):  # dung sai làm tròn: đúng 0,5 m là hợp lệ (Console bắt dính lưới 0,05 m)
+                first, second = sorted((a, b), key=_natural)
+                return first, second, d
+    return None
+
+
+@router.put("/rooms/{room_id}/seat-positions", response_model=list[SeatOut])
+async def move_seats(
+    room_id: uuid.UUID,
+    body: SeatPositionsIn,
+    p: Principal = Depends(require(Perm.ORG_MANAGE)),
+    c: Container = Depends(get_container),
+) -> Any:
+    """Chỉnh tay vị trí ghế (kéo-thả trên sơ đồ — P3.5). Cùng quy tắc với sinh lưới: không đổi khi phòng đã có ca
+    xếp chỗ (khoảng cách chống thông đồng của ca đó dựa trên vị trí cũ)."""
+    async with c.db.session(p.org_id) as s:
+        room = found(await s.get(Room, room_id), "Phòng")
+        used = await s.scalar(
+            select(func.count())
+            .select_from(SeatAssignment)
+            .join(Seat, Seat.id == SeatAssignment.seat_id)
+            .where(Seat.room_id == room_id)
+        )
+        if used:
+            raise Conflict(
+                "Phòng đã có ca thi xếp chỗ — tạo phòng mới hoặc hủy xếp chỗ trước khi đổi sơ đồ"
+            )
+        seats = {
+            seat.id: seat
+            for seat in (await s.scalars(select(Seat).where(Seat.room_id == room_id))).all()
+        }
+        ids = [x.id for x in body.seats]
+        if len(set(ids)) != len(ids):
+            raise Unprocessable("Một ghế xuất hiện nhiều lần trong yêu cầu")
+        unknown = [str(i) for i in ids if i not in seats]
+        if unknown:
+            raise Unprocessable(f"Ghế không thuộc phòng này: {', '.join(unknown[:3])}")
+        moved = {x.id: x for x in body.seats}
+        for x in body.seats:
+            if x.x_m > room.width_m or x.y_m > room.depth_m:
+                raise Unprocessable(
+                    f"Ghế {seats[x.id].label} nằm ngoài phòng ({room.width_m} × {room.depth_m} m)"
+                )
+        clash = _too_close(
+            [
+                (
+                    seat.label,
+                    moved[sid].x_m if sid in moved else seat.x_m,
+                    moved[sid].y_m if sid in moved else seat.y_m,
+                )
+                for sid, seat in seats.items()
+            ],
+            MIN_SEAT_GAP_M,
+        )
+        if clash:
+            a, b, d = clash
+            raise Unprocessable(
+                f"Ghế {a} và {b} cách nhau {d:.2f} m — tối thiểu {MIN_SEAT_GAP_M} m"
+            )
+        for sid, x in moved.items():
+            seat = seats[sid]
+            seat.x_m, seat.y_m = round(x.x_m, 3), round(x.y_m, 3)
+            if x.orientation_deg is not None:
+                seat.orientation_deg = x.orientation_deg
+        room.layout = {**(room.layout or {}), "manual": True}
+        await s.flush()
+        await audit(c, s, p, "room.seats_moved", "room", room_id, {"count": len(moved)})
+        return sorted(seats.values(), key=lambda t: (t.row, t.col))
 
 
 @router.get("/rooms/{room_id}/seats", response_model=list[SeatOut])

@@ -186,6 +186,46 @@ def test_evidence_upload_then_single_followup_event_with_all_refs(tmp_path: Path
     assert all(r["storage_key"] in core.objects for r in follow[0]["evidence"])
 
 
+def test_evidence_group_from_all_angles_is_atomic(tmp_path: Path) -> None:
+    """Clip của mọi góc quay vào hàng đợi trong MỘT giao dịch ⇒ đúng một sự kiện kèm theo, mang đủ các góc."""
+    from argus_edge.store import NewEvidence
+
+    core, store, up = make(tmp_path)
+    tpl = ev(0)
+    tpl["state"] = "UPDATED"
+    now = datetime.now(UTC).isoformat()
+    items = []
+    for cam in ("cam-front", "cam-back", "cam-side"):
+        path = tmp_path / f"{cam}.mp4"
+        path.write_bytes(cam.encode() * 300)
+        data = path.read_bytes()
+        items.append(
+            NewEvidence(
+                "g2",
+                path,
+                "clip",
+                "video/mp4",
+                hashlib.sha256(data).hexdigest(),
+                len(data),
+                str(SESSION),
+                cam,
+                now,
+                now,
+                tpl,
+            )
+        )
+    assert len(set(store.add_evidence_group(items))) == 3
+    up.run_once()
+    up.run_once()
+    follow = [e for e in core.received if e["evidence"]]
+    assert len(follow) == 1
+    assert sorted(r["camera_id"] for r in follow[0]["evidence"]) == [
+        "cam-back",
+        "cam-front",
+        "cam-side",
+    ]
+
+
 def test_store_migrates_old_evidence_table(tmp_path: Path) -> None:
     """Cơ sở dữ liệu Edge tạo trước P6.5 (chưa có cột subject_box) được nâng cấp tại chỗ, dữ liệu cũ đọc được."""
     import re

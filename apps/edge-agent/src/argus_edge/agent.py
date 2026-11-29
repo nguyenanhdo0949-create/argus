@@ -18,6 +18,7 @@ import time
 import uuid
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 from argus_contracts import CameraConfig, EdgeHeartbeat, EdgeSessionConfig, EventState
@@ -37,10 +38,10 @@ from argus_edge import __version__
 from argus_edge.camera import LiveSource
 from argus_edge.client import CoreClient, CoreRejected, CoreUnavailable
 from argus_edge.events import to_event
-from argus_edge.recorder import RingBuffer, write_clip, write_still
+from argus_edge.recorder import Clip, RingBuffer, write_clip, write_still
 from argus_edge.segments import SegmentRecorder
 from argus_edge.settings import EdgeSettings
-from argus_edge.store import Store
+from argus_edge.store import NewEvidence, Store
 from argus_edge.uplink import Uplink
 
 log = logging.getLogger(__name__)
@@ -436,24 +437,57 @@ class EdgeAgent:
                 except Exception:
                     log.exception("Không ghi được clip bằng chứng")
                     continue
-                for item, kind in ((still, "frame"), (clip, "clip")):
-                    if item is None:
-                        continue
-                    self.store.add_evidence(
-                        grp=job.grp,
-                        path=item.path,
-                        kind=kind,
-                        content_type=item.mime,
-                        sha256=item.sha256,
-                        size=item.size,
-                        session_id=job.session_id,
-                        camera_id=job.camera_id,
-                        captured_from=datetime.fromtimestamp(item.ts_from, UTC).isoformat(),
-                        captured_to=datetime.fromtimestamp(item.ts_to, UTC).isoformat(),
-                        followup=job.followup,
-                        subject_box=list(item.subject_box) if item.subject_box else None,
+                # Cùng khoảnh khắc từ các camera khác trong phòng ⇒ Console phát đồng bộ các góc quay (P3.4)
+                angles = self._angle_clips(rt, job.camera_id, t0, t1, out_dir)
+                items = [
+                    (item, kind, cam)
+                    for item, kind, cam in (
+                        (still, "frame", job.camera_id),
+                        (clip, "clip", job.camera_id),
+                        *((c, "clip", cid) for cid, c in angles),
                     )
+                    if item is not None
+                ]
+                self.store.add_evidence_group(
+                    [
+                        NewEvidence(
+                            grp=job.grp,
+                            path=item.path,
+                            kind=kind,
+                            content_type=item.mime,
+                            sha256=item.sha256,
+                            size=item.size,
+                            session_id=job.session_id,
+                            camera_id=cam,
+                            captured_from=datetime.fromtimestamp(item.ts_from, UTC).isoformat(),
+                            captured_to=datetime.fromtimestamp(item.ts_to, UTC).isoformat(),
+                            followup=job.followup,
+                            subject_box=list(item.subject_box) if item.subject_box else None,
+                        )
+                        for item, kind, cam in items
+                    ]
+                )
             self.stop.wait(0.5)
+
+    def _angle_clips(
+        self, rt: RoomRuntime, camera_id: str, t0: float, t1: float, out_dir: Path
+    ) -> list[tuple[str, Clip]]:
+        """Clip cùng khoảng [t0, t1] từ các camera KHÁC của phòng, cắt từ đoạn ghi liên tục (không mã hóa lại).
+        Chỉ khi đã bật ghi liên tục — không có đoạn thì không có góc quay phụ (bộ đệm vòng chỉ giữ camera gây sự kiện)."""
+        if not (self.settings.evidence_all_angles and self.settings.evidence_from_segments):
+            return []
+        out: list[tuple[str, Clip]] = []
+        for cid, other in list(rt.workers.items()):
+            if cid == camera_id or other.segments is None:
+                continue
+            try:
+                clip = other.segments.extract(t0, t1, out_dir)
+            except OSError:
+                log.warning("Không cắt được góc quay %s", cid)
+                continue
+            if clip is not None:
+                out.append((cid, clip))
+        return out
 
     # ── vòng chính ───────────────────────────────────────────────
     def _pick_sessions(self, configs: list[EdgeSessionConfig]) -> dict[str, EdgeSessionConfig]:

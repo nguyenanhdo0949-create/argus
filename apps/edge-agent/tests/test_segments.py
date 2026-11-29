@@ -111,3 +111,41 @@ def test_quota_prunes_oldest_first(source: Path, tmp_path: Path) -> None:
     rec.quota_mb = (sum(s.path.stat().st_size for s in before[1:]) + 1000) / 1e6
     assert rec.prune() == 1
     assert rec.segments()[0].path == before[1].path  # đoạn cũ nhất bị xóa trước
+
+
+def test_other_camera_angles_cover_the_same_moment(source: Path, tmp_path: Path) -> None:
+    """Vụ việc ở camera trước ⇒ kèm clip cùng khoảnh khắc từ mọi camera khác của phòng (P3.4)."""
+    from types import SimpleNamespace
+
+    from argus_edge.agent import EdgeAgent
+
+    recs = {
+        cid: SegmentRecorder(cid, str(source), tmp_path / cid, segment_s=2, realtime_input=True)
+        for cid in ("cam-front", "cam-back", "cam-side")
+    }
+    for r in recs.values():
+        r.start()
+    try:
+        deadline = time.time() + 25
+        while time.time() < deadline and min(len(r.segments()) for r in recs.values()) < 3:
+            time.sleep(0.5)
+    finally:
+        for r in recs.values():
+            r.stop()
+    workers = {cid: SimpleNamespace(segments=r) for cid, r in recs.items()}
+    workers["cam-usb"] = SimpleNamespace(segments=None)  # camera USB: không có đoạn ⇒ bỏ qua
+    rt = SimpleNamespace(workers=workers)
+    agent = SimpleNamespace(
+        settings=SimpleNamespace(evidence_all_angles=True, evidence_from_segments=True)
+    )
+    segs = recs["cam-front"].segments()
+    t0, t1 = segs[0].start + 0.5, segs[1].end - 0.5
+    angles = EdgeAgent._angle_clips(agent, rt, "cam-front", t0, t1, tmp_path / "clips")  # type: ignore[arg-type]
+    assert sorted(cid for cid, _ in angles) == ["cam-back", "cam-side"]
+    for _, clip in angles:
+        assert clip.mime == "video/mp4" and clip.size > 0
+        assert (
+            clip.ts_from <= t0 + 0.5 and clip.ts_to >= t1 - 0.5
+        )  # lệch vài ms giữa các tiến trình ghi
+    agent.settings.evidence_all_angles = False
+    assert EdgeAgent._angle_clips(agent, rt, "cam-front", t0, t1, tmp_path / "clips") == []  # type: ignore[arg-type]

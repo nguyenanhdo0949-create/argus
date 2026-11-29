@@ -389,6 +389,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rooms/{room_id}/seat-positions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Move Seats
+         * @description Chỉnh tay vị trí ghế (kéo-thả trên sơ đồ — P3.5). Cùng quy tắc với sinh lưới: không đổi khi phòng đã có ca
+         *     xếp chỗ (khoảng cách chống thông đồng của ca đó dựa trên vị trí cũ).
+         */
+        put: operations["move_seats_api_v1_rooms__room_id__seat_positions_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rooms/{room_id}/seats": {
         parameters: {
             query?: never;
@@ -1960,7 +1981,9 @@ export interface components {
         /** Body_check_in_api_v1_sessions__session_id__check_in_post */
         Body_check_in_api_v1_sessions__session_id__check_in_post: {
             /** Candidate Code */
-            candidate_code: string;
+            candidate_code?: string | null;
+            /** National Id */
+            national_id?: string | null;
             /** Frame Center */
             frame_center: string;
             /** Frame Left */
@@ -1975,6 +1998,16 @@ export interface components {
              * @description Ảnh khuôn mặt chính diện (JPEG/PNG)
              */
             image: string;
+            /**
+             * Frame Left
+             * @description Liveness chủ động (chụp webcam): khung thí sinh quay mặt sang TRÁI
+             */
+            frame_left?: string | null;
+            /**
+             * Frame Right
+             * @description Liveness chủ động (chụp webcam): khung thí sinh quay mặt sang PHẢI
+             */
+            frame_right?: string | null;
         };
         /** Body_import_candidates_api_v1_candidates_import_post */
         Body_import_candidates_api_v1_candidates_import_post: {
@@ -2573,6 +2606,8 @@ export interface components {
             model_version: string;
             /** Yaw Deg */
             yaw_deg: number;
+            /** Liveness Passed */
+            liveness_passed?: boolean | null;
         };
         /** EraseIn */
         EraseIn: {
@@ -2641,6 +2676,10 @@ export interface components {
             captured_to: string | null;
             /** Camera Id */
             camera_id: string | null;
+            /** Camera Name */
+            camera_name?: string | null;
+            /** Camera Role */
+            camera_role?: string | null;
         };
         /** EvidenceRef */
         EvidenceRef: {
@@ -3651,6 +3690,25 @@ export interface components {
             is_accessible?: boolean | null;
             /** Is Active */
             is_active?: boolean | null;
+        };
+        /** SeatPosition */
+        SeatPosition: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** X M */
+            x_m: number;
+            /** Y M */
+            y_m: number;
+            /** Orientation Deg */
+            orientation_deg?: number | null;
+        };
+        /** SeatPositionsIn */
+        SeatPositionsIn: {
+            /** Seats */
+            seats: components["schemas"]["SeatPosition"][];
         };
         /** SessionIn */
         SessionIn: {
@@ -5044,6 +5102,50 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["LayoutIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeatOut"][];
+                };
+            };
+            /** @description Dữ liệu không hợp lệ */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Lỗi (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    move_seats_api_v1_rooms__room_id__seat_positions_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                room_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeatPositionsIn"];
             };
         };
         responses: {

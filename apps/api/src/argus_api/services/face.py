@@ -9,6 +9,7 @@ họ, mũi dịch về phía PHẢI của ảnh ⇒ chỉ số lệch r > 0.
 
 from __future__ import annotations
 
+import hashlib
 import math
 import threading
 from dataclasses import dataclass
@@ -125,6 +126,38 @@ def cosine(a: npt.NDArray[np.float32], b: npt.NDArray[np.float32]) -> float:
     if na == 0 or nb == 0:
         return 0.0
     return float(np.dot(a, b) / (na * nb))
+
+
+#: Liveness chủ động "nhìn thẳng → quay TRÁI → quay PHẢI" (tỷ lệ lệch mũi so với hai mắt, ảnh không lật gương)
+YAW_TURN = 0.12
+YAW_CENTER = 0.10
+
+
+def head_turn_problems(
+    center: FaceAnalysis,
+    left: FaceAnalysis,
+    right: FaceAnalysis,
+    raw_frames: list[bytes],
+    reference: npt.NDArray[np.float32],
+    threshold: float,
+) -> list[str]:
+    """Lý do KHÔNG đạt liveness chủ động (rỗng = đạt). Dùng chung cho kiosk điểm danh và đăng ký khuôn mặt.
+
+    Ảnh in/ảnh trên màn hình không "quay đầu" được; ba khung phải khác nhau thật (chống phát lại ảnh tĩnh) và cùng
+    danh tính với mẫu tham chiếu (biên an toàn 0,85 × ngưỡng vì mặt quay nghiêng khớp kém hơn mặt thẳng)."""
+    out = []
+    if abs(center.yaw_ratio) > YAW_CENTER:
+        out.append("Khung 'nhìn thẳng' chưa nhìn thẳng")
+    if left.yaw_ratio < YAW_TURN:
+        out.append("Chưa quay mặt sang TRÁI theo hiệu lệnh")
+    if right.yaw_ratio > -YAW_TURN:
+        out.append("Chưa quay mặt sang PHẢI theo hiệu lệnh")
+    if len({hashlib.sha256(d).hexdigest() for d in raw_frames}) < len(raw_frames):
+        out.append("Các khung hình trùng nhau (nghi phát lại ảnh tĩnh)")
+    for label, a in (("left", left), ("right", right)):
+        if cosine(a.embedding, reference) < threshold * 0.85:
+            out.append(f"Danh tính ở khung '{label}' không nhất quán")
+    return out
 
 
 def decode_image(data: bytes) -> npt.NDArray[np.uint8]:

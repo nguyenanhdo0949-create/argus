@@ -13,6 +13,7 @@ import random
 import sqlite3
 import threading
 import time
+from collections.abc import Sequence
 from dataclasses import dataclass, fields
 from pathlib import Path
 from typing import Any
@@ -55,6 +56,24 @@ CREATE TABLE IF NOT EXISTS evidence (
     subject_box TEXT                 -- JSON [x1,y1,x2,y2] chuẩn hóa 0–1 (làm mờ người không liên quan khi xuất)
 );
 """
+
+
+@dataclass(slots=True)
+class NewEvidence:
+    """Bằng chứng mới ghi xong tại Edge, chờ tải lên."""
+
+    grp: str
+    path: Path
+    kind: str
+    content_type: str
+    sha256: str
+    size: int
+    session_id: str
+    camera_id: str | None
+    captured_from: str
+    captured_to: str
+    followup: dict[str, Any]
+    subject_box: list[float] | None = None
 
 
 @dataclass(slots=True)
@@ -236,12 +255,11 @@ class Store:
         followup: dict[str, Any],
         subject_box: list[float] | None = None,
     ) -> int:
-        with self._lock:
-            cur = self._db.execute(
-                "INSERT INTO evidence(grp, path, kind, content_type, sha256, size, session_id, camera_id, captured_from, captured_to, followup, next_try, subject_box) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                (
+        return self.add_evidence_group(
+            [
+                NewEvidence(
                     grp,
-                    str(path),
+                    path,
                     kind,
                     content_type,
                     sha256,
@@ -250,12 +268,47 @@ class Store:
                     camera_id,
                     captured_from,
                     captured_to,
-                    json.dumps(followup, ensure_ascii=False),
-                    0.0,
-                    json.dumps(subject_box) if subject_box else None,
-                ),
-            )
-            return int(cur.lastrowid or 0)
+                    followup,
+                    subject_box,
+                )
+            ]
+        )[0]
+
+    def add_evidence_group(self, items: Sequence[NewEvidence]) -> list[int]:
+        """Thêm mọi bằng chứng của một nhóm trong MỘT giao dịch: luồng tải lên không thể thấy nhóm "đã xong" khi
+        mới có một phần (sự kiện kèm theo phải mang đủ clip của mọi góc quay)."""
+        with self._lock:
+            self._db.execute("BEGIN IMMEDIATE")
+            try:
+                ids = [
+                    int(
+                        self._db.execute(
+                            "INSERT INTO evidence(grp, path, kind, content_type, sha256, size, session_id, camera_id, captured_from, captured_to, followup, next_try, subject_box) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                            (
+                                it.grp,
+                                str(it.path),
+                                it.kind,
+                                it.content_type,
+                                it.sha256,
+                                it.size,
+                                it.session_id,
+                                it.camera_id,
+                                it.captured_from,
+                                it.captured_to,
+                                json.dumps(it.followup, ensure_ascii=False),
+                                0.0,
+                                json.dumps(it.subject_box) if it.subject_box else None,
+                            ),
+                        ).lastrowid
+                        or 0
+                    )
+                    for it in items
+                ]
+                self._db.execute("COMMIT")
+            except Exception:
+                self._db.execute("ROLLBACK")
+                raise
+        return ids
 
     def group_done(self, grp: str) -> list[EvidenceItem] | None:
         """Nếu mọi bằng chứng trong nhóm đã xong (VERIFIED/FAILED) và chưa phát sự kiện kèm theo:

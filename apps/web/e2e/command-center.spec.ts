@@ -34,7 +34,10 @@ test("Trung tâm chỉ huy: phòng đang thi, vụ việc mở, realtime, mở v
   await expect(
     page.getByRole("heading", { name: "Vì sao hệ thống cảnh báo" })
   ).toBeVisible()
-  await expect(page.getByText(/phát hiện vật thể: điện thoại/)).toBeVisible()
+  // Dòng thời gian giải thích: sự kiện bắt đầu + sự kiện cập nhật mang clip bằng chứng
+  await expect(
+    page.getByText(/phát hiện vật thể: điện thoại/).first()
+  ).toBeVisible()
 
   // Làn tín hiệu theo phút (P3.3): 3 làn + bảng số liệu tương đương
   const lanes = page.getByRole("region", {

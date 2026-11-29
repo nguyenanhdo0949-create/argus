@@ -58,6 +58,7 @@ import {
   type Schemas,
 } from "@/lib/api/client"
 import { useAuth } from "@/lib/auth"
+import { cn } from "@/lib/utils"
 
 type Candidate = Schemas["CandidateOut"]
 type ImportReport = Schemas["ImportReport"]
@@ -431,17 +432,24 @@ function CandidateSheet({
     onError: (e) => toast.error(errorMessage(e)),
   })
   const enroll = useMutation({
-    mutationFn: (file: Blob) => {
+    mutationFn: (shot: { image: Blob; left?: Blob; right?: Blob }) => {
       const f = new FormData()
-      f.append("image", file, "face.jpg")
-      return postForm<{ quality: number; face_px: number; yaw_deg: number }>(
-        `/api/v1/candidates/${candidate!.id}/enrollment`,
-        f
-      )
+      f.append("image", shot.image, "face.jpg")
+      // Chụp webcam: kèm hai khung quay đầu để Core kiểm liveness chủ động
+      if (shot.left && shot.right) {
+        f.append("frame_left", shot.left, "left.jpg")
+        f.append("frame_right", shot.right, "right.jpg")
+      }
+      return postForm<{
+        quality: number
+        face_px: number
+        yaw_deg: number
+        liveness_passed?: boolean | null
+      }>(`/api/v1/candidates/${candidate!.id}/enrollment`, f)
     },
     onSuccess: (r) => {
       toast.success(
-        `Đã đăng ký khuôn mặt — chất lượng ${(r.quality * 100).toFixed(0)}%, mặt ${r.face_px}px, lệch ${r.yaw_deg.toFixed(0)}°.`
+        `Đã đăng ký khuôn mặt${r.liveness_passed ? " (đạt liveness)" : ""} — chất lượng ${(r.quality * 100).toFixed(0)}%, mặt ${r.face_px}px, lệch ${r.yaw_deg.toFixed(0)}°.`
       )
       refresh()
       onClose()
@@ -538,7 +546,7 @@ function CandidateSheet({
                       aria-label="Chọn ảnh khuôn mặt để đăng ký"
                       onChange={(e) => {
                         const f = e.target.files?.[0]
-                        if (f) enroll.mutate(f)
+                        if (f) enroll.mutate({ image: f })
                         e.target.value = ""
                       }}
                     />
@@ -590,7 +598,7 @@ function CandidateSheet({
             <CaptureDialog
               open={capture}
               onOpenChange={setCapture}
-              onCapture={(b) => enroll.mutate(b)}
+              onCapture={(shot) => enroll.mutate(shot)}
             />
           </>
         )}
@@ -598,6 +606,13 @@ function CandidateSheet({
     </Sheet>
   )
 }
+
+/** Ba khung theo hiệu lệnh — Core kiểm liveness chủ động (ảnh in/màn hình không quay đầu được). */
+const STEPS = [
+  { key: "center", label: "Nhìn thẳng vào camera" },
+  { key: "left", label: "Quay mặt sang TRÁI (bên trái của thí sinh)" },
+  { key: "right", label: "Quay mặt sang PHẢI (bên phải của thí sinh)" },
+] as const
 
 /** Chụp ảnh từ webcam — chỉ bật khi người vận hành bấm mở hộp thoại; tắt ngay khi đóng. */
 function CaptureDialog({
@@ -607,10 +622,11 @@ function CaptureDialog({
 }: {
   open: boolean
   onOpenChange: (v: boolean) => void
-  onCapture: (b: Blob) => void
+  onCapture: (shot: { image: Blob; left: Blob; right: Blob }) => void
 }) {
   const video = React.useRef<HTMLVideoElement>(null)
   const [error, setError] = React.useState<string | null>(null)
+  const [shots, setShots] = React.useState<Blob[]>([])
   React.useEffect(() => {
     if (!open) return
     let stream: MediaStream | null = null
@@ -626,6 +642,12 @@ function CaptureDialog({
       .catch((e: Error) => setError(e.message))
     return () => stream?.getTracks().forEach((t) => t.stop())
   }, [open])
+  const close = (o: boolean) => {
+    setError(null)
+    setShots([])
+    onOpenChange(o)
+  }
+  const step = STEPS[Math.min(shots.length, STEPS.length - 1)]
   const shoot = () => {
     const v = video.current
     if (!v || !v.videoWidth) return
@@ -635,28 +657,27 @@ function CaptureDialog({
     c.getContext("2d")?.drawImage(v, 0, 0)
     c.toBlob(
       (b) => {
-        if (b) {
-          onCapture(b)
-          onOpenChange(false)
+        if (!b) return
+        const next = [...shots, b]
+        if (next.length < STEPS.length) {
+          setShots(next)
+          return
         }
+        onCapture({ image: next[0], left: next[1], right: next[2] })
+        close(false)
       },
       "image/jpeg",
       0.92
     )
   }
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(o) => {
-        setError(null)
-        onOpenChange(o)
-      }}
-    >
+    <Dialog open={open} onOpenChange={close}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Chụp ảnh đăng ký</DialogTitle>
           <DialogDescription>
-            Thí sinh nhìn thẳng camera, bỏ khẩu trang và kính râm.
+            Bỏ khẩu trang và kính râm. Chụp ba khung theo hiệu lệnh để kiểm tra
+            người thật (ảnh in hoặc ảnh trên màn hình không quay đầu được).
           </DialogDescription>
         </DialogHeader>
         {error ? (
@@ -664,21 +685,53 @@ function CaptureDialog({
             <AlertDescription>Không mở được camera: {error}</AlertDescription>
           </Alert>
         ) : (
-          <video
-            ref={video}
-            autoPlay
-            playsInline
-            muted
-            className="aspect-video w-full bg-black object-contain"
-          />
+          <>
+            <ol
+              className="grid grid-cols-3 gap-2 text-xs"
+              aria-label="Các bước chụp"
+            >
+              {STEPS.map((st, i) => (
+                <li
+                  key={st.key}
+                  aria-current={i === shots.length ? "step" : undefined}
+                  className={cn(
+                    "border px-2 py-1.5",
+                    i < shots.length && "border-ok text-ok",
+                    i === shots.length && "border-primary text-foreground",
+                    i > shots.length && "text-muted-foreground"
+                  )}
+                >
+                  {i + 1}. {st.label}
+                  {i < shots.length && " — đã chụp"}
+                </li>
+              ))}
+            </ol>
+            <video
+              ref={video}
+              autoPlay
+              playsInline
+              muted
+              className="aspect-video w-full bg-black object-contain"
+            />
+            <p className="text-sm font-medium" aria-live="polite">
+              Bước {shots.length + 1}/{STEPS.length}: {step.label}
+            </p>
+          </>
         )}
         <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
+          <Button variant="ghost" onClick={() => close(false)}>
             Hủy
           </Button>
+          {shots.length > 0 && (
+            <Button variant="outline" onClick={() => setShots([])}>
+              Chụp lại từ đầu
+            </Button>
+          )}
           <Button onClick={shoot} disabled={!!error}>
             <CameraIcon data-icon="inline-start" />
-            Chụp và đăng ký
+            {shots.length < STEPS.length - 1
+              ? `Chụp khung ${shots.length + 1}/${STEPS.length}`
+              : "Chụp và đăng ký"}
           </Button>
         </DialogFooter>
       </DialogContent>

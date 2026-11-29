@@ -20,6 +20,7 @@ import {
   type DoriLevel,
   type PlanCamera,
 } from "@/components/rooms/room-plan"
+import { SeatEditor } from "@/components/rooms/seat-editor"
 import { Button } from "@/components/ui/button"
 import {
   Field,
@@ -102,6 +103,9 @@ export default function RoomDetailPage() {
         <Tabs defaultValue="layout">
           <TabsList>
             <TabsTrigger value="layout">Sơ đồ ghế</TabsTrigger>
+            {can("org.manage") && (seats.data?.length ?? 0) > 0 && (
+              <TabsTrigger value="drag">Chỉnh tay (kéo-thả)</TabsTrigger>
+            )}
             <TabsTrigger value="coverage">Thiết kế camera (DORI)</TabsTrigger>
           </TabsList>
           <TabsContent value="layout" className="pt-4">
@@ -118,6 +122,22 @@ export default function RoomDetailPage() {
               canEdit={can("org.manage") || can("device.manage")}
             />
           </TabsContent>
+          {can("org.manage") && seats.data && seats.data.length > 0 && (
+            <TabsContent value="drag" className="pt-4">
+              <Panel title="Chỉnh tay vị trí ghế">
+                <SeatEditor
+                  // Dựng lại khi dữ liệu đã lưu thay đổi (sau khi lưu hoặc sinh lưới mới)
+                  key={seats.data
+                    .map((s) => `${s.id}:${s.x_m}:${s.y_m}`)
+                    .join("|")}
+                  roomId={roomId}
+                  width={r.width_m}
+                  depth={r.depth_m}
+                  seats={seats.data}
+                />
+              </Panel>
+            </TabsContent>
+          )}
           <TabsContent value="coverage" className="pt-4">
             <CoverageTool
               roomId={roomId}

@@ -182,6 +182,11 @@ async def test_edge_to_incident_to_seal(client: httpx.AsyncClient, org: SimpleNa
     detail = ok(await client.get(f"/api/v1/incidents/{inc_id}", headers=gt1))
     assert detail["event_count"] == 2
     assert len(detail["evidence"]) == 1
+    # Tên + vị trí camera cho phát lại đồng bộ nhiều góc quay (P3.4)
+    assert (detail["evidence"][0]["camera_name"], detail["evidence"][0]["camera_role"]) == (
+        "cam-front",
+        "room_front",
+    )
     assert detail["explanation"]["contributions"]
     url = ok(await client.get(f"/api/v1/evidence/{pre['evidence_id']}/url", headers=gt1))
     async with httpx.AsyncClient() as raw:

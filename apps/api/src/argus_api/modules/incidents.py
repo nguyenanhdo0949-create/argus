@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import uuid
+from collections.abc import Sequence
 from datetime import datetime
 from typing import Any, Literal
 
@@ -28,6 +29,7 @@ from argus_api.db.models import (
     AppUser,
     Candidate,
     DetectionEventRow,
+    Device,
     Evidence,
     Exam,
     ExamSession,
@@ -76,6 +78,32 @@ class EvidenceBrief(ApiModel):
     captured_from: datetime | None
     captured_to: datetime | None
     camera_id: str | None
+    #: Tên và vị trí camera (phát lại đồng bộ nhiều góc quay — P3.4); None với ảnh giám thị chụp
+    camera_name: str | None = None
+    camera_role: str | None = None
+
+
+async def _evidence_briefs(s: AsyncSession, evid: Sequence[Evidence]) -> list[EvidenceBrief]:
+    """Bằng chứng kèm tên/vị trí camera — Console xếp các góc quay cạnh nhau và phát đồng bộ."""
+    ids: set[uuid.UUID] = set()
+    for e in evid:
+        try:
+            ids.add(uuid.UUID(e.camera_id or ""))
+        except ValueError:
+            continue
+    cams = (
+        {str(d.id): d for d in (await s.scalars(select(Device).where(Device.id.in_(ids)))).all()}
+        if ids
+        else {}
+    )
+    out = []
+    for e in evid:
+        b = EvidenceBrief.model_validate(e, from_attributes=True)
+        cam = cams.get(e.camera_id or "")
+        if cam is not None:
+            b.camera_name, b.camera_role = cam.name, cam.role
+        out.append(b)
+    return out
 
 
 class IncidentOut(ApiModel):
@@ -306,7 +334,7 @@ async def get_incident(
             **base.model_dump(),
             explanation=inc.explanation,
             events=events,
-            evidence=[EvidenceBrief.model_validate(e, from_attributes=True) for e in evid],
+            evidence=await _evidence_briefs(s, evid),
             reviews=[
                 ReviewOut(
                     id=r.id,

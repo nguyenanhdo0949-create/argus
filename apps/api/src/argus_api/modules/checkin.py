@@ -11,7 +11,6 @@ hình chống giả mạo là phần mở rộng ở P5.)
 
 from __future__ import annotations
 
-import hashlib
 import uuid
 from typing import Any
 
@@ -39,11 +38,9 @@ from argus_api.modules.common import audit, candidate_name, found, utcnow
 from argus_api.security.authz import Perm, Principal
 from argus_api.services.access import require_room
 from argus_api.services.bus import rt_subject
-from argus_api.services.face import FaceError, cosine, decode_image
+from argus_api.services.face import FaceError, cosine, decode_image, head_turn_problems
 
 router = APIRouter(prefix="/api/v1", tags=["Check-in"])
-YAW_TURN = 0.12
-YAW_CENTER = 0.10
 DEFAULT_THRESHOLD = 0.363
 
 
@@ -158,18 +155,14 @@ async def check_in(
                         f"Khuôn mặt không khớp mẫu đã đăng ký ({result.match_score:.2f} < {threshold:.2f})"
                     )
             if "left" in analyses and "right" in analyses and "center" in analyses:
-                live = []
-                if abs(analyses["center"].yaw_ratio) > YAW_CENTER:
-                    live.append("Khung 'nhìn thẳng' chưa nhìn thẳng")
-                if analyses["left"].yaw_ratio < YAW_TURN:
-                    live.append("Chưa quay mặt sang TRÁI theo hiệu lệnh")
-                if analyses["right"].yaw_ratio > -YAW_TURN:
-                    live.append("Chưa quay mặt sang PHẢI theo hiệu lệnh")
-                if len({hashlib.sha256(d).hexdigest() for d in frames.values()}) < len(frames):
-                    live.append("Các khung hình trùng nhau (nghi phát lại ảnh tĩnh)")
-                for label in ("left", "right"):
-                    if cosine(analyses[label].embedding, template) < threshold * 0.85:
-                        live.append(f"Danh tính ở khung '{label}' không nhất quán")
+                live = head_turn_problems(
+                    analyses["center"],
+                    analyses["left"],
+                    analyses["right"],
+                    list(frames.values()),
+                    template,
+                    threshold,
+                )
                 result.liveness_passed = not live
                 result.reasons += live
             elif len(frames) > 1:

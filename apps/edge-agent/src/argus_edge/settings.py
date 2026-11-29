@@ -66,6 +66,8 @@ class EdgeSettings(BaseSettings):
     segment_quota_gb: float = 50.0
     #: Khi có đoạn phủ khoảng cần: clip bằng chứng = ghép đoạn gốc (đúng chất lượng camera, không mã hóa lại)
     evidence_from_segments: bool = True
+    #: Kèm clip cùng khoảnh khắc từ MỌI camera khác của phòng (cắt từ đoạn ghi liên tục) — phát đồng bộ ở Console
+    evidence_all_angles: bool = True
 
     #: Âm thanh (Lớp L3) — mặc định TẮT; bật khi phòng có mảng mic và người phụ trách đã đồng ý
     audio_enabled: bool = False

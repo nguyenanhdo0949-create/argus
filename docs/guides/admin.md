@@ -57,6 +57,10 @@ lập được đúng cấu hình lúc thi.
 
 1. **Phòng thi → Thêm điểm thi**, rồi **Thêm phòng** với kích thước thật (m).
 2. **Sinh sơ đồ theo lưới**: số hàng × cột, khoảng cách bàn, ghế hỗ trợ; xem trước trước khi lưu.
+   Phòng không xếp thẳng hàng (bàn kê lệch, cột nhà, bục giảng): mở thẻ **Chỉnh tay (kéo-thả)** và kéo từng ghế
+   bằng chuột/ngón tay, hoặc chọn ghế rồi dùng phím mũi tên (bước 0,1 m, giữ Shift 0,5 m). Ghế cách nhau dưới 0,5 m
+   bị tô đỏ và không lưu được. Sơ đồ bị khóa khi phòng đã có ca xếp chỗ (khoảng cách chống thông đồng của ca đó dựa
+   trên vị trí cũ) — cần đổi thì tạo phòng mới.
 3. **Kiểm tra độ phủ** (chuẩn DORI): đặt vị trí, hướng, góc nhìn camera — công cụ tô vùng ghế đủ độ phân giải để nhận
    diện người/vật trước khi khoan tường.
 4. **Thiết bị và Edge → Camera → Thêm**: vai trò (trước/sau phòng), địa chỉ RTSP (mã hóa trong CSDL, chỉ hiện phần
@@ -72,7 +76,9 @@ lập được đúng cấu hình lúc thi.
    CCCD **mã hóa** trong CSDL; tìm theo CCCD dùng chỉ mục mù.
 3. **Đồng ý**: ghi nhận đồng ý sinh trắc khuôn mặt, ghi hình, phân tích âm thanh theo mẫu ở
    [Tuân thủ](../compliance/consent-forms.md). Không có đồng ý sinh trắc ⇒ điểm danh thủ công, không đăng ký khuôn mặt.
-4. **Đăng ký khuôn mặt**: tải ảnh hoặc chụp bằng webcam, có hướng dẫn chất lượng; lưu mẫu đặc trưng đã mã hóa,
+4. **Đăng ký khuôn mặt**: tải ảnh hoặc chụp bằng webcam, có hướng dẫn chất lượng. Chụp webcam đi theo ba hiệu lệnh
+   *nhìn thẳng → quay trái → quay phải* (liveness chủ động như kiosk: ảnh in, ảnh trên màn hình hay người khác bị từ
+   chối); tải ảnh có sẵn thì cán bộ tự đối chiếu người thật. Lưu mẫu đặc trưng đã mã hóa,
    không lưu ảnh gốc lâu hơn quy định lưu giữ.
 5. **Xếp phòng** → **Xếp chỗ tối ưu (CP-SAT)**: hai thí sinh cùng lớp không ngồi kề (8 hướng), hai ghế kề khác mã đề,
    các cặp cần tách cách xa, chia đều mã đề, ưu tiên ghế hỗ trợ. Vô nghiệm thì hệ thống **giải thích** ràng buộc
