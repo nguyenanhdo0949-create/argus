@@ -151,5 +151,6 @@ export function titleFor(pathname: string): string {
   if (pathname.startsWith("/live")) return "Phòng thi trực tiếp"
   if (pathname.startsWith("/sessions")) return "Ca thi"
   if (pathname.startsWith("/account")) return "Tài khoản"
+  if (pathname.startsWith("/design")) return "Thư viện giao diện"
   return "ARGUS"
 }

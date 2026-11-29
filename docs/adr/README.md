@@ -28,6 +28,7 @@ thể: [Kiến trúc C4](../architecture/index.md).
 | [0020](0020-human-in-the-loop-fusion.md) | Hợp nhất bằng chứng log-odds; con người quyết định | Đã chấp nhận (P2) |
 | [0021](0021-no-internet-push.md) | PWA giám thị: không dùng Web Push qua dịch vụ Internet; ngoại tuyến + giữ màn hình sáng | Đã chấp nhận (sau P7) |
 | [0022](0022-in-process-frame-bus.md) | Frame bus trong tiến trình thay bộ nhớ dùng chung; WebRTC qua MediaMTX; giám sát lệch giờ NTP | Đã chấp nhận (sau P7) |
+| [0023](0023-in-app-component-catalog.md) | Thư viện giao diện ngay trong Console thay cho Storybook | Đã chấp nhận (sau P7) |
 
 ## Viết ADR mới
 

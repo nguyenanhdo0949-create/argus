@@ -1,6 +1,11 @@
 "use client"
 
-import { MoonIcon, SignOutIcon, SirenIcon } from "@phosphor-icons/react"
+import {
+  MoonIcon,
+  PaletteIcon,
+  SignOutIcon,
+  SirenIcon,
+} from "@phosphor-icons/react"
 import { useQuery } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
 import { useTheme } from "next-themes"
@@ -121,6 +126,13 @@ export function CommandPalette({
           >
             <MoonIcon />
             Đổi giao diện sáng/tối
+          </CommandItem>
+          <CommandItem
+            value="thư viện giao diện thành phần token design system"
+            onSelect={() => go("/design")}
+          >
+            <PaletteIcon />
+            Thư viện giao diện
           </CommandItem>
           <CommandItem
             value="đăng xuất"
