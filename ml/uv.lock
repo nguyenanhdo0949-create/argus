@@ -23,7 +23,7 @@ wheels = [
 
 [[package]]
 name = "argus-audio"
-version = "0.1.0"
+version = "2.0.0"
 source = { editable = "../packages/audio-core" }
 dependencies = [
     { name = "numpy" },
@@ -98,7 +98,7 @@ dev = [
 
 [[package]]
 name = "argus-rf"
-version = "0.1.0"
+version = "2.0.0"
 source = { editable = "../packages/rf-core" }
 dependencies = [
     { name = "numpy" },
@@ -113,7 +113,7 @@ requires-dist = [
 
 [[package]]
 name = "argus-watermark"
-version = "0.1.0"
+version = "2.0.0"
 source = { editable = "../packages/watermark" }
 dependencies = [
     { name = "numpy" },

@@ -1,6 +1,6 @@
 # Chất lượng phần mềm: kiểm thử, hợp đồng API, độ phủ
 
-> Đo ngày 29/11/2026 trên máy phát triển (Windows 11, Python 3.12). CI chạy cùng các bộ kiểm thử trên Ubuntu
+> Đo ngày 30/11/2026 trên máy phát triển (Windows 11, Python 3.12). CI chạy cùng các bộ kiểm thử trên Ubuntu
 > (`.github/workflows/ci.yml`). Lệnh tái lập ở mục 5.
 
 ## 1. Các bộ kiểm thử
@@ -9,11 +9,11 @@
 |---|---:|---|---|
 | Core — đơn vị | 113 | miền nghiệp vụ, mật mã, Merkle, PDF, proxy, thiết lập | `uv run just test-unit` |
 | Core — thuộc tính (Hypothesis) | trong bộ trên | xếp chỗ, phân công giám thị (đối chiếu bộ kiểm độc lập), fusion | — |
-| Core — tích hợp | 47 | PostgreSQL RLS + S3 thật: luồng thi, Edge, mTLS, bảo mật (10 kịch bản tấn công), quyền riêng tư, worker | `uv run just test` |
-| Core — hợp đồng API | 1 test × **113 thao tác** | Schemathesis sinh yêu cầu đúng/sai lược đồ từ OpenAPI cho mọi thao tác | `uv run just test -k contract` |
-| Edge | 119 | pipeline thị giác, tín hiệu, fusion, ghi clip, hàng đợi gửi bù, âm thanh, vô tuyến | `uv run just test-edge` |
+| Core — tích hợp | 54 | PostgreSQL RLS + S3 thật: luồng thi, Edge, mTLS, bảo mật (10 kịch bản tấn công), quyền riêng tư, worker, sơ đồ ghế, liveness đăng ký, lệch giờ Edge | `uv run just test` |
+| Core — hợp đồng API | 1 test × **115 thao tác** | Schemathesis sinh yêu cầu đúng/sai lược đồ từ OpenAPI cho mọi thao tác | `uv run just test -k contract` |
+| Edge | 127 | pipeline thị giác, tín hiệu, fusion, ghi clip, ghi liên tục + cắt đa góc (ffmpeg thật), hàng đợi gửi bù, đồng hồ, âm thanh, vô tuyến | `uv run just test-edge` |
 | ML | 13 | bộ đánh giá, hiệu chỉnh, gán nhãn | `uv run just test-ml` |
-| Console — đầu-cuối (Playwright) | 13 | đăng nhập/đăng xuất, Trung tâm chỉ huy, hàng đợi phím tắt, biên bản PDF, lập kế hoạch + phân công giám thị, báo cáo, quản trị, kiểm toán; PWA giám thị và kiosk trên điện thoại (Pixel 7); **axe WCAG 2.1 AA ở 9 màn hình**; 2 ảnh chuẩn hồi quy hình ảnh | `uv run just e2e` |
+| Console — đầu-cuối (Playwright) | 22 | đăng nhập/đăng xuất, Trung tâm chỉ huy, hàng đợi phím tắt, biên bản PDF, lập kế hoạch + phân công giám thị, báo cáo, quản trị, kiểm toán; phát đồng bộ hai góc quay; kéo-thả sơ đồ ghế; chụp đăng ký 3 bước; kiosk quét QR CCCD (Việt/Anh); trang thi tiếng Anh; PWA giám thị ngoại tuyến và kiosk trên điện thoại (Pixel 7); phát camera WHIP (bật riêng); **axe WCAG 2.1 AA ở mọi màn hình được kiểm**; 4 ảnh chuẩn hồi quy hình ảnh (đăng nhập, lưu giữ, thư viện giao diện tối/sáng) | `uv run just e2e` |
 | Hỗn loạn / tải / sao lưu | script | mất mạng Edge↔Core, 480 người dùng, diễn tập khôi phục | `tests/chaos`, `tests/load`, `scripts/backup_restore_drill.py` |
 
 ## 2. Kiểm thử hợp đồng API (Schemathesis)
@@ -38,7 +38,7 @@ Lỗi tìm thấy và đã sửa:
 Lưới an toàn thêm: lỗi CSDL do dữ liệu đầu vào được phân loại theo SQLSTATE (lớp 22 → 422, lớp 23 → 409) thay vì 500
 — driver asyncpg chỉ được SQLAlchemy gói thành `DBAPIError` chung cho nhiều lỗi dữ liệu.
 
-Kết quả sau sửa: **113/113 thao tác đạt** ở cả mức 6 và 50 ví dụ/thao tác.
+Kết quả sau sửa: **113/113 thao tác đạt** ở cả mức 6 và 50 ví dụ/thao tác; lần đo lại 30/11/2026 sau khi thêm API sơ đồ ghế và liveness đăng ký: **115/115 thao tác đạt** ở cả hai mức.
 
 ## 2b. Kiểm thử đầu-cuối Console và trợ năng
 
@@ -59,11 +59,16 @@ Lần quét đầu tìm thấy và đã sửa:
 
 Kết quả: 13/13 test đạt; 0 vi phạm serious/critical ở 9 màn hình được quét.
 
+Lần chạy trước phát hành (30/11/2026, dữ liệu dựng lại từ đầu, bản build production): **22/22 test đạt** — 21 trong
+lượt mặc định (desktop, kiosk quét QR, điện thoại Pixel 7) + kịch bản phát camera WHIP bật riêng
+(`ARGUS_E2E_MEDIA=1`, cần MediaMTX dev + Core cổng 8000); 0 vi phạm serious/critical ở mọi màn hình được quét,
+gồm bản tiếng Anh của kiosk và trang thi.
+
 ## 3. Độ phủ kiểm thử
 
 Mục tiêu kế hoạch (P1.12): lớp nghiệp vụ (domain) ≥ 80%. Đo bằng `pytest-cov` (dòng + nhánh).
 
-**Core** (161 test + 113 thao tác hợp đồng):
+**Core** (161 test + 113 thao tác hợp đồng, đo 29/11/2026):
 
 | Tầng | Độ phủ |
 |---|---:|
@@ -77,7 +82,7 @@ Mục tiêu kế hoạch (P1.12): lớp nghiệp vụ (domain) ≥ 80%. Đo bằ
 | Khác (CLI, seed, thiết lập, CSDL) | 71,2% |
 | **Tổng** | **70,5%** |
 
-**Edge** (119 test): các gói nghiệp vụ đều trên 80% — tín hiệu 97%, hợp nhất bằng chứng 100%, tracking 97%, gán ghế
+**Edge** (119 test, đo 29/11/2026): các gói nghiệp vụ đều trên 80% — tín hiệu 97%, hợp nhất bằng chứng 100%, tracking 97%, gán ghế
 92%, đặc trưng hành vi 93%, nhận diện 87%, âm thanh 84–100%, vô tuyến 96–98%. Tổng Edge 79%.
 
 Phần độ phủ thấp và cách đang kiểm:

@@ -1484,9 +1484,28 @@ Next.js App Router · TypeScript strict · client API sinh tự động từ Ope
 | Hiệu năng Core (P6.3) | Image phát hành 4 worker: 480 người dùng mô phỏng (50 phòng, mức "bão") 182 yêu cầu/s, 0 lỗi; sửa deadlock ingest, log lộ biến cục bộ, pool CSDL vượt max_connections |
 | Độ tin cậy (P6.4) | Chaos mất mạng 30 s + Core ngừng 25 s: 543/543 sự kiện, không trùng, gửi bù 5,5 s / 0,5 s; sao lưu trực tuyến 51 MB trong 6 s, khôi phục 10 s, kiểm toán 12.411 bản ghi + niêm phong + bằng chứng đều khớp |
 | Kiểm thử sau P6 | Core 122, Edge + thị giác + âm thanh + vô tuyến 117, ML 13; web typecheck + ESLint + build production sạch |
+| Kiểm thử trước phát hành 2.0.0 (30/11/2026) | Core 167 (113 đơn vị + 54 tích hợp trên PostgreSQL/S3 thật) + hợp đồng Schemathesis **115/115 thao tác** ở cả 6 và 50 ví dụ/thao tác; Edge 127; ML 13; e2e Playwright **22/22** + axe WCAG 2.1 AA; mypy strict Core 102 + Edge 50 tệp, ruff, ESLint, tsc, Prettier sạch; build production Console sạch; MkDocs `--strict` sạch; pip-audit Core/Edge, pnpm audit, bandit: 0 lỗ hổng; gitleaks toàn bộ lịch sử: 0 bí mật; actionlint sạch |
 
 Lưu ý trung thực: số đo độ chính xác hành vi (P/R/F1, FAPH) CHƯA có — cần bộ dữ liệu ghi hình có nhãn ở P4;
 các ngưỡng hiện tại là giá trị khởi điểm do chuyên gia đặt, sẽ hiệu chuẩn bằng dữ liệu.
+
+### XII.2c Hạng mục còn mở — điều kiện để hoàn tất (cập nhật 30/11/2026)
+
+58/67 hạng mục đã xong. Chín hạng mục còn lại **không thể hoàn tất chỉ bằng mã nguồn**: chúng cần dữ liệu thật có
+người tham gia, thiết bị, giấy phép hoặc chuỗi công cụ ngoài dự án. Phần làm được bằng mã đã làm sẵn để khi có điều
+kiện chỉ còn chạy.
+
+| Hạng mục | Đã sẵn sàng | Còn thiếu (chặn bởi) | Việc cần làm khi có điều kiện |
+|---|---|---|---|
+| P2.3 liveness **thụ động** | Liveness **chủ động** (quay đầu theo hiệu lệnh) ở kiosk và đăng ký webcam; cổng chất lượng ảnh | Mô hình chống giả mạo có giấy phép dùng thương mại + bộ dữ liệu tấn công trình diện (ảnh in, màn hình, mặt nạ) để đo APCER/BPCER — không triển khai mô hình chưa đo | Thu bộ PAD tại trường (có đồng ý), đo APCER/BPCER theo ISO/IEC 30107-3, chỉ bật khi đạt ngưỡng |
+| P4.2 ghi hình phòng mô phỏng | Quy trình dữ liệu (`docs/data/protocol.md`), phiếu đồng ý, bộ tổng hợp ARGUS-SYNTH | Văn bản cho phép của nhà trường + tình nguyện viên (≥ 20 người, ≥ 10 giờ) | Ghi theo protocol, lưu theo chính sách dữ liệu |
+| P4.3 gán nhãn | Hướng dẫn gán nhãn, cấu hình Label Studio, nhập CSV/Label Studio, đo κ Cohen + F1 sự kiện | Dữ liệu của P4.2 | Hai người gán độc lập, κ ≥ 0,7 |
+| P4.4 fine-tune detector | Quy trình huấn luyện tái lập 7 lớp (đã chạy thử GPU), SAHI, manifest + bản ghi run | Dữ liệu có nhãn của P4.3 | Huấn luyện, so với bản gốc trên tập giữ lại |
+| P4.5 hiệu chuẩn fusion | Platt/isotonic + ECE, LLR bằng hồi quy logistic có CI bootstrap, chọn ngưỡng theo ngân sách FAPH | Dữ liệu có nhãn | Chạy `calibration.py`, cập nhật hồ sơ chính sách |
+| P4.6 báo cáo đánh giá đầy đủ | Báo cáo đợt 1 (tổng hợp, LFW, coco128, hiệu năng), công cụ bootstrap/FAPH | Dữ liệu có nhãn cho P/R/F1 từng hành vi, lát cắt công bằng, APCER/BPCER | Bổ sung các mục còn trống của `docs/evaluation/report.md` |
+| P5.6 phần còn lại | Chế độ nhẹ trên trình duyệt (song ngữ), tác tử Python (tiến trình cấm, máy ảo, RDP, đa màn hình, clipboard) | Bản Tauri cần chuỗi công cụ Rust + ký ứng dụng (ADR-0018 hoãn); webcam tự giám sát/hiệu chuẩn ánh nhìn cho thi từ xa cần đánh giá pháp lý và dữ liệu để đo sai số | Quyết định có làm thi từ xa có webcam hay không trước khi làm |
+| P5.9 đọc chip CCCD qua NFC | Quét mã QR trên CCCD gắn chip (P3.10), blind index tra cứu | Máy Android có NFC + thư viện ICAO 9303 có xác thực thụ động | Ứng dụng kiosk Android đọc chip, gửi số CCCD như luồng QR |
+| P7.3 thí điểm (UAT) | Bộ thí điểm đủ (kế hoạch chế độ bóng, đơn, phiếu đồng ý, 36 kịch bản UAT, SUS + `scripts/sus_score.py`) | Văn bản cho phép + đồng ý của người tham gia | Chạy chế độ bóng một ca, đo SUS, báo cáo |
 
 ### XII.3 Biểu đồ Gantt
 
@@ -1735,3 +1754,5 @@ P0 + P1 + P2 + P3 (các mục 3.1–3.5, 3.7) + P4 rút gọn (5 giờ video, 3 
 | Phiên bản | Ngày | Nội dung |
 |---|---|---|
 | 1.0 | 22/11/2026 | Bản đầu tiên: đánh giá hiện trạng + kiến trúc mục tiêu + lộ trình — chờ duyệt |
+| 1.1 | 29/11/2026 | Đánh dấu tiến độ P0–P7 theo kết quả thực hiện, bổ sung số đo kiểm chứng (XII.2b) |
+| 1.2 | 30/11/2026 | Hoàn thiện trước phát hành 2.0.0: P2.1, P2.7, P3.1, P3.2, P3.4, P3.5 xong (ADR-0022–0024); 58/67 hạng mục; mục XII.2c ghi điều kiện cho 9 hạng mục còn mở |

@@ -2,10 +2,40 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/); phiên bản theo [SemVer](https://semver.org/lang/vi/).
 
-## 2.0.0 — 2026-11-29
+## 2.0.0 — 2026-11-30
 
 Viết lại toàn bộ thành nền tảng **ARGUS**: Edge-AI tại phòng thi + Core on-prem, con người quyết định, bằng chứng
 kiểm chứng độc lập được. Không tương thích ngược với v1 (dữ liệu v1 không được chuyển đổi).
+
+### Hoàn thiện trước phát hành (sau P7)
+
+- **Ghi liên tục tại Edge** (P2.7): ffmpeg sao chép nguyên luồng H.264 thành đoạn ~2 s (không giải mã, không nén
+  lại), vòng lưu theo tuổi + hạn mức đĩa; clip bằng chứng ghép từ đoạn gốc — đúng chất lượng camera. Mặc định tắt.
+- **Phát lại đồng bộ nhiều góc quay** (P3.4): Edge cắt clip cùng khoảnh khắc từ mọi camera của phòng (một giao dịch);
+  Console phát chung một đồng hồ theo giờ thực, chờ góc đang tải, tua chính xác khung, 0,5×/1×/2×.
+- **Kéo-thả sơ đồ ghế** (P3.5): chuột/cảm ứng/phím mũi tên; Core chặn ghế < 0,5 m, ra ngoài phòng, khóa khi đã xếp chỗ.
+- **Liveness chủ động khi đăng ký khuôn mặt** qua webcam (3 khung theo hiệu lệnh, dùng chung bộ kiểm với kiosk).
+- **Kiosk điểm danh bằng mã QR trên CCCD gắn chip** (P3.10): chỉ giữ số CCCD, tra bằng blind index, không giải mã.
+- **PWA giám thị chịu mất mạng** (P3.9): thao tác xếp hàng khi mất mạng và tự gửi theo thứ tự, trang ngoại tuyến,
+  giữ màn hình sáng; không dùng Web Push qua Internet (ADR-0021).
+- **Phát camera từ trình duyệt qua WHIP** (P2.10) — điện thoại/laptop làm camera tạm; **làn tín hiệu theo phút** của
+  thí sinh trong vụ việc (P3.3).
+- **Tiếng Anh cho màn hình thí sinh** (P3.2): kiosk và trang thi song ngữ, từ điển có kiểu; Console giữ tiếng Việt
+  (ADR-0024).
+- **Thư viện giao diện `/design`** thay Storybook (P3.1, ADR-0023): mọi thành phần ở mọi biến thể, ảnh chuẩn tối/sáng.
+- **Giám sát lệch giờ Edge–Core** (NTP): Core tính từ nhịp tim, Console cảnh báo > ±2 s, `argus-edge doctor` kiểm qua
+  tiêu đề Date; ADR-0022 chốt frame bus trong tiến trình và nguồn WebRTC qua MediaMTX (P2.1).
+- **Bộ tối ưu**: phân công giám thị 3.000 thí sinh tối ưu trong 0,3 s (trước: không ra lời giải sau 145 s) — tham
+  lam + tìm kiếm cục bộ + cận dưới số học + gợi ý đầy đủ cho CP-SAT, giải thích vô nghiệm bằng assumptions.
+- **Kiểm thử hợp đồng Schemathesis** trên mọi thao tác OpenAPI (tìm và sửa 6 nhóm lỗi: ép kiểu bool↔số, ký tự NUL,
+  NaN/vô cực, lỗi CSDL thành 500…); lỗi theo RFC 9457 được mô tả trong OpenAPI.
+- **Playwright e2e + axe WCAG 2.1 AA + hồi quy hình ảnh** cho Console, kiosk, PWA, trang thi (tìm và sửa 6 nhóm lỗi
+  trợ năng); video demo dựng tự động từ Console thật với dữ liệu tổng hợp.
+- **Kỹ thuật**: CI GitHub Actions (action ghim SHA, image ghim digest; gitleaks toàn lịch sử, actionlint, pip-audit,
+  pnpm audit, bandit, Trivy), pre-commit, justfile, EditorConfig; mypy strict sạch Core + Edge; tài liệu kiến trúc
+  C4 và 24 ADR.
+- Hạng mục còn mở và điều kiện để làm (dữ liệu có người tham gia, thiết bị, giấy phép):
+  `docs/KE_HOACH_NANG_CAP.md` mục XII.2c.
 
 ### Cài đặt và phát hành (P7)
 
