@@ -55,7 +55,7 @@ def letterbox(img: npt.NDArray[np.uint8], size: int) -> tuple[Arr, float, tuple[
     # BGR→RGB, /255, HWC→NCHW trong MỘT lượt C++ (nhả GIL) thay cho cvtColor+transpose+astype+chia+ascontiguousarray
     # (3 bản sao float 4,9 MB, phần lớn giữ GIL): 4,1 → 2,6 ms/khung 1080p, sai khác ≤ 1 ulp (đo P6.3)
     blob = cv2.dnn.blobFromImage(canvas, 1 / 255.0, swapRB=True)
-    return blob, r, (float(left), float(top))
+    return np.asarray(blob, dtype=np.float32), float(r), (float(left), float(top))
 
 
 def nms(boxes: Arr, scores: Arr, iou: float) -> list[int]:

@@ -84,7 +84,7 @@ class LiveSource:
                         break
                     last_out = now
                     with self._lock:
-                        self._frame, self._ts, self._seq = frame, time.time(), self._seq + 1
+                        self._frame, self._ts, self._seq = np.asarray(frame, dtype=np.uint8), time.time(), self._seq + 1
                 if self.source.startswith("file:"):
                     time.sleep(1 / 25)  # file thử nghiệm: phát theo thời gian thực
             cap.release()
@@ -121,7 +121,7 @@ class FileSource:
                 if not ok:
                     break
                 if i % self.every_n == 0:
-                    yield frame, self.t0 + i / self.fps
+                    yield np.asarray(frame, dtype=np.uint8), self.t0 + i / self.fps
                 i += 1
         finally:
             cap.release()

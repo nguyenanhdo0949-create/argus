@@ -80,14 +80,14 @@ def main(argv: list[str] | None = None) -> int:
     img = np.asarray(Image.open(args.image).convert("RGB"))
     res, how = trace(img, key, sizes=reg.page_sizes())
     if res.copy_id is not None:
-        rec = reg.lookup(res.copy_id)
+        found = reg.lookup(res.copy_id)
         print(
             json.dumps(
                 {
                     "copy_id": res.copy_id,
                     "confidence": res.confidence,
                     "method": how,
-                    "record": rec.__dict__ if rec else None,
+                    "record": found.__dict__ if found else None,
                 },
                 ensure_ascii=False,
                 indent=2,

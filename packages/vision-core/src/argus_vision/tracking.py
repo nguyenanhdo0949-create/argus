@@ -114,7 +114,8 @@ def iou_matrix(a: list[Box], b: list[Box]) -> Arr:
     inter = ix * iy
     area_a = (ba[:, 2] - ba[:, 0]) * (ba[:, 3] - ba[:, 1])
     area_b = (bb[:, 2] - bb[:, 0]) * (bb[:, 3] - bb[:, 1])
-    return inter / np.maximum(area_a[:, None] + area_b[None, :] - inter, 1e-9)
+    out: Arr = inter / np.maximum(area_a[:, None] + area_b[None, :] - inter, 1e-9)
+    return out
 
 
 def associate(tracks: list[Track], dets: list[Person], min_iou: float) -> tuple[list[tuple[int, int]], list[int], list[int]]:

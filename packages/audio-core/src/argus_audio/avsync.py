@@ -19,7 +19,8 @@ def resample_series(
     x = np.asarray(x, np.float64)
     duration_s = duration_s if duration_s is not None else len(x) / src_hz
     t_dst = np.arange(round(duration_s * dst_hz)) / dst_hz
-    return np.interp(t_dst, np.arange(len(x)) / src_hz, x)
+    out: np.ndarray = np.interp(t_dst, np.arange(len(x)) / src_hz, x)
+    return out
 
 
 def _smooth(x: np.ndarray, n: int) -> np.ndarray:

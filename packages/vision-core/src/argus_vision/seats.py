@@ -29,7 +29,8 @@ Arr = npt.NDArray[np.float64]
 def apply_h(h: Arr, pts: Arr) -> Arr:
     pts = np.asarray(pts, dtype=np.float64).reshape(-1, 2)
     ph = (h @ np.c_[pts, np.ones(len(pts))].T).T
-    return ph[:, :2] / ph[:, 2:3]
+    out: Arr = ph[:, :2] / ph[:, 2:3]
+    return out
 
 
 def shoulder_width(p: Person) -> float | None:

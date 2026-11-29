@@ -64,7 +64,8 @@ def dct_matrix(n_in: int, n_out: int) -> np.ndarray:
     n = np.arange(n_in)[None, :]
     m = np.cos(np.pi * k * (2 * n + 1) / (2 * n_in)) * np.sqrt(2.0 / n_in)
     m[0] /= np.sqrt(2.0)
-    return m.astype(np.float32)
+    out: np.ndarray = m.astype(np.float32)
+    return out
 
 
 def log_mel(
@@ -73,7 +74,8 @@ def log_mel(
     wl, hop = int(sr * win_s), int(sr * hop_s)
     n_fft = next_pow2(wl)
     p = power_spectrum(frame_signal(x, wl, hop), n_fft)
-    return np.log(p @ mel_filterbank(sr, n_fft, n_mels).T + EPS)
+    out: np.ndarray = np.log(p @ mel_filterbank(sr, n_fft, n_mels).T + EPS)
+    return out
 
 
 def mfcc(
@@ -85,7 +87,8 @@ def mfcc(
     hop_s: float = 0.010,
 ) -> np.ndarray:
     """(T, n_mfcc) — c0 (năng lượng) ở cột 0."""
-    return log_mel(x, sr, n_mels, win_s, hop_s) @ dct_matrix(n_mels, n_mfcc).T
+    out: np.ndarray = log_mel(x, sr, n_mels, win_s, hop_s) @ dct_matrix(n_mels, n_mfcc).T
+    return out
 
 
 def deltas(feat: np.ndarray, width: int = 2) -> np.ndarray:
@@ -97,7 +100,8 @@ def deltas(feat: np.ndarray, width: int = 2) -> np.ndarray:
         k * (pad[width + k : len(feat) + width + k] - pad[width - k : len(feat) + width - k])
         for k in range(1, width + 1)
     )
-    return num / (2 * sum(k * k for k in range(1, width + 1)))
+    out: np.ndarray = num / (2 * sum(k * k for k in range(1, width + 1)))
+    return out
 
 
 def spectral_flatness(

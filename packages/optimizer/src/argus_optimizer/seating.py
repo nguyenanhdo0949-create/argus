@@ -308,9 +308,9 @@ def _greedy_fallback(problem: SeatingProblem, elapsed: float, msgs: list[str]) -
         rng.shuffle(g)
     order: list[CandidateSpec] = []
     while any(groups.values()):
-        for g in sorted(groups, key=lambda k: -len(groups[k])):
-            if groups[g]:
-                order.append(groups[g].pop())
+        for key in sorted(groups, key=lambda k: -len(groups[k])):
+            if groups[key]:
+                order.append(groups[key].pop())
     acc_c = [c for c in order if c.needs_accessible]
     other_c = [c for c in order if not c.needs_accessible]
     acc_s = [s for s in sorted(problem.seats, key=lambda s: (s.row, s.col)) if s.accessible]

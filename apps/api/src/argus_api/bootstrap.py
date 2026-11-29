@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Mapping
 from datetime import timedelta
 
 from argus_contracts import Role
@@ -40,7 +41,7 @@ async def create_user(
     full_name: str,
     roles: list[Role],
     password: str | None = None,
-    attributes: dict[str, object] | None = None,
+    attributes: Mapping[str, object] | None = None,
     must_change: bool | None = None,
 ) -> tuple[AppUser, str]:
     pw = password or temp_password()
@@ -55,7 +56,7 @@ async def create_user(
                 full_name=full_name,
                 password_hash=c.passwords.hash(pw),
                 must_change_password=(password is None) if must_change is None else must_change,
-                attributes=attributes or {},
+                attributes=dict(attributes or {}),
             )
             s.add(user)
             await s.flush()

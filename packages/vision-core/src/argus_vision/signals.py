@@ -77,7 +77,7 @@ class BehaviorMachine:
         dt = 0.0 if self._last_ts is None else max(0.0, ts - self._last_ts)
         self._last_ts = ts
         observed = cue is not None
-        if observed:
+        if cue is not None:
             self._last_obs = ts
             x = float(min(1.0, max(0.0, cue.score)))
         else:

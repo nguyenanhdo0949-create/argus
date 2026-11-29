@@ -12,7 +12,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 from collections import defaultdict
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Coroutine
 from typing import Any
 
 import nats
@@ -23,7 +23,7 @@ from nats.aio.msg import Msg
 from nats.js.api import RetentionPolicy, StreamConfig
 
 log = structlog.get_logger(__name__)
-Handler = Callable[[str, dict[str, Any]], Awaitable[None]]
+Handler = Callable[[str, dict[str, Any]], Coroutine[Any, Any, None]]
 DOMAIN_STREAM = "ARGUS_DOMAIN"
 
 

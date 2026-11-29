@@ -8,7 +8,7 @@ import random
 import uuid
 from collections import defaultdict
 from datetime import datetime
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 from argus_contracts import ExamMode, PolicyProfile, SessionStatus, default_policy
 from argus_optimizer import (
@@ -26,7 +26,7 @@ from argus_optimizer import (
 )
 from fastapi import APIRouter, Depends, Response
 from pydantic import AwareDatetime, BaseModel, Field, model_validator
-from sqlalchemy import func, select, update
+from sqlalchemy import Table, func, select, update
 from sqlalchemy.dialects.postgresql import Range
 from sqlalchemy.exc import IntegrityError
 
@@ -669,7 +669,7 @@ async def allocate_seats(
         )
         await s.flush()
         await s.execute(
-            SeatAssignment.__table__.delete().where(
+            cast(Table, SeatAssignment.__table__).delete().where(
                 SeatAssignment.session_id == session_id, SeatAssignment.status == "CANCELLED"
             )
         )
@@ -1025,7 +1025,7 @@ async def optimize_proctors(
             )
             await s.flush()
             await s.execute(
-                ProctorAssignment.__table__.delete().where(
+                cast(Table, ProctorAssignment.__table__).delete().where(
                     ProctorAssignment.session_id.in_([x.id for x in sessions]),
                     ProctorAssignment.status == "CANCELLED",
                 )

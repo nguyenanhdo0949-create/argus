@@ -10,6 +10,7 @@ import io
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 from zoneinfo import ZoneInfo
 
 from reportlab.lib import colors
@@ -21,6 +22,7 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen.canvas import Canvas
 from reportlab.platypus import (
+    Flowable,
     KeepTogether,
     PageBreak,
     Paragraph,
@@ -279,7 +281,7 @@ def _seat_grid(
     name_lines = max(1, min(2, int((rh - 4) // (fs * 1.2)) - 2))
     max_chars = max(6, int(cw / (fs * 0.52) * name_lines * 0.85))
     data: list[list[Paragraph | str]] = [["" for _ in cols] for _ in rows]
-    style: list[tuple] = [
+    style: list[tuple[Any, ...]] = [
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
         ("LEFTPADDING", (0, 0), (-1, -1), 4),
         ("RIGHTPADDING", (0, 0), (-1, -1), 3),
@@ -398,7 +400,7 @@ def render_seat_plan(d: SeatPlanData) -> bytes:
         title=f"So do phong thi {d.session_code}",
         author="ARGUS",
     )
-    story: list = []
+    story: list[Flowable] = []
     for i, room in enumerate(d.rooms):
         if i:
             story.append(PageBreak())

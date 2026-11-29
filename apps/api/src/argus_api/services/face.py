@@ -79,8 +79,7 @@ class FaceEngine:
             _, faces = det.detect(image_bgr)
             if faces is None or len(faces) == 0:
                 raise FaceError("Không thấy khuôn mặt trong ảnh")
-            faces = sorted(faces, key=lambda f: float(f[2] * f[3]), reverse=True)
-            face = faces[0]
+            face = max(faces, key=lambda f: float(f[2] * f[3]))  # khuôn mặt lớn nhất
             aligned = rec.alignCrop(image_bgr, face)
             feat = rec.feature(aligned).astype(np.float32).reshape(-1)
         norm = float(np.linalg.norm(feat)) or 1.0

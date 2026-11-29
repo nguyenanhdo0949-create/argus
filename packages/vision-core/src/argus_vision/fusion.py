@@ -37,7 +37,7 @@ def sigmoid(x: float) -> float:
 def event_llr(params: BehaviorParams, confidence: float, accommodation: float = 1.0) -> float:
     g = (confidence - params.theta_off) / max(1e-6, 1.0 - params.theta_off)
     g = min(1.0, max(0.2, g))
-    return params.log_lr * params.weight * accommodation * g
+    return float(params.log_lr * params.weight * accommodation * g)
 
 
 @dataclass

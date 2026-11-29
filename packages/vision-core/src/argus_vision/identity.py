@@ -36,8 +36,7 @@ class FaceProbe:
 
 
 def head_box(p: Person, frame_w: int, frame_h: int) -> Box | None:
-    pts = [p.kp(i, 0.3) for i in (NOSE, L_EYE, R_EYE, L_EAR, R_EAR)]
-    pts = [q for q in pts if q is not None]
+    pts = [q for q in (p.kp(i, 0.3) for i in (NOSE, L_EYE, R_EYE, L_EAR, R_EAR)) if q is not None]
     if len(pts) < 2:
         return None
     xs, ys = [q[0] for q in pts], [q[1] for q in pts]

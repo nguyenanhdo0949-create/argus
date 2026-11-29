@@ -89,7 +89,7 @@ def run(
     for s in sources:
         s.stop()
 
-    per = {}
+    per: dict[str, dict[str, Any]] = {}
     for key, rows in done.items():
         per[key] = {
             "video": Path(next(c.source for c in cams if c.camera_id == key)[5:]).name,
@@ -106,7 +106,7 @@ def run(
         lo_t, hi_t = t0 + 60 * m, t0 + 60 * (m + 1)
         rows_m = [r for rs in done.values() for r in rs if lo_t <= r[0] < hi_t]
         timeline.append({"minute": m + 1, "fps": round(len(rows_m) / 60, 2), "age_ms_p95": round(1000 * _pct([r[2] for r in rows_m], 0.95), 1)})
-    fps = [p["fps"] for p in per.values()]
+    fps: list[float] = [p["fps"] for p in per.values()]
     jain = (sum(fps) ** 2) / (len(fps) * sum(f * f for f in fps)) if any(fps) else 0.0
     out: dict[str, Any] = {
         "cameras": cameras,

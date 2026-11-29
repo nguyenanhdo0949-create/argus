@@ -13,7 +13,7 @@ import random
 import sqlite3
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from pathlib import Path
 from typing import Any
 
@@ -87,7 +87,13 @@ class EvidenceItem:
 
 
 def _item(r: tuple[Any, ...]) -> EvidenceItem:
-    return EvidenceItem(*r[:11], json.loads(r[11]), *r[12:16], json.loads(r[16]) if r[16] else None)  # type: ignore[arg-type]
+    vals = list(r[:17])
+    vals[11] = json.loads(vals[11])
+    vals[16] = json.loads(vals[16]) if vals[16] else None
+    return EvidenceItem(**dict(zip(_ITEM_FIELDS, vals, strict=True)))
+
+
+_ITEM_FIELDS = [f.name for f in fields(EvidenceItem)]
 
 
 def backoff_s(attempts: int) -> float:

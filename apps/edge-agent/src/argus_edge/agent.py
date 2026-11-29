@@ -189,7 +189,7 @@ class RoomRuntime:
     def on_observation(self, w: CameraWorker, obs: CameraObservation) -> None:
         for o in obs.overlay:
             if o.get("seat"):
-                w.boxes[o["seat"]] = tuple(o["box"])  # type: ignore[assignment]
+                w.boxes[o["seat"]] = tuple(o["box"])
         with self.lock:
             ems = self.analyzer.observe(obs)
             rows = self.analyzer.drain_minutes()

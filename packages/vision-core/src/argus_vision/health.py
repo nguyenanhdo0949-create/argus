@@ -78,7 +78,7 @@ class CameraHealthMonitor:
         shift = response = 0.0
         if self._ref is not None:
             if self._window is None or self._window.shape != g.shape:
-                self._window = cv2.createHanningWindow((g.shape[1], g.shape[0]), cv2.CV_32F)
+                self._window = np.asarray(cv2.createHanningWindow((g.shape[1], g.shape[0]), cv2.CV_32F), dtype=np.float32)
             (dx, dy), response = cv2.phaseCorrelate(self._ref, g, self._window)
             shift = float(np.hypot(dx, dy)) / g.shape[1]
             disp = float(np.clip((shift - 0.02) / 0.04, 0, 1))

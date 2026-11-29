@@ -14,14 +14,14 @@ import io
 import re
 import uuid
 from datetime import date
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 import numpy as np
 from argus_contracts.ids import uuid7
 from fastapi import APIRouter, Depends, File, Query, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, EmailStr, Field
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import CursorResult, delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from argus_api.container import Container
@@ -608,8 +608,9 @@ async def delete_biometrics(
     c: Container = Depends(get_container),
 ) -> None:
     async with c.db.session(p.org_id) as s:
-        result = await s.execute(
-            delete(FaceTemplate).where(FaceTemplate.candidate_id == candidate_id)
+        result = cast(
+            CursorResult[Any],
+            await s.execute(delete(FaceTemplate).where(FaceTemplate.candidate_id == candidate_id)),
         )
         await audit(
             c,
@@ -619,7 +620,7 @@ async def delete_biometrics(
             "candidate",
             candidate_id,
             {"templates": int(result.rowcount or 0)},
-        )  # type: ignore[attr-defined]
+        )
 
 
 @router.get("/{candidate_id}/thumbnail")

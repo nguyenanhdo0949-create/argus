@@ -53,7 +53,8 @@ class MicArray:
         az = np.deg2rad(np.atleast_1d(azimuth_deg))
         u = np.stack([np.cos(az), np.sin(az)], axis=0)  # (2, A)
         d = np.array([self.positions[i] - self.positions[j] for i, j in self.pairs])  # (P, 2)
-        return -(d @ u) / SPEED_OF_SOUND
+        out: np.ndarray = -(d @ u) / SPEED_OF_SOUND
+        return out
 
 
 def gcc_phat(
@@ -168,7 +169,8 @@ class SrpPhat:
             + self.frame / 2
         ) / self.fs
         idx = np.minimum((t / vad_hop_s).astype(int), len(speech_p) - 1)
-        return np.asarray(speech_p)[idx] >= on
+        out: np.ndarray = np.asarray(speech_p)[idx] >= on
+        return out
 
 
 # ── Ánh xạ hướng → ghế ──

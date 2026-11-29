@@ -68,7 +68,8 @@ def vowel(
     y = _resonate(src, sr, formants, bws)
     env = np.sin(np.pi * np.linspace(0, 1, n)) ** 0.6  # đường bao âm tiết
     y = y * env
-    return (y / (np.max(np.abs(y)) + 1e-12) * 0.5).astype(np.float32)
+    out: np.ndarray = (y / (np.max(np.abs(y)) + 1e-12) * 0.5).astype(np.float32)
+    return out
 
 
 def talker(
@@ -137,19 +138,21 @@ def add_noise(
     """Cộng nhiễu cảm biến ĐỘC LẬP cho từng kênh (nhiễu không gian của phòng: dùng `diffuse_noise`)."""
     x = np.asarray(x, np.float32)
     shape = x.shape if x.ndim > 1 else (1, x.shape[-1])
-    gen = (
-        (lambda n: pink_noise(n, rng))
-        if color == "pink"
-        else (lambda n: rng.standard_normal(n).astype(np.float32))
-    )
+    def gen(n: int) -> np.ndarray:
+        if color == "pink":
+            return pink_noise(n, rng)
+        return rng.standard_normal(n, dtype=np.float32)
+
     noise = np.stack([gen(shape[-1]) for _ in range(shape[0])]).reshape(x.shape)
     p_sig = ref_power if ref_power is not None else float(np.mean(x**2))
-    return (x + noise * np.sqrt(p_sig / 10 ** (snr_db / 10))).astype(np.float32)
+    out: np.ndarray = (x + noise * np.sqrt(p_sig / 10 ** (snr_db / 10))).astype(np.float32)
+    return out
 
 
 def _sinc_kernel(frac: float, half: int = 16) -> np.ndarray:
     k = np.arange(-half, half + 1) - frac
-    return np.sinc(k) * np.hanning(2 * half + 1)
+    out: np.ndarray = np.sinc(k) * np.hanning(2 * half + 1)
+    return out
 
 
 def shoebox_rir(
@@ -254,7 +257,8 @@ def diffuse_noise(
         base = pink_noise(n, rng)
         for k, p in enumerate(array.positions):
             out[k] += fractional_delay(base, -float(p @ u) / SPEED_OF_SOUND * fs)
-    return out / np.sqrt(n_dirs)
+    scaled: np.ndarray = out / np.sqrt(n_dirs)
+    return scaled
 
 
 def sapi_tts(text: str, voice: str, path: str, sr: int = 16_000) -> bool:

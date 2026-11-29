@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import time
 import uuid
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -102,7 +102,7 @@ def replay(
     pipe = CameraPipeline(cam, cfg, models)
     room = RoomAnalyzer(cfg)
     report = ReplayReport()
-    sums: Counter[str] = Counter()
+    sums: defaultdict[str, float] = defaultdict(float)
     writer = None
     banners: list[str] = []
     seq = 0

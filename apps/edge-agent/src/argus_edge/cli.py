@@ -246,7 +246,10 @@ def bench(provider: str = "auto", n: int = 30, image: Path | None = None, precis
 
     s = EdgeSettings()
     m = load_models(s.models_dir, provider, facemesh=False, identity=False, precision=precision)
-    img = cv2.imread(str(image)) if image else (np.random.default_rng(0).random((1080, 1920, 3)) * 255).astype(np.uint8)
+    loaded = cv2.imread(str(image)) if image else None
+    if image and loaded is None:
+        raise typer.BadParameter(f"Không đọc được ảnh: {image}")
+    img = np.asarray(loaded, dtype=np.uint8) if loaded is not None else (np.random.default_rng(0).random((1080, 1920, 3)) * 255).astype(np.uint8)
     rows = {}
     for name, fn, arg in (("pose@640", m.pose, img), ("detect@640", m.frame_detector, img), ("roi@320", m.roi_detector, img[300:700, 600:1000])):
         if fn is None:

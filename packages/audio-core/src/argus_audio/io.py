@@ -44,7 +44,8 @@ def resample(x: np.ndarray, sr_in: int, sr_out: int) -> np.ndarray:
     if sr_in == sr_out:
         return np.asarray(x, np.float32)
     g = gcd(sr_in, sr_out)
-    return resample_poly(x, sr_out // g, sr_in // g, axis=-1).astype(np.float32)
+    out: np.ndarray = resample_poly(x, sr_out // g, sr_in // g, axis=-1).astype(np.float32)
+    return out
 
 
 def load_mono_16k(path: str | Path) -> np.ndarray:

@@ -110,7 +110,8 @@ def _option_probs(onehot: FloatArr, answered: npt.NDArray[np.bool_], scores: Flo
     alpha = 0.5  # làm trơn Laplace nhẹ
     num = (w @ onehot.reshape(n, -1)).reshape(n, n_q, n_opt) + alpha / n_opt
     den = (w @ answered.astype(np.float64))[:, :, None] + alpha
-    return num / den
+    out: FloatArr = num / den
+    return out
 
 
 def _pair_z(p_a: FloatArr, observed: FloatArr, n_q: int) -> FloatArr:

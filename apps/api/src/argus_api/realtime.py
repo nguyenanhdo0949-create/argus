@@ -12,7 +12,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import uuid
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Coroutine
 from typing import Any
 
 import structlog
@@ -70,7 +70,7 @@ async def ws_endpoint(ws: WebSocket) -> None:
 
     def make_handler(
         channel: str, filter_rooms: bool
-    ) -> Callable[[str, dict[str, Any]], Awaitable[None]]:
+    ) -> Callable[[str, dict[str, Any]], Coroutine[Any, Any, None]]:
         async def _handle(_subject: str, payload: dict[str, Any]) -> None:
             if filter_rooms:
                 allowed = await rooms_allowed()

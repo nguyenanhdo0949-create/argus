@@ -171,8 +171,9 @@ async def _save(request: Request, c: Container, body: AnswersIn, *, submit: bool
         )
         key = list(exam.answer_key or [])
         score = float(sum(1 for a, k in zip(canon, key, strict=False) if a == k)) if key else None
+        answers_raw = _to_raw(body.answers)
         values = {
-            "answers_raw": _to_raw(body.answers),
+            "answers_raw": answers_raw,
             "answers_canonical": canon,
             "score": score,
             "variant_id": var.id if var else None,
@@ -198,7 +199,7 @@ async def _save(request: Request, c: Container, body: AnswersIn, *, submit: bool
                 target_type="seat_assignment",
                 target_id=sa.id,
                 data={
-                    "sha256": hashlib.sha256(values["answers_raw"].encode()).hexdigest(),
+                    "sha256": hashlib.sha256(answers_raw.encode()).hexdigest(),
                     "answered": sum(1 for a in body.answers if a >= 0),
                 },
                 ip=request.client.host if request.client else None,

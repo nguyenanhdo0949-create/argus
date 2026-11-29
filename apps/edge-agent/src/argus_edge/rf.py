@@ -44,7 +44,7 @@ class SerialSource:
     """Một cảm biến cắm USB; đọc dòng trong luồng riêng (pyserial — cài thêm: pip install pyserial)."""
 
     def __init__(self, port: str, baud: int = 921_600) -> None:
-        import serial  # type: ignore[import-not-found]
+        import serial
 
         self._ser = serial.Serial(port, baud, timeout=0.5)
         self._buf: collections.deque[tuple[float, str]] = collections.deque(maxlen=5000)
@@ -199,7 +199,15 @@ class RfGateway:
         step_s: float = 1.0,
     ) -> None:
         self.rt, self.config, self.sources, self.tracker = runtime, config, sources, tracker
-        self.sink = sink or (lambda ems: runtime.agent.emit(runtime, ems))  # type: ignore[union-attr]
+        if sink is None:
+            if runtime is None:
+                raise ValueError("Cần runtime hoặc sink")
+            rt = runtime
+
+            def sink(ems: list[RoomEmission]) -> None:
+                rt.agent.emit(rt, ems)
+
+        self.sink = sink
         self.clock, self.step_s = clock, step_s
         self.salt = secrets.token_hex(32)  # 256 bit, mới cho mỗi ca thi
         self.sensors_seen: dict[str, str] = {}  # cảm biến → phiên bản firmware

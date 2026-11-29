@@ -106,8 +106,11 @@ class RfTracker:
             if tr is None:
                 tr = self.tracks[o.id] = Track(o.id, o.kind, o.device_class, t, t)
             prev = tr.rssi.get(report.sensor)
-            fresh = prev is None or t - prev[1] > self.stale_s
-            tr.rssi[report.sensor] = (o.rssi if fresh else (1 - self.alpha) * prev[0] + self.alpha * o.rssi, t)
+            if prev is None or t - prev[1] > self.stale_s:
+                rssi = o.rssi
+            else:
+                rssi = (1 - self.alpha) * prev[0] + self.alpha * o.rssi
+            tr.rssi[report.sensor] = (rssi, t)
             tr.last_seen = max(tr.last_seen, t)
             tr.reports += 1
             if o.device_class != "unknown":

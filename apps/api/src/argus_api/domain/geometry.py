@@ -48,13 +48,15 @@ def fit_homography(src: Arr, dst: Arr) -> Arr:
         raise ValueError("Điểm hiệu chuẩn suy biến (thẳng hàng hoặc trùng nhau)")
     hn = vt[-1].reshape(3, 3)
     h = np.linalg.inv(td) @ hn @ ts
-    return h / h[2, 2]
+    out: Arr = h / h[2, 2]
+    return out
 
 
 def apply_homography(h: Arr, pts: Arr) -> Arr:
     pts = np.asarray(pts, dtype=np.float64)
     ph = (h @ np.c_[pts, np.ones(len(pts))].T).T
-    return ph[:, :2] / ph[:, 2:3]
+    out: Arr = ph[:, :2] / ph[:, 2:3]
+    return out
 
 
 def reprojection_rmse(h: Arr, src: Arr, dst: Arr) -> float:

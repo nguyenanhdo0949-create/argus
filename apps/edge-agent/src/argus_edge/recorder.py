@@ -26,6 +26,11 @@ import numpy.typing as npt
 Frame = npt.NDArray[np.uint8]
 
 
+def _decode(data: bytes) -> Frame | None:
+    img = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
+    return None if img is None else np.asarray(img, dtype=np.uint8)
+
+
 @dataclass(slots=True)
 class Clip:
     path: Path
@@ -106,7 +111,9 @@ def write_clip(frames: list[tuple[float, bytes]], out_dir: Path, caption: str, b
         return None
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{uuid.uuid4().hex}.mp4"
-    first = cv2.imdecode(np.frombuffer(frames[0][1], np.uint8), cv2.IMREAD_COLOR)
+    first = _decode(frames[0][1])
+    if first is None:
+        return None
     h, w = first.shape[:2]
     w2, h2 = w - w % 2, h - h % 2  # H.264 yuv420p cần kích thước chẵn
     writer = imageio_ffmpeg.write_frames(
@@ -123,7 +130,7 @@ def write_clip(frames: list[tuple[float, bytes]], out_dir: Path, caption: str, b
     writer.send(None)
     try:
         for ts, data in frames:
-            img = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
+            img = _decode(data)
             if img is None:
                 continue
             img = _annotate(img[:h2, :w2], ts, caption, box, scale)
@@ -135,7 +142,7 @@ def write_clip(frames: list[tuple[float, bytes]], out_dir: Path, caption: str, b
 
 
 def write_still(frame: tuple[float, bytes], out_dir: Path, caption: str, box: tuple[float, float, float, float] | None, scale: float) -> Clip | None:
-    img = cv2.imdecode(np.frombuffer(frame[1], np.uint8), cv2.IMREAD_COLOR)
+    img = _decode(frame[1])
     if img is None:
         return None
     out_dir.mkdir(parents=True, exist_ok=True)
