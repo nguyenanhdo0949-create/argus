@@ -8,6 +8,7 @@ from pathlib import Path
 
 import httpx
 import pytest
+from argus_exam_agent import __version__
 from argus_exam_agent.agent import IntegrityAgent, PrintSender, TelemetrySender
 from argus_exam_agent.cli import token_from
 from argus_exam_agent.probes import Snapshot, SystemProbe
@@ -77,7 +78,7 @@ def test_monitors_remote_session_and_clipboard_counts_only() -> None:
     copy = next(e for e in ev if e["kind"] == "copy")
     assert copy["data"] == {
         "source": "exam_agent",
-        "client_version": "agent-0.1.0",
+        "client_version": f"agent-{__version__}",
         "clipboard_changes": 3,
     }
     assert next(e for e in ev if e["kind"] == "multi_screen")["data"]["monitors"] == 2

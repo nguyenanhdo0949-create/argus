@@ -96,7 +96,10 @@ testpaths = [
   "packages/contracts/tests",
   "packages/optimizer/tests",
   "packages/analytics/tests",
+  "packages/watermark/tests",
+  "apps/exam-agent/tests",
   "apps/api/tests",
+  "tests/pilot",
 ]
 markers = [
   "integration: cần PostgreSQL/Valkey/NATS/S3 đang chạy (docker compose)",

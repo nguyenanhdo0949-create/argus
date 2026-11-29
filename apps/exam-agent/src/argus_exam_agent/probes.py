@@ -79,6 +79,9 @@ class SystemProbe:
 
 
 def _toolhelp_names() -> list[str]:
+    # API Toolhelp32 chỉ có trên Windows; điều kiện này cũng để mypy trên Linux bỏ qua phần dưới
+    if sys.platform != "win32":
+        return []
     import ctypes
     from ctypes import wintypes
 

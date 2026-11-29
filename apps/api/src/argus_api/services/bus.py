@@ -4,7 +4,8 @@
 - `argus.domain.<org>.…`  : sự kiện miền bền vững (JetStream, đi qua outbox) → worker xử lý.
 
 Nếu NATS tạm thời không có, API vẫn chạy: realtime rơi về phát trong-tiến-trình, sự kiện miền
-nằm chờ trong bảng outbox và được relay khi NATS trở lại (không mất dữ liệu).
+nằm chờ trong bảng outbox và được relay khi NATS trở lại (không mất dữ liệu). Khởi động KHÔNG chờ
+NATS quá `connect_wait_s`: việc kết nối tiếp tục chạy nền và tự nối khi NATS sẵn sàng.
 """
 
 from __future__ import annotations
@@ -28,9 +29,11 @@ DOMAIN_STREAM = "ARGUS_DOMAIN"
 
 
 class Bus:
-    def __init__(self, url: str, enabled: bool = True) -> None:
+    def __init__(self, url: str, enabled: bool = True, connect_wait_s: float = 5.0) -> None:
         self._url = url
         self._enabled = enabled
+        self._connect_wait_s = connect_wait_s
+        self._connecting: asyncio.Task[None] | None = None
         self._nc: NatsClient | None = None
         self._local: dict[str, list[Handler]] = defaultdict(list)
         self._tasks: set[asyncio.Task[None]] = set()
@@ -40,10 +43,25 @@ class Bus:
         return self._nc is not None and self._nc.is_connected
 
     async def connect(self) -> None:
+        """Nối NATS nhưng không giữ khởi động quá `connect_wait_s`.
+
+        nats-py với `max_reconnect_attempts=-1` thử lại MÃI ngay từ lần nối đầu ⇒ trước đây Core treo
+        vô hạn khi NATS chưa chạy (CI e2e phát hiện). Giờ việc nối chạy nền; hết thời gian chờ thì API
+        vẫn phục vụ (realtime trong tiến trình) và tự chuyển sang NATS khi kết nối được."""
         if not self._enabled:
             return
+        self._connecting = asyncio.create_task(self._connect(), name="nats-connect")
+        done, _ = await asyncio.wait({self._connecting}, timeout=self._connect_wait_s)
+        if not done:
+            log.warning(
+                "nats_unavailable",
+                error=f"chưa nối được sau {self._connect_wait_s:g} s",
+                detail="API vẫn chạy; realtime trong tiến trình, tự nối NATS khi sẵn sàng",
+            )
+
+    async def _connect(self) -> None:
         try:
-            self._nc = await nats.connect(
+            nc = await nats.connect(
                 self._url,
                 name="argus-core",
                 max_reconnect_attempts=-1,
@@ -51,7 +69,7 @@ class Bus:
                 connect_timeout=3,
                 error_cb=self._on_error,
             )
-            js = self._nc.jetstream()
+            js = nc.jetstream()
             try:
                 await js.add_stream(
                     StreamConfig(
@@ -64,7 +82,10 @@ class Bus:
                 )
             except Exception as exc:  # stream đã tồn tại với cấu hình tương thích
                 log.debug("stream_exists", detail=str(exc))
+            self._nc = nc
             log.info("nats_connected", url=self._url.split("@")[-1])
+        except asyncio.CancelledError:
+            raise
         except Exception as exc:
             log.warning("nats_unavailable", error=str(exc))
             self._nc = None
@@ -78,9 +99,10 @@ class Bus:
         if self.connected and self._nc is not None:
             try:
                 await self._nc.publish(subject, data)
-                return
             except Exception as exc:
                 log.warning("publish_rt_failed", subject=subject, error=str(exc))
+        # Người đăng ký lúc NATS chưa có (trong tiến trình) vẫn nhận — kể cả sau khi NATS nối lại.
+        # Không trùng: mỗi người đăng ký chỉ ở MỘT nơi (NATS hoặc danh sách trong tiến trình).
         await self._dispatch_local(subject, payload)
 
     async def publish_domain(self, subject: str, payload: dict[str, Any], msg_id: str) -> bool:
@@ -128,6 +150,11 @@ class Bus:
                     task.add_done_callback(self._tasks.discard)
 
     async def close(self) -> None:
+        if self._connecting is not None and not self._connecting.done():
+            self._connecting.cancel()  # đang thử nối NATS (chưa có) ⇒ dừng vòng thử lại
+            with contextlib.suppress(asyncio.CancelledError, Exception):
+                await self._connecting
+        self._connecting = None
         if self._nc is not None:
             with contextlib.suppress(Exception):
                 await self._nc.drain()
