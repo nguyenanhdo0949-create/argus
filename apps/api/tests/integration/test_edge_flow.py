@@ -396,9 +396,7 @@ async def test_revoked_edge_key_is_rejected(
     assert (await client.get("/api/v1/edge/whoami", headers={"X-Edge-Key": key})).status_code == 401
 
 
-async def test_room_level_and_gated_events(
-    client: httpx.AsyncClient, org: SimpleNamespace
-) -> None:
+async def test_room_level_and_gated_events(client: httpx.AsyncClient, org: SimpleNamespace) -> None:
     """V16 cấp phòng mở vụ việc theo phòng; hành vi mềm (V08) chỉ mở vụ việc khi P_c ≥ ngưỡng."""
     ex = await build_exam(client, org, candidates=3)
     room_id = ex.room["id"]
@@ -417,9 +415,17 @@ async def test_room_level_and_gated_events(
         )["api_key"]
     }
     sid = ex.session["id"]
-    ok(await client.post(f"/api/v1/sessions/{sid}/transitions", headers=ex.coord, json={"action": "schedule"}))
+    ok(
+        await client.post(
+            f"/api/v1/sessions/{sid}/transitions", headers=ex.coord, json={"action": "schedule"}
+        )
+    )
     chief = await login(client, org.code, "chief")
-    ok(await client.post(f"/api/v1/sessions/{sid}/transitions", headers=chief, json={"action": "start"}))
+    ok(
+        await client.post(
+            f"/api/v1/sessions/{sid}/transitions", headers=chief, json={"action": "start"}
+        )
+    )
     now = datetime.now(UTC)
 
     tamper = DetectionEvent(
@@ -438,7 +444,12 @@ async def test_room_level_and_gated_events(
     r = ok(await client.post("/api/v1/edge/events", headers=E, json=batch(tamper)))
     assert (r["accepted"], r["incidents_created"]) == (1, 1)
     ended = tamper.model_copy(
-        update={"event_id": uuid7(), "seq": 2, "state": EventState.ENDED, "ts_end": now + timedelta(seconds=5)}
+        update={
+            "event_id": uuid7(),
+            "seq": 2,
+            "state": EventState.ENDED,
+            "ts_end": now + timedelta(seconds=5),
+        }
     )
     r = ok(await client.post("/api/v1/edge/events", headers=E, json=batch(ended)))
     assert (r["incidents_created"], r["incidents_updated"]) == (0, 1)
@@ -448,7 +459,9 @@ async def test_room_level_and_gated_events(
     assert incs[0]["family"] == "TAMPER" and incs[0]["event_count"] == 2
 
     seat = ex.plan["rooms"][0]["seats"][0]
-    weak = event(ex.session, room_id, seat, 3, EventState.ACTIVE, behavior=Behavior.V08_LOOKING_AT_NEIGHBOR)
+    weak = event(
+        ex.session, room_id, seat, 3, EventState.ACTIVE, behavior=Behavior.V08_LOOKING_AT_NEIGHBOR
+    )
     weak = weak.model_copy(update={"p_candidate": 0.12, "confidence": 0.7})
     r = ok(await client.post("/api/v1/edge/events", headers=E, json=batch(weak)))
     assert (r["accepted"], r["incidents_created"], r["suppressed"]) == (1, 0, 1)

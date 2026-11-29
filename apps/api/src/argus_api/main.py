@@ -29,10 +29,12 @@ from argus_api.modules import (
     incidents,
     media,
     org,
+    privacy,
     system,
     telemetry,
 )
 from argus_api.realtime import router as realtime_router
+from argus_api.security.proxy import TrustedProxyMiddleware
 from argus_api.settings import Settings, get_settings
 
 log = structlog.get_logger(__name__)
@@ -47,6 +49,31 @@ SECURITY_HEADERS = {
 API_CSP = "default-src 'none'; frame-ancestors 'none'"
 
 
+async def _check_pool_budget(c: Container) -> None:
+    """Cảnh báo khi tổng pool của mọi worker có thể vượt max_connections của PostgreSQL (lỗi 500 khi quá tải)."""
+    from sqlalchemy import text
+
+    from argus_api.db.session import pool_budget
+
+    try:
+        async with c.db.session(owner=True) as s:
+            max_conn = int(await s.scalar(text("SHOW max_connections")) or 0)
+    except Exception:  # không chặn khởi động vì phép kiểm tra phụ
+        log.warning("db_pool_budget_unchecked")
+        return
+    ok, need, best = pool_budget(c.settings.workers, c.settings.db_pool_size, max_conn)
+    if not ok:
+        log.warning(
+            "db_pool_oversubscribed",
+            workers=c.settings.workers,
+            pool_size=c.settings.db_pool_size,
+            max_connections_needed=need,
+            postgres_max_connections=max_conn,
+            recommended_pool_size=best,
+            hint="Đặt ARGUS_DB_POOL_SIZE theo khuyến nghị, tăng max_connections, hoặc dùng PgBouncer",
+        )
+
+
 def create_app(settings: Settings | None = None, container: Container | None = None) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.env)
@@ -55,6 +82,7 @@ def create_app(settings: Settings | None = None, container: Container | None = N
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await c.start()
+        await _check_pool_budget(c)
         log.info(
             "argus_core_started",
             env=settings.env,
@@ -110,6 +138,8 @@ def create_app(settings: Settings | None = None, container: Container | None = N
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
         allow_headers=["Authorization", "Content-Type", "X-Request-ID", "X-Edge-Key"],
     )
+    # Thêm sau cùng ⇒ ngoài cùng: mọi middleware/route thấy IP máy khách thật (khi sau proxy tin cậy)
+    app.add_middleware(TrustedProxyMiddleware, trusted=settings.trusted_proxies)
     for module in (
         system,
         auth,
@@ -126,6 +156,7 @@ def create_app(settings: Settings | None = None, container: Container | None = N
         media,
         telemetry,
         exam_client,
+        privacy,
     ):
         app.include_router(module.router)
     app.include_router(realtime_router)

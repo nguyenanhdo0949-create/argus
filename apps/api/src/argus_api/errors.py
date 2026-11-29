@@ -55,6 +55,10 @@ class Unprocessable(AppError):
     status, code, title = 422, "unprocessable", "Dữ liệu không xử lý được"
 
 
+class ServiceUnavailable(AppError):
+    status, code, title = 503, "service_unavailable", "Chức năng tạm thời không khả dụng"
+
+
 def _problem(
     status: int, code: str, title: str, detail: str, request: Request, **extra: Any
 ) -> JSONResponse:

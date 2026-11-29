@@ -18,13 +18,24 @@ class EdgeSettings(BaseSettings):
     data_dir: Path = Path("var/edge")
     models_dir: Path = Path("models")
     provider: str = Field("auto", description="auto | cuda | dml | cpu")
+    model_precision: str = Field("auto", description="auto | fp32 | fp16 | int8 — auto: GPU⇒FP16, CPU⇒FP32")
     verify_tls: bool = True
+    #: CA của máy chủ (cổng mTLS dùng chứng chỉ do CA nội bộ/doanh nghiệp cấp) — để trống = kho CA hệ thống
+    server_ca_file: Path | None = None
+    cert_renew_before_days: float = 30.0
     timeout_s: float = 10.0
 
     #: Ghi đè nguồn camera theo camera_id (vd camera USB tại chỗ, file video khi kiểm thử/demo)
     source_overrides: dict[str, str] = Field(default_factory=dict)
 
     target_fps: float = 8.0
+    #: Bộ phân bổ khung hình (P6.3): ngân sách giây-bận/giây của bộ suy luận dùng chung, sàn phủ sóng mỗi camera,
+    #: trọng số cho phòng đang có sự kiện nghi vấn mở
+    infer_budget: float = 0.9
+    #: Dưới ngưỡng dung lượng trống này (MB) thì ngừng ghi clip bằng chứng — tránh đầy đĩa làm hỏng hàng đợi sự kiện
+    evidence_min_free_mb: int = 2048
+    min_fps: float = 0.5
+    suspect_weight: float = 2.0
     roi_budget: int = 6
     facemesh: bool = True
     identity: bool = True
@@ -55,6 +66,7 @@ class EdgeSettings(BaseSettings):
     rf_enabled: bool = False
     rf_ports: list[str] = Field(default_factory=list, description="Cổng nối tiếp của cảm biến, vd COM5")
     rf_udp_port: int | None = None
+    rf_udp_host: str = Field("127.0.0.1", description="Giao diện nghe UDP — IP card mạng LAN phòng thi, không dùng 0.0.0.0")
     rf_sensors: dict[str, str] = Field(default_factory=dict, description="sensor_id → 'x,y' (m) trong sơ đồ phòng")
     rf_p0_dbm: float = -59.0
     rf_path_loss_n: float = 2.2
@@ -63,6 +75,12 @@ class EdgeSettings(BaseSettings):
     @property
     def key_file(self) -> Path:
         return self.data_dir / "edge.key"
+
+    def tls_verify(self) -> bool | str:
+        """Giá trị `verify` cho httpx: CA riêng của máy chủ nếu cấu hình, ngược lại True/False."""
+        if self.server_ca_file is not None:
+            return str(self.server_ca_file)
+        return self.verify_tls
 
     def load_key(self) -> str | None:
         env = os.environ.get("ARGUS_EDGE_API_KEY")

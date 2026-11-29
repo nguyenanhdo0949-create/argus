@@ -40,6 +40,7 @@ class Perm(StrEnum):
     REPORT_EXPORT = "report.export"
     AUDIT_READ = "audit.read"
     AUDIT_VERIFY = "audit.verify"
+    DSR_MANAGE = "privacy.dsr"  # xử lý yêu cầu của chủ thể dữ liệu (xuất, xóa/ẩn danh)
 
 
 P = Perm
@@ -47,6 +48,7 @@ ROLE_PERMS: dict[Role, frozenset[Perm]] = {
     Role.ORG_ADMIN: frozenset(
         {
             P.ORG_MANAGE,
+            P.DSR_MANAGE,
             P.USER_MANAGE,
             P.DEVICE_MANAGE,
             P.POLICY_MANAGE,
@@ -153,6 +155,7 @@ class Principal:
     mfa: bool = False
     ip: str | None = None
     family_id: uuid.UUID | None = None
+    restrictions: tuple[str, ...] = ()
     extra: dict[str, Any] = field(default_factory=dict)
 
     @property

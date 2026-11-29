@@ -1,6 +1,11 @@
 """Toàn bộ mô hình dữ liệu (Phần IV của kế hoạch). Import ở đây để metadata đầy đủ."""
 
-from argus_api.db.models.analytics import AnalysisRun, CollusionFinding, IntegrityReport, ResponseSheet
+from argus_api.db.models.analytics import (
+    AnalysisRun,
+    CollusionFinding,
+    IntegrityReport,
+    ResponseSheet,
+)
 from argus_api.db.models.audit import AuditDailyRoot, AuditRecord
 from argus_api.db.models.candidates import Accommodation, Candidate, Consent, FaceTemplate
 from argus_api.db.models.evidence import CustodyLog, Evidence, Seal
@@ -32,8 +37,8 @@ from argus_api.db.models.proctoring import DetectionEventRow, SignalMinuteRow
 __all__ = [
     "Accommodation",
     "AnalysisRun",
-    "Appeal",
     "AppUser",
+    "Appeal",
     "AuditDailyRoot",
     "AuditRecord",
     "CameraCalibration",

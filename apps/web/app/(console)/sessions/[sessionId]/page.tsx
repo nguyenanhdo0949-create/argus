@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeftIcon, DownloadSimpleIcon, LockKeyIcon, MagicWandIcon, PrinterIcon, SealCheckIcon } from "@phosphor-icons/react"
+import { ArrowLeftIcon, DownloadSimpleIcon, EyeSlashIcon, LockKeyIcon, MagicWandIcon, PrinterIcon, SealCheckIcon } from "@phosphor-icons/react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useParams } from "next/navigation"
 import * as React from "react"
@@ -550,7 +550,7 @@ function IntegrityTab({ sessionId, status }: { sessionId: string; status: string
     },
     onError: (e) => toast.error(errorMessage(e)),
   })
-  const [busyZip, setBusyZip] = React.useState(false)
+  const [busyZip, setBusyZip] = React.useState<"full" | "redacted" | null>(null)
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
       <Panel
@@ -618,24 +618,51 @@ function IntegrityTab({ sessionId, status }: { sessionId: string; status: string
         )}
         {status !== "ENDED" && !seal.data && <p className="text-xs text-muted-foreground">Chỉ niêm phong được khi ca thi đã kết thúc.</p>}
         {seal.data && can("evidence.export") && (
-          <Button
-            variant="outline"
-            className="self-start"
-            disabled={busyZip}
-            onClick={async () => {
-              setBusyZip(true)
-              try {
-                await downloadFile(`/api/v1/sessions/${sessionId}/evidence-package`, `goi-bang-chung-${sessionId.slice(0, 8)}.zip`)
-              } catch (e) {
-                toast.error(errorMessage(e))
-              } finally {
-                setBusyZip(false)
-              }
-            }}
-          >
-            {busyZip ? <Spinner data-icon="inline-start" /> : <DownloadSimpleIcon data-icon="inline-start" />}
-            Tải gói bằng chứng
-          </Button>
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                disabled={busyZip !== null}
+                onClick={async () => {
+                  setBusyZip("full")
+                  try {
+                    await downloadFile(`/api/v1/sessions/${sessionId}/evidence-package`, `goi-bang-chung-${sessionId.slice(0, 8)}.zip`)
+                  } catch (e) {
+                    toast.error(errorMessage(e))
+                  } finally {
+                    setBusyZip(null)
+                  }
+                }}
+              >
+                {busyZip === "full" ? <Spinner data-icon="inline-start" /> : <DownloadSimpleIcon data-icon="inline-start" />}
+                Tải gói bằng chứng
+              </Button>
+              <Button
+                variant="outline"
+                disabled={busyZip !== null}
+                onClick={async () => {
+                  setBusyZip("redacted")
+                  try {
+                    await downloadFile(
+                      `/api/v1/sessions/${sessionId}/evidence-package?redact=true`,
+                      `goi-bang-chung-${sessionId.slice(0, 8)}-lam-mo.zip`
+                    )
+                  } catch (e) {
+                    toast.error(errorMessage(e))
+                  } finally {
+                    setBusyZip(null)
+                  }
+                }}
+              >
+                {busyZip === "redacted" ? <Spinner data-icon="inline-start" /> : <EyeSlashIcon data-icon="inline-start" />}
+                Tải bản làm mờ
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Bản làm mờ dùng khi cung cấp ra ngoài (khiếu nại, cơ quan chức năng): khuôn mặt người không liên quan bị che,
+              không kèm âm thanh. Hãy xem lại trước khi gửi.
+            </p>
+          </div>
         )}
       </Panel>
     </div>

@@ -78,7 +78,8 @@ class SerialSource:
 class UdpSource:
     """Cảm biến gửi báo cáo qua UDP (biến thể firmware có Wi-Fi STA). Không gửi lệnh ngược được."""
 
-    def __init__(self, port: int, host: str = "0.0.0.0") -> None:  # noqa: S104 — lắng nghe trong mạng LAN phòng thi
+    def __init__(self, port: int, host: str = "127.0.0.1") -> None:
+        """host mặc định chỉ localhost; đặt IP card mạng LAN phòng thi (rf_udp_host) khi cảm biến gửi qua Wi-Fi."""
         self._sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self._sock.bind((host, port))
         self._sock.settimeout(0.2)

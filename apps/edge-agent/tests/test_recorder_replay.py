@@ -37,6 +37,8 @@ def test_clip_is_valid_h264_and_hash_matches(tmp_path: Path) -> None:
     assert n == len(frames)
     still = write_still(frames[3], tmp_path, "x", None, 1.0)
     assert still is not None and cv2.imread(str(still.path)) is not None
+    # Vùng chủ thể chuẩn hóa theo khung của tệp (320×240) — Core dùng khi xuất bản làm mờ
+    assert clip.subject_box == (0.0312, 0.0417, 0.3125, 0.4167) and still.subject_box is None
 
 
 @pytest.mark.skipif(not (MODELS / "yolo11n-pose.onnx").exists() or not SAMPLE.exists(), reason="thiếu mô hình/ảnh mẫu")

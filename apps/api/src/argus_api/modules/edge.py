@@ -7,7 +7,7 @@ không bao giờ gửi xuống Edge — Edge gửi embedding thăm dò lên đ�
 from __future__ import annotations
 
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any, Literal
 
 import numpy as np
@@ -23,7 +23,7 @@ from argus_contracts import (
 )
 from argus_contracts.ids import uuid7
 from fastapi import APIRouter, Depends, Request
-from pydantic import AwareDatetime, BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field, field_validator
 from sqlalchemy import and_, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
@@ -35,6 +35,7 @@ from argus_api.db.models import (
     EdgeNode,
     Evidence,
     ExamSession,
+    Organization,
     PermittedAbsence,
     Room,
     RoomAllocation,
@@ -47,6 +48,7 @@ from argus_api.errors import NotFound, TooManyRequests, Unauthorized, Unprocessa
 from argus_api.modules.candidates import load_template
 from argus_api.modules.common import found, utcnow
 from argus_api.security.authz import Principal
+from argus_api.security.edge_ca import CsrRejected, IssuedCert
 from argus_api.security.tokens import hash_token, new_api_key
 from argus_api.services.bus import rt_subject
 from argus_api.services.face import EMBEDDING_DIM, cosine
@@ -68,6 +70,8 @@ ACTIVE_STATUSES = [
 class ActivateIn(BaseModel):
     activation_code: str = Field(min_length=14, max_length=14)
     version: str = Field("0.0.0", max_length=32)
+    #: CSR (PEM) của khóa riêng EC do Edge tự sinh — bắt buộc khi Core chạy edge_mtls="required"
+    csr_pem: str | None = Field(default=None, max_length=8192)
 
 
 class ActivateOut(BaseModel):
@@ -75,6 +79,39 @@ class ActivateOut(BaseModel):
     org_id: uuid.UUID
     name: str
     api_key: str
+    client_cert_pem: str | None = None
+    ca_cert_pem: str | None = None
+    cert_not_after: datetime | None = None
+
+
+class CertRenewIn(BaseModel):
+    csr_pem: str = Field(max_length=8192)
+
+
+class CertOut(BaseModel):
+    client_cert_pem: str
+    ca_cert_pem: str
+    cert_not_after: datetime
+
+
+async def _issue_edge_cert(c: Container, s: Any, node: EdgeNode, csr_pem: str) -> IssuedCert:
+    org = await s.get(Organization, node.org_id)
+    try:
+        issued = c.edge_ca.issue(
+            csr_pem,
+            edge_id=node.id,
+            org_id=node.org_id,
+            org_code=org.code if org else "?",
+            days=c.settings.edge_cert_days,
+        )
+    except CsrRejected as exc:
+        raise Unprocessable(str(exc)) from exc
+    node.cert_fingerprint, node.cert_serial, node.cert_not_after = (
+        issued.fingerprint,
+        issued.serial,
+        issued.not_after,
+    )
+    return issued
 
 
 @router.post("/activate", response_model=ActivateOut)
@@ -82,7 +119,10 @@ async def activate(
     body: ActivateIn, request: Request, c: Container = Depends(get_container)
 ) -> ActivateOut:
     ok, _ = await c.limiter.hit(
-        "edge_activate", client_ip(request) or "?", limit=c.settings.edge_activation_rate_limit, window_s=900
+        "edge_activate",
+        client_ip(request) or "?",
+        limit=c.settings.edge_activation_rate_limit,
+        window_s=900,
     )
     if not ok:
         raise TooManyRequests("Thử kích hoạt quá nhiều lần")
@@ -98,6 +138,11 @@ async def activate(
             or (node.activation_expires_at and node.activation_expires_at < utcnow())
         ):
             raise Unauthorized("Mã kích hoạt không hợp lệ hoặc đã hết hạn")
+        if c.settings.edge_mtls == "required" and not body.csr_pem:
+            raise Unprocessable(
+                "Core yêu cầu mTLS: Edge phải gửi CSR khi kích hoạt (cập nhật Edge Agent)"
+            )
+        issued = await _issue_edge_cert(c, s, node, body.csr_pem) if body.csr_pem else None
         key, prefix, digest = new_api_key("edge")
         node.api_key_hash, node.api_key_prefix = digest, prefix
         node.status, node.activated_at, node.version = "ACTIVE", utcnow(), body.version
@@ -108,9 +153,52 @@ async def activate(
             actor_type="edge",
             actor_id=str(node.id),
             action="edge.activated",
+            target_type="edge_node",
+            target_id=node.id,
+            data={"cert_serial": issued.serial if issued else None},
             ip=client_ip(request),
         )
-        return ActivateOut(edge_id=node.id, org_id=node.org_id, name=node.name, api_key=key)
+        return ActivateOut(
+            edge_id=node.id,
+            org_id=node.org_id,
+            name=node.name,
+            api_key=key,
+            client_cert_pem=issued.pem if issued else None,
+            ca_cert_pem=c.edge_ca.ca_pem if issued else None,
+            cert_not_after=issued.not_after if issued else None,
+        )
+
+
+@router.post("/cert", response_model=CertOut)
+async def renew_cert(
+    body: CertRenewIn,
+    request: Request,
+    e: Principal = Depends(current_edge),
+    c: Container = Depends(get_container),
+) -> CertOut:
+    """Gia hạn/đổi chứng chỉ client: CSR mới (khóa mới) ⇒ chứng chỉ cũ hết hiệu lực ngay khi thay."""
+    async with c.db.session(owner=True) as s:
+        node = await s.get(EdgeNode, e.edge_node_id)
+        if node is None:
+            raise Unauthorized("Thiết bị không tồn tại")
+        old = node.cert_serial
+        issued = await _issue_edge_cert(c, s, node, body.csr_pem)
+        await c.audit.append(
+            s,
+            org_id=node.org_id,
+            actor_type="edge",
+            actor_id=str(node.id),
+            action="edge.cert_renewed",
+            target_type="edge_node",
+            target_id=node.id,
+            data={"old_serial": old, "new_serial": issued.serial},
+            ip=client_ip(request),
+        )
+        return CertOut(
+            client_cert_pem=issued.pem,
+            ca_cert_pem=c.edge_ca.ca_pem,
+            cert_not_after=issued.not_after,
+        )
 
 
 @router.get("/config", response_model=list[EdgeSessionConfig])
@@ -355,6 +443,19 @@ class PresignIn(BaseModel):
     captured_from: AwareDatetime
     captured_to: AwareDatetime
     camera_id: str | None = Field(default=None, max_length=64)
+    subject_box: list[float] | None = Field(
+        default=None,
+        min_length=4,
+        max_length=4,
+        description="Vùng chủ thể (x1, y1, x2, y2) chuẩn hóa 0–1 — khi xuất bản làm mờ, chỉ giữ khuôn mặt trong vùng này",
+    )
+
+    @field_validator("subject_box")
+    @classmethod
+    def _box(cls, v: list[float] | None) -> list[float] | None:
+        if v is not None and not (0.0 <= v[0] < v[2] <= 1.0 and 0.0 <= v[1] < v[3] <= 1.0):
+            raise ValueError("subject_box phải là x1 < x2, y1 < y2 trong [0, 1]")
+        return v
 
 
 class PresignOut(BaseModel):
@@ -402,6 +503,7 @@ async def presign(
                 camera_id=body.camera_id,
                 status="PENDING",
                 source="edge",
+                meta={"subject_box": body.subject_box} if body.subject_box else {},
                 created_by=str(e.edge_node_id),
             )
         )

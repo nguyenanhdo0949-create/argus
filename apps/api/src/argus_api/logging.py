@@ -20,7 +20,12 @@ def configure_logging(env: str) -> None:
         renderer = structlog.processors.JSONRenderer()
         shared.append(structlog.processors.format_exc_info)
     else:
-        renderer = structlog.dev.ConsoleRenderer(colors=sys.stderr.isatty())
+        # Traceback THUẦN: mặc định structlog dùng rich với show_locals=True — in mọi biến cục bộ (có thể lộ mật
+        # khẩu/token/khóa API vào log) và tô màu đồng bộ trên event loop: vài lỗi dưới tải chặn worker hàng chục
+        # giây, 100% CPU kể cả khi hết tải (đo ở load test P6.3)
+        renderer = structlog.dev.ConsoleRenderer(
+            colors=sys.stderr.isatty(), exception_formatter=structlog.dev.plain_traceback
+        )
     structlog.configure(
         processors=[*shared, renderer],
         wrapper_class=structlog.make_filtering_bound_logger(logging.INFO),

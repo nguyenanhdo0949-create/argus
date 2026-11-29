@@ -12,7 +12,8 @@ import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp"
-import { api, errorMessage, unwrap } from "@/lib/api/client"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { api, errorMessage, refreshAccessToken, unwrap } from "@/lib/api/client"
 import { useAuth } from "@/lib/auth"
 import { ROLE } from "@/lib/domain"
 
@@ -32,6 +33,7 @@ export default function AccountPage() {
       toast.success("Đã bật xác thực hai lớp. Lần đăng nhập sau cần mã từ ứng dụng.")
       setSetup(null)
       setMfaOn(true)
+      void refreshAccessToken() // phiên mới không còn hạn chế "chưa bật MFA"
     },
     onError: (e) => {
       toast.error(errorMessage(e))
@@ -40,13 +42,27 @@ export default function AccountPage() {
   })
   const pw = useMutation({
     mutationFn: (f: FormData) => unwrap(api.POST("/api/v1/auth/password", { body: { current_password: String(f.get("cur")), new_password: String(f.get("new")) } })),
-    onSuccess: () => toast.success("Đã đổi mật khẩu. Các phiên đăng nhập khác đã bị thu hồi."),
+    onSuccess: () => {
+      toast.success("Đã đổi mật khẩu. Các phiên đăng nhập khác đã bị thu hồi.")
+      void refreshAccessToken() // phiên mới không còn hạn chế "mật khẩu tạm"
+    },
     onError: (e) => toast.error(errorMessage(e)),
   })
   if (!user) return null
   return (
     <div className="flex flex-col gap-6 p-4 lg:p-6">
       <PageHeader title="Tài khoản và bảo mật" description={`${user.full_name} (${user.username}) — ${user.org_name}`} />
+      {(user.must_change_password || user.mfa_setup_required) && (
+        <Alert variant="destructive">
+          <ShieldCheckIcon />
+          <AlertTitle>Cần hoàn tất trước khi dùng hệ thống</AlertTitle>
+          <AlertDescription>
+            {user.must_change_password && <p>Tài khoản đang dùng mật khẩu tạm do quản trị cấp — hãy đặt mật khẩu mới.</p>}
+            {user.mfa_setup_required && <p>Vai trò của bạn bắt buộc bật xác thực hai lớp — quét mã bằng ứng dụng xác thực rồi nhập mã 6 số.</p>}
+            <p>Các chức năng khác sẽ mở ngay sau khi hoàn tất.</p>
+          </AlertDescription>
+        </Alert>
+      )}
       <div className="grid gap-6 lg:grid-cols-2">
         <Panel title="Vai trò và quyền">
           <div className="flex flex-wrap gap-2">

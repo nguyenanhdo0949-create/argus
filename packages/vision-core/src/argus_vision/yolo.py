@@ -8,6 +8,7 @@ Có thể thay bằng mô hình Apache-2.0 cùng định dạng (V.7) mà không
 
 from __future__ import annotations
 
+import logging
 import threading
 from pathlib import Path
 
@@ -15,8 +16,14 @@ import cv2
 import numpy as np
 import numpy.typing as npt
 
-from argus_vision.runtime import create_session
+from argus_vision.runtime import active_provider, create_session, timed_run
 from argus_vision.types import Box, Detection, Person
+
+#: DirectML không an toàn khi gọi Run song song — KỂ CẢ giữa các session khác nhau trên cùng thiết bị (pose, detect,
+#: ROI của nhiều camera): ≥ 4 camera ⇒ lỗi `DmlCommandRecorder … 80004005`, luồng xử lý chết (đo ở P6.3). GPU vốn
+#: phục vụ tuần tự ⇒ một khóa chung cho mọi session DML; CUDA/CPU giữ khóa riêng từng session.
+_DML_LOCK = threading.Lock()
+log = logging.getLogger(__name__)
 
 COCO = [
     "person", "bicycle", "car", "motorcycle", "airplane", "bus", "train", "truck", "boat", "traffic light",
@@ -45,8 +52,10 @@ def letterbox(img: npt.NDArray[np.uint8], size: int) -> tuple[Arr, float, tuple[
     top, bottom = round(pad_h - 0.1), round(pad_h + 0.1)
     left, right = round(pad_w - 0.1), round(pad_w + 0.1)
     canvas = cv2.copyMakeBorder(resized, top, bottom, left, right, cv2.BORDER_CONSTANT, value=(114, 114, 114))
-    blob = cv2.cvtColor(canvas, cv2.COLOR_BGR2RGB).transpose(2, 0, 1)[None].astype(np.float32) / 255.0
-    return np.ascontiguousarray(blob), r, (float(left), float(top))
+    # BGR→RGB, /255, HWC→NCHW trong MỘT lượt C++ (nhả GIL) thay cho cvtColor+transpose+astype+chia+ascontiguousarray
+    # (3 bản sao float 4,9 MB, phần lớn giữ GIL): 4,1 → 2,6 ms/khung 1080p, sai khác ≤ 1 ulp (đo P6.3)
+    blob = cv2.dnn.blobFromImage(canvas, 1 / 255.0, swapRB=True)
+    return blob, r, (float(left), float(top))
 
 
 def nms(boxes: Arr, scores: Arr, iou: float) -> list[int]:
@@ -111,19 +120,35 @@ def decode_pose(raw: Arr, conf: float, iou: float, max_det: int = 60) -> list[tu
 
 class _Base:
     def __init__(self, model: Path | str, size: int, conf: float, iou: float, prefer: str) -> None:
+        self.model_path = Path(model)
         self.session = create_session(model, prefer)
         self.input = self.session.get_inputs()[0].name
         shape = self.session.get_inputs()[0].shape
         self.size = int(shape[2]) if isinstance(shape[2], int) else size
         self.conf, self.iou = conf, iou
-        # DirectML không hỗ trợ gọi Run song song trên cùng một session ⇒ tuần tự hóa
-        self._lock = threading.Lock()
+        # Một session không được Run song song (DirectML); với DirectML khóa còn phải dùng chung giữa các session
+        self._lock = _DML_LOCK if active_provider(self.session) == "DmlExecutionProvider" else threading.Lock()
+        self.fell_back = False  # đã chuyển sang CPU vì GPU lỗi khi đang chạy (chế độ suy giảm)
+        self._swap = threading.Lock()
+
+    def _infer(self, blob: Arr) -> Arr:
+        """Chạy mô hình; GPU lỗi khi đang chạy (driver sập, eGPU bị rút, "device removed") ⇒ tạo lại session trên
+        CPU một lần và chạy lại — không để mọi khung sau đó đều lỗi (chaos test P6.4)."""
+        session, lock = self.session, self._lock
+        try:
+            return timed_run(session, lock, {self.input: blob})[0][0]  # type: ignore[index, no-any-return]
+        except Exception:
+            if active_provider(session) == "CPUExecutionProvider":
+                raise
+            with self._swap:
+                if self.session is session:  # luồng khác có thể đã chuyển
+                    log.exception("GPU lỗi khi suy luận %s — chuyển sang CPU (chế độ suy giảm)", self.model_path.name)
+                    self.session, self._lock, self.fell_back = create_session(self.model_path, "cpu"), threading.Lock(), True
+            return timed_run(self.session, self._lock, {self.input: blob})[0][0]  # type: ignore[index, no-any-return]
 
     def _run(self, img: npt.NDArray[np.uint8]) -> tuple[Arr, float, tuple[float, float]]:
         blob, r, (dx, dy) = letterbox(img, self.size)
-        with self._lock:
-            raw = self.session.run(None, {self.input: blob})[0][0]
-        return raw, r, (dx, dy)
+        return self._infer(blob), r, (dx, dy)
 
 
 def _unletter(b: Arr, r: float, dx: float, dy: float, w: int, h: int) -> Box:

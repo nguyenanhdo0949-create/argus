@@ -32,7 +32,9 @@ function wsUrl() {
 }
 
 export function RealtimeProvider({ children }: { children: React.ReactNode }) {
-  const { status } = useAuth()
+  const { status, user } = useAuth()
+  // Phiên bị hạn chế (mật khẩu tạm / chưa bật MFA bắt buộc): Core từ chối kênh realtime ⇒ không kết nối
+  const restricted = !!user && (user.must_change_password || user.mfa_setup_required)
   const qc = useQueryClient()
   const [state, setState] = React.useState<LinkState>("offline")
   const listeners = React.useRef(new Map<string, Set<Listener>>())
@@ -44,7 +46,7 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   React.useEffect(() => {
-    if (status !== "authenticated") return
+    if (status !== "authenticated" || restricted) return
     let stopped = false
     let attempt = 0
     let timer: ReturnType<typeof setTimeout> | null = null
@@ -95,7 +97,7 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
       sock.current = null
       setState("offline")
     }
-  }, [status, qc])
+  }, [status, restricted, qc])
 
   const subscribe = React.useCallback(
     (channel: string, fn: Listener) => {

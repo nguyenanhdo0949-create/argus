@@ -66,11 +66,14 @@ class Review(UUIDPk, CreatedAt, OrgScoped, Base):
     __table_args__ = (
         values_check("stage", ["FLOOR", "CO_SIGN", "BOARD", "APPEAL"]),
         values_check(
-            "decision", ["ACKNOWLEDGE", "CONFIRM", "DISMISS", "ESCALATE", "DECIDE", "UPHOLD", "OVERTURN"]
+            "decision",
+            ["ACKNOWLEDGE", "CONFIRM", "DISMISS", "ESCALATE", "DECIDE", "UPHOLD", "OVERTURN"],
         ),
     )
 
-    incident_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("incident.id", ondelete="CASCADE"), index=True)
+    incident_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("incident.id", ondelete="CASCADE"), index=True
+    )
     reviewer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("app_user.id", ondelete="RESTRICT"))
     stage: Mapped[str] = mapped_column(String(8))
     decision: Mapped[str] = mapped_column(String(16))
@@ -82,7 +85,9 @@ class Appeal(UUIDPk, OrgScoped, Base):
     __tablename__ = "appeal"
     __table_args__ = (values_check("status", ["OPEN", "UPHELD", "OVERTURNED"]),)
 
-    incident_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("incident.id", ondelete="CASCADE"), index=True)
+    incident_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("incident.id", ondelete="CASCADE"), index=True
+    )
     submitted_at: Mapped[datetime]
     text: Mapped[str] = mapped_column(String(5000))
     submitted_by: Mapped[uuid.UUID | None]

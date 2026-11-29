@@ -11,7 +11,8 @@ import { ApiError } from "@/lib/api/client"
 import { AuthProvider } from "@/lib/auth"
 import { RealtimeProvider } from "@/lib/realtime"
 
-export function Providers({ children }: { children: React.ReactNode }) {
+/** nonce: CSP nonce của yêu cầu (proxy.ts) cho script chống nháy giao diện của next-themes. */
+export function Providers({ children, nonce }: { children: React.ReactNode; nonce?: string }) {
   const [qc] = React.useState(
     () =>
       new QueryClient({
@@ -30,7 +31,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const candidateApp = path === "/exam" || path.startsWith("/exam/") // KHÔNG khớp "/exams" của Console
   if (candidateApp) {
     return (
-      <ThemeProvider>
+      <ThemeProvider nonce={nonce}>
         <QueryClientProvider client={qc}>
           <TooltipProvider delay={250}>{children}</TooltipProvider>
           <Toaster position="bottom-right" richColors closeButton />
@@ -39,7 +40,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     )
   }
   return (
-    <ThemeProvider>
+    <ThemeProvider nonce={nonce}>
       <QueryClientProvider client={qc}>
         <AuthProvider>
           <RealtimeProvider>

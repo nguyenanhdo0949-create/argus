@@ -22,13 +22,18 @@ def _log(verbose: bool) -> None:
 
 @app.command()
 def activate(code: str = typer.Argument(..., help="Mã kích hoạt 1 lần (XXXX-XXXX-XXXX) từ Console"), core: str | None = None) -> None:
-    """Kích hoạt Edge với Core; lưu khóa API vào thư mục dữ liệu (không in ra màn hình)."""
+    """Kích hoạt Edge với Core; lưu khóa API + chứng chỉ client mTLS vào thư mục dữ liệu (không in ra)."""
+    from argus_edge import pki
     from argus_edge.client import CoreClient
 
     s = EdgeSettings()
-    client = CoreClient(core or s.core_url, None, verify=s.verify_tls)
-    res = client.activate(code)
+    key_pem, csr = pki.new_key_and_csr()  # khóa riêng sinh tại chỗ, không gửi đi
+    client = CoreClient(core or s.core_url, None, verify=s.tls_verify())
+    res = client.activate(code, csr)
     s.save_key(res["api_key"])
+    if res.get("client_cert_pem"):
+        pki.save(s.data_dir, key_pem, res["client_cert_pem"], res["ca_cert_pem"])
+        typer.echo(f"✓ Đã nhận chứng chỉ client mTLS (hạn {res['cert_not_after']}) — lưu tại {s.data_dir}")
     typer.echo(f"✓ Đã kích hoạt Edge '{res['name']}' (id {res['edge_id']}). Khóa lưu tại {s.key_file}")
 
 
@@ -45,8 +50,15 @@ def run(duration: float | None = typer.Option(None, help="Dừng sau N giây (ki
     key = s.load_key()
     if not key:
         raise typer.BadParameter("Chưa kích hoạt — chạy: argus-edge activate <mã>")
-    models = load_models(s.models_dir, s.provider, facemesh=s.facemesh, identity=s.identity)
-    agent = EdgeAgent(s, CoreClient(s.core_url, key, timeout_s=s.timeout_s, verify=s.verify_tls), Store(s.data_dir / "edge.db"), models)
+    models = load_models(s.models_dir, s.provider, facemesh=s.facemesh, identity=s.identity, precision=s.model_precision)
+    from argus_edge import pki
+
+    agent = EdgeAgent(
+        s,
+        CoreClient(s.core_url, key, timeout_s=s.timeout_s, verify=s.tls_verify(), cert=pki.client_cert(s.data_dir)),
+        Store(s.data_dir / "edge.db"),
+        models,
+    )
     typer.echo(f"ARGUS Edge '{s.name}' · {agent.provider} · mô hình: {', '.join(models.versions)}")
     try:
         agent.run(duration)
@@ -71,7 +83,7 @@ def replay(
 
     _log(False)
     s = EdgeSettings()
-    models = load_models(s.models_dir, provider, facemesh=not no_face, identity=False)
+    models = load_models(s.models_dir, provider, facemesh=not no_face, identity=False, precision=s.model_precision)
     cfg = EdgeSessionConfig.model_validate_json(config.read_text("utf-8")) if config else None
     rep = do_replay(video, models, config=cfg, fps=fps, out_video=out, out_jsonl=events, t0=t0, progress=lambda i, n: typer.echo(f"  … {i}/{n} khung", err=True))
     typer.echo(json.dumps({
@@ -213,8 +225,8 @@ def rf_replay(
 
 
 @app.command()
-def bench(provider: str = "auto", n: int = 30, image: Path | None = None) -> None:
-    """Đo độ trễ suy luận từng mô hình trên phần cứng hiện tại."""
+def bench(provider: str = "auto", n: int = 30, image: Path | None = None, precision: str = "auto") -> None:
+    """Đo độ trễ suy luận từng mô hình trên phần cứng hiện tại (precision: auto | fp32 | fp16 | int8)."""
     import cv2
     import numpy as np
     from argus_vision.runtime import active_provider
@@ -222,7 +234,7 @@ def bench(provider: str = "auto", n: int = 30, image: Path | None = None) -> Non
     from argus_edge.models import load_models
 
     s = EdgeSettings()
-    m = load_models(s.models_dir, provider, facemesh=False, identity=False)
+    m = load_models(s.models_dir, provider, facemesh=False, identity=False, precision=precision)
     img = cv2.imread(str(image)) if image else (np.random.default_rng(0).random((1080, 1920, 3)) * 255).astype(np.uint8)
     rows = {}
     for name, fn, arg in (("pose@640", m.pose, img), ("detect@640", m.frame_detector, img), ("roi@320", m.roi_detector, img[300:700, 600:1000])):
@@ -235,7 +247,39 @@ def bench(provider: str = "auto", n: int = 30, image: Path | None = None) -> Non
             fn(arg)
             ts.append((time.perf_counter() - t) * 1000)
         rows[name] = {"median_ms": round(statistics.median(ts), 2), "p95_ms": round(sorted(ts)[int(0.95 * (n - 1))], 2)}
-    typer.echo(json.dumps({"provider": active_provider(m.pose.session), "results": rows}, indent=2))
+    typer.echo(json.dumps({"provider": active_provider(m.pose.session), "models": m.versions, "results": rows}, indent=2))
+
+
+@app.command("bench-cameras")
+def bench_cameras(
+    video: list[Path] = typer.Argument(..., help="Một hoặc nhiều video; camera i phát video thứ i mod n"),
+    cameras: str = typer.Option("1,2,4,6,8", help="Các mức số camera, phân tách bằng dấu phẩy"),
+    seconds: float = 30.0,
+    provider: str = "auto",
+    precision: str = "auto",
+    fps: float = 8.0,
+    budget: float = 0.9,
+    allocator: bool = True,
+    suspects: int = typer.Option(0, help="Số camera đầu được đánh dấu đang có nghi vấn (trọng số ưu tiên)"),
+    out: Path | None = typer.Option(None, help="Ghi kết quả JSON"),
+) -> None:
+    """Đo sức chứa: N camera phát lại song song qua pipeline thật (dùng khi chọn cấu hình máy Edge)."""
+    from argus_vision.runtime import active_provider
+
+    from argus_edge.capacity import run
+    from argus_edge.models import load_models
+
+    _log(False)
+    s = EdgeSettings()
+    models = load_models(s.models_dir, provider, facemesh=s.facemesh, identity=False, precision=precision)
+    rows = []
+    for n in (int(x) for x in cameras.split(",") if x.strip()):
+        r = run(video, models, n, seconds=seconds, target_fps=fps, allocator=allocator, budget=budget, suspects=suspects, suspect_weight=s.suspect_weight)
+        rows.append(r)
+        typer.echo(f"{n:>2} camera · tổng {r['total_fps']:6.2f} khung/s · thấp nhất {r['min_fps']:5.2f} · cao nhất {r['max_fps']:5.2f} · Jain {r['jain']:.3f} · khung p50 {r['cost_ms_p50']:5.1f} ms (suy luận {r['infer_ms_p50']:4.1f}) · suy luận bận {r['infer_util']:.0%} · CPU {r['cpu_util']:.0%} · tuổi khung p95 {r['age_ms_p95']:6.1f} ms" + (f" · cấp {r['allocated_fps']:.2f}{' QUÁ TẢI' if r['overloaded'] else ''}" if allocator else ""))
+    result = {"provider": active_provider(models.pose.session), "models": models.versions, "allocator": allocator, "budget": budget, "runs": rows}
+    if out:
+        out.write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", "utf-8", newline="\n")
 
 
 @app.command()
@@ -260,7 +304,11 @@ def doctor() -> None:
         from argus_edge.client import CoreClient, CoreRejected, CoreUnavailable
 
         try:
-            who = CoreClient(s.core_url, key, verify=s.verify_tls).whoami()
+            from argus_edge import pki
+
+            left = pki.expires_in_days(s.data_dir)
+            checks.append(("chứng chỉ mTLS", left is None or left > 0, "chưa có (Core chạy mTLS=off)" if left is None else f"còn {left:.0f} ngày"))
+            who = CoreClient(s.core_url, key, verify=s.tls_verify(), cert=pki.client_cert(s.data_dir)).whoami()
             checks.append(("kết nối Core", True, f"{s.core_url} · edge {who.get('name')}"))
         except (CoreUnavailable, CoreRejected) as exc:
             checks.append(("kết nối Core", False, str(exc)))

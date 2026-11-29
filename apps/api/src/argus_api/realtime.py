@@ -43,6 +43,8 @@ async def ws_endpoint(ws: WebSocket) -> None:
         )
     except (TimeoutError, AppError, ValueError):
         claims = None
+    if claims and claims.get("rst"):
+        claims = None  # phiên bị hạn chế (mật khẩu tạm/chưa bật MFA bắt buộc) không được nhận dữ liệu thời gian thực
     if not claims:
         await ws.send_json({"type": "error", "error": "unauthorized"})
         await ws.close(code=4401)

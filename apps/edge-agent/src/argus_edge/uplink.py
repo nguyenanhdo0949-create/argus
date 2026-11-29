@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import contextlib
 import logging
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -14,6 +16,7 @@ from argus_edge.client import CoreClient, CoreRejected, CoreUnavailable
 from argus_edge.store import EvidenceItem, Store
 
 log = logging.getLogger(__name__)
+PROBE_EVERY_S = 5.0  # chu kỳ thăm dò Core khi đang mất kết nối
 
 
 class Uplink:
@@ -22,8 +25,12 @@ class Uplink:
         self.online = True
         self.last_error: str | None = None
         self.stats = {"events_sent": 0, "events_dead": 0, "signals_sent": 0, "evidence_verified": 0, "evidence_failed": 0, "incidents_created": 0, "suppressed": 0}
+        self._last_probe = 0.0
 
     def run_once(self) -> None:
+        if not self.online and time.monotonic() - self._last_probe >= PROBE_EVERY_S:
+            self._probe()
+        was_online, seen = self.online, getattr(self.client, "responses", 0)
         try:
             self._events()
             self._signals()
@@ -31,6 +38,31 @@ class Uplink:
             self.online = True
         except CoreUnavailable as exc:
             self.online, self.last_error = False, str(exc)
+            return
+        if not was_online and getattr(self.client, "responses", 0) > seen and self.store.reset_backoff():
+            # Lô MỚI vừa gửi được ⇒ Core đã liên lạc lại: các mục cũ đang chờ backoff được gửi bù ngay trong chu kỳ này
+            log.info("Kết nối Core trở lại — gửi bù ngay hàng đợi")
+            try:
+                self._events()
+                self._signals()
+                self._evidence()
+            except CoreUnavailable as exc:
+                self.online, self.last_error = False, str(exc)
+
+    def _probe(self) -> None:
+        """Đang mất kết nối: thăm dò nhẹ mỗi PROBE_EVERY_S. Core trả lời ⇒ đặt lại backoff để gửi bù NGAY; không trả lời
+        ⇒ giữ backoff (không dội Core vừa hồi phục bằng cả hàng đợi mỗi chu kỳ)."""
+        self._last_probe = time.monotonic()
+        try:
+            self.client.whoami()
+        except CoreUnavailable as exc:
+            self.last_error = str(exc)
+            return
+        except CoreRejected:
+            pass  # Core đã trả lời (vd 401 khi Edge bị thu hồi) ⇒ đường mạng đã thông
+        n = self.store.reset_backoff()
+        self.online = True
+        log.info("Kết nối Core trở lại — gửi bù ngay %d mục đang chờ", n)
 
     # ── sự kiện ──────────────────────────────────────────────────
     def _events(self) -> None:
@@ -100,18 +132,19 @@ class Uplink:
 
     def _advance(self, it: EvidenceItem) -> None:
         if it.status == "PENDING":
-            pre = self.client.presign(
-                {
-                    "session_id": it.session_id,
-                    "kind": it.kind,
-                    "content_type": it.content_type,
-                    "size": it.size,
-                    "sha256": it.sha256,
-                    "captured_from": it.captured_from,
-                    "captured_to": it.captured_to,
-                    "camera_id": it.camera_id,
-                }
-            )
+            body = {
+                "session_id": it.session_id,
+                "kind": it.kind,
+                "content_type": it.content_type,
+                "size": it.size,
+                "sha256": it.sha256,
+                "captured_from": it.captured_from,
+                "captured_to": it.captured_to,
+                "camera_id": it.camera_id,
+            }
+            if it.subject_box:
+                body["subject_box"] = it.subject_box
+            pre = self.client.presign(body)
             self.client.upload(pre["upload_url"], pre["headers"], Path(it.path))
             self.store.update_evidence(it.id, status="UPLOADED", evidence_id=pre["evidence_id"], storage_key=pre["storage_key"])
             it.status, it.evidence_id, it.storage_key = "UPLOADED", pre["evidence_id"], pre["storage_key"]
@@ -119,6 +152,10 @@ class Uplink:
             res = self.client.complete(it.evidence_id)
             if res.get("status") == "VERIFIED":
                 self.store.update_evidence(it.id, status="VERIFIED")
+                # Core đã tự băm lại bản trên kho và khớp ⇒ bản cục bộ hết vai trò; giữ lại thì đĩa Edge đầy dần
+                # qua các ca thi (chaos test P6.4)
+                with contextlib.suppress(OSError):
+                    Path(it.path).unlink(missing_ok=True)
                 self.stats["evidence_verified"] += 1
             else:
                 self.store.update_evidence(it.id, status="FAILED", last_error=f"core status {res.get('status')}")

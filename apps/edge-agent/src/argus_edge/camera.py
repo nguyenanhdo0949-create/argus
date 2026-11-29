@@ -33,8 +33,10 @@ def open_capture(source: str) -> cv2.VideoCapture:
 
 
 class LiveSource:
-    def __init__(self, source: str, name: str = "") -> None:
-        self.source, self.name = source, name or source
+    def __init__(self, source: str, name: str = "", max_fps: float | None = None) -> None:
+        """max_fps: tốc độ tối đa cần lấy ảnh ra (chuyển màu + cấp phát). Luồng vẫn được đọc đủ mọi khung để không
+        trễ/nghẽn bộ đệm; khung thừa bỏ trước bước chuyển YUV→BGR (giải mã chiếm ~43% CPU khi 6 camera — P6.3)."""
+        self.source, self.name, self.max_fps = source, name or source, max_fps
         self._frame: Frame | None = None
         self._ts = 0.0
         self._seq = 0
@@ -64,18 +66,25 @@ class LiveSource:
                 delay = min(30.0, delay * 2)
                 continue
             self.connected, delay = True, 1.0
-            n, t0 = 0, time.monotonic()
+            n, t0, last_out = 0, time.monotonic(), 0.0
+            gap = 1.0 / self.max_fps if self.max_fps else 0.0
             while not self._stop.is_set():
-                ok, frame = cap.read()
-                if not ok or frame is None:
+                if not cap.grab():
                     self.last_error = "mất luồng"
                     break
-                with self._lock:
-                    self._frame, self._ts, self._seq = frame, time.time(), self._seq + 1
-                n += 1
-                el = time.monotonic() - t0
+                n += 1  # fps của camera = số khung nhận được (kể cả khung bỏ qua)
+                now = time.monotonic()
+                el = now - t0
                 if el >= 2.0:
-                    self.fps, n, t0 = n / el, 0, time.monotonic()
+                    self.fps, n, t0 = n / el, 0, now
+                if now - last_out >= gap:
+                    ok, frame = cap.retrieve()
+                    if not ok or frame is None:
+                        self.last_error = "mất luồng"
+                        break
+                    last_out = now
+                    with self._lock:
+                        self._frame, self._ts, self._seq = frame, time.time(), self._seq + 1
                 if self.source.startswith("file:"):
                     time.sleep(1 / 25)  # file thử nghiệm: phát theo thời gian thực
             cap.release()

@@ -28,7 +28,9 @@ class EdgeNode(UUIDPk, Timestamped, OrgScoped, Base):
         values_check("status", ["PENDING", "ACTIVE", "REVOKED"]),
     )
 
-    site_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("site.id", ondelete="CASCADE"), index=True)
+    site_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("site.id", ondelete="CASCADE"), index=True
+    )
     name: Mapped[str] = mapped_column(String(64))
     status: Mapped[str] = mapped_column(String(16), default="PENDING")
     activation_code_hash: Mapped[bytes | None] = mapped_column(LargeBinary)
@@ -39,14 +41,22 @@ class EdgeNode(UUIDPk, Timestamped, OrgScoped, Base):
     last_heartbeat_at: Mapped[datetime | None]
     version: Mapped[str | None] = mapped_column(String(32))
     heartbeat: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    #: Chứng chỉ client mTLS hiện hành (CA nội bộ cấp từ CSR của Edge) — dấu vân tay SHA-256 của DER
+    cert_fingerprint: Mapped[str | None] = mapped_column(String(64))
+    cert_serial: Mapped[str | None] = mapped_column(String(40))
+    cert_not_after: Mapped[datetime | None]
 
 
 class Room(UUIDPk, Timestamped, OrgScoped, Base):
     __tablename__ = "room"
     __table_args__ = (UniqueConstraint("org_id", "code"), enum_check("mode", ExamMode))
 
-    site_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("site.id", ondelete="CASCADE"), index=True)
-    edge_node_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("edge_node.id", ondelete="SET NULL"))
+    site_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("site.id", ondelete="CASCADE"), index=True
+    )
+    edge_node_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("edge_node.id", ondelete="SET NULL")
+    )
     code: Mapped[str] = mapped_column(String(32))
     name: Mapped[str] = mapped_column(String(200))
     mode: Mapped[str] = mapped_column(String(8), default=ExamMode.HALL.value)
@@ -57,9 +67,14 @@ class Room(UUIDPk, Timestamped, OrgScoped, Base):
 
 class Seat(UUIDPk, OrgScoped, Base):
     __tablename__ = "seat"
-    __table_args__ = (UniqueConstraint("room_id", "label"), UniqueConstraint("room_id", "row", "col"))
+    __table_args__ = (
+        UniqueConstraint("room_id", "label"),
+        UniqueConstraint("room_id", "row", "col"),
+    )
 
-    room_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("room.id", ondelete="CASCADE"), index=True)
+    room_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("room.id", ondelete="CASCADE"), index=True
+    )
     label: Mapped[str] = mapped_column(String(16))
     row: Mapped[int] = mapped_column(Integer)
     col: Mapped[int] = mapped_column(Integer)
@@ -77,8 +92,12 @@ class Device(UUIDPk, Timestamped, OrgScoped, Base):
         values_check("status", ["UNKNOWN", "OK", "DEGRADED", "OFFLINE", "TAMPERED"]),
     )
 
-    site_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("site.id", ondelete="CASCADE"), index=True)
-    room_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("room.id", ondelete="SET NULL"), index=True)
+    site_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("site.id", ondelete="CASCADE"), index=True
+    )
+    room_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("room.id", ondelete="SET NULL"), index=True
+    )
     kind: Mapped[str] = mapped_column(String(16))
     name: Mapped[str] = mapped_column(String(100))
     role: Mapped[str] = mapped_column(String(32), default="room_front")
@@ -94,7 +113,9 @@ class CameraCalibration(UUIDPk, CreatedAt, OrgScoped, Base):
     __tablename__ = "camera_calibration"
     __table_args__ = (UniqueConstraint("device_id", "version"),)
 
-    device_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("device.id", ondelete="CASCADE"), index=True)
+    device_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("device.id", ondelete="CASCADE"), index=True
+    )
     version: Mapped[int] = mapped_column(Integer)
     homography: Mapped[list[Any]]
     image_width: Mapped[int] = mapped_column(Integer)

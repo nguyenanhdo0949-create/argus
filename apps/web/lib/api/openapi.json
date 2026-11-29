@@ -3073,6 +3073,48 @@
     }
    }
   },
+  "/api/v1/edge/cert": {
+   "post": {
+    "tags": [
+     "Edge Agent"
+    ],
+    "summary": "Renew Cert",
+    "description": "Gia hạn/đổi chứng chỉ client: CSR mới (khóa mới) ⇒ chứng chỉ cũ hết hiệu lực ngay khi thay.",
+    "operationId": "renew_cert_api_v1_edge_cert_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CertRenewIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CertOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/edge/config": {
    "get": {
     "tags": [
@@ -4214,6 +4256,18 @@
        "format": "uuid",
        "title": "Session Id"
       }
+     },
+     {
+      "name": "redact",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "description": "Bản làm mờ khuôn mặt người không liên quan để cung cấp ra ngoài",
+       "default": false,
+       "title": "Redact"
+      },
+      "description": "Bản làm mờ khuôn mặt người không liên quan để cung cấp ra ngoài"
      }
     ],
     "responses": {
@@ -4943,6 +4997,151 @@
      }
     }
    }
+  },
+  "/api/v1/candidates/{candidate_id}/data-export": {
+   "get": {
+    "tags": [
+     "Quyền chủ thể dữ liệu"
+    ],
+    "summary": "Data Export",
+    "operationId": "data_export_api_v1_candidates__candidate_id__data_export_get",
+    "parameters": [
+     {
+      "name": "candidate_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Candidate Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/privacy/subjects": {
+   "get": {
+    "tags": [
+     "Quyền chủ thể dữ liệu"
+    ],
+    "summary": "Find Subject",
+    "description": "Tra cứu chủ thể theo mã để xử lý yêu cầu — KHÔNG trả dữ liệu định danh (người xử lý không cần xem hồ sơ).",
+    "operationId": "find_subject_api_v1_privacy_subjects_get",
+    "parameters": [
+     {
+      "name": "code",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "minLength": 2,
+       "maxLength": 32,
+       "description": "Mã thí sinh do người yêu cầu cung cấp",
+       "title": "Code"
+      },
+      "description": "Mã thí sinh do người yêu cầu cung cấp"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/SubjectOut"
+         },
+         "title": "Response Find Subject Api V1 Privacy Subjects Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/candidates/{candidate_id}/erase": {
+   "post": {
+    "tags": [
+     "Quyền chủ thể dữ liệu"
+    ],
+    "summary": "Erase",
+    "operationId": "erase_api_v1_candidates__candidate_id__erase_post",
+    "parameters": [
+     {
+      "name": "candidate_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Candidate Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EraseIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EraseOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
@@ -5027,6 +5226,18 @@
       "maxLength": 32,
       "title": "Version",
       "default": "0.0.0"
+     },
+     "csr_pem": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 8192
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Csr Pem"
      }
     },
     "type": "object",
@@ -5054,6 +5265,40 @@
      "api_key": {
       "type": "string",
       "title": "Api Key"
+     },
+     "client_cert_pem": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Client Cert Pem"
+     },
+     "ca_cert_pem": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ca Cert Pem"
+     },
+     "cert_not_after": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cert Not After"
      }
     },
     "type": "object",
@@ -5802,6 +6047,44 @@
      "seat_assignment_id"
     ],
     "title": "CandidateTokenIn"
+   },
+   "CertOut": {
+    "properties": {
+     "client_cert_pem": {
+      "type": "string",
+      "title": "Client Cert Pem"
+     },
+     "ca_cert_pem": {
+      "type": "string",
+      "title": "Ca Cert Pem"
+     },
+     "cert_not_after": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Cert Not After"
+     }
+    },
+    "type": "object",
+    "required": [
+     "client_cert_pem",
+     "ca_cert_pem",
+     "cert_not_after"
+    ],
+    "title": "CertOut"
+   },
+   "CertRenewIn": {
+    "properties": {
+     "csr_pem": {
+      "type": "string",
+      "maxLength": 8192,
+      "title": "Csr Pem"
+     }
+    },
+    "type": "object",
+    "required": [
+     "csr_pem"
+    ],
+    "title": "CertRenewIn"
    },
    "CheckInResult": {
     "properties": {
@@ -6741,6 +7024,59 @@
      "yaw_deg"
     ],
     "title": "EnrollmentOut"
+   },
+   "EraseIn": {
+    "properties": {
+     "request_ref": {
+      "type": "string",
+      "maxLength": 64,
+      "minLength": 2,
+      "title": "Request Ref",
+      "description": "Số hồ sơ yêu cầu của chủ thể dữ liệu"
+     },
+     "reason": {
+      "type": "string",
+      "maxLength": 500,
+      "minLength": 5,
+      "title": "Reason"
+     }
+    },
+    "type": "object",
+    "required": [
+     "request_ref",
+     "reason"
+    ],
+    "title": "EraseIn"
+   },
+   "EraseOut": {
+    "properties": {
+     "certificate_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Certificate Id"
+     },
+     "erased": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Erased"
+     },
+     "retained": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Retained"
+     }
+    },
+    "type": "object",
+    "required": [
+     "certificate_id",
+     "erased",
+     "retained"
+    ],
+    "title": "EraseOut"
    },
    "EventBatch": {
     "properties": {
@@ -8219,6 +8555,11 @@
       "type": "boolean",
       "title": "Must Change Password"
      },
+     "mfa_setup_required": {
+      "type": "boolean",
+      "title": "Mfa Setup Required",
+      "default": false
+     },
      "permissions": {
       "items": {
        "type": "string"
@@ -8602,6 +8943,23 @@
        }
       ],
       "title": "Camera Id"
+     },
+     "subject_box": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "number"
+        },
+        "type": "array",
+        "maxItems": 4,
+        "minItems": 4
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Subject Box",
+      "description": "Vùng chủ thể (x1, y1, x2, y2) chuẩn hóa 0–1 — khi xuất bản làm mờ, chỉ giữ khuôn mặt trong vùng này"
      }
     },
     "type": "object",
@@ -9723,6 +10081,48 @@
      "address"
     ],
     "title": "SiteOut"
+   },
+   "SubjectOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "is_active": {
+      "type": "boolean",
+      "title": "Is Active"
+     },
+     "active_consents": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Active Consents"
+     },
+     "has_biometric_template": {
+      "type": "boolean",
+      "title": "Has Biometric Template"
+     },
+     "open_incidents": {
+      "type": "integer",
+      "title": "Open Incidents"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "code",
+     "is_active",
+     "active_consents",
+     "has_biometric_template",
+     "open_incidents"
+    ],
+    "title": "SubjectOut"
    },
    "TelemetryBatch": {
     "properties": {

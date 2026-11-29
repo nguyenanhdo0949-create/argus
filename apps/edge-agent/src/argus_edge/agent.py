@@ -12,6 +12,7 @@ import contextlib
 import json
 import logging
 import queue
+import shutil
 import threading
 import time
 import uuid
@@ -30,6 +31,7 @@ from argus_vision.pipeline import (
     RoomEmission,
 )
 from argus_vision.runtime import active_provider
+from argus_vision.scheduler import RateAllocator
 
 from argus_edge import __version__
 from argus_edge.camera import LiveSource
@@ -77,12 +79,13 @@ class RoomRuntime:
         self.lock = threading.Lock()
         self.stop = threading.Event()
         self.workers: dict[str, CameraWorker] = {}
+        self._open_episodes: set[str] = set()  # sự kiện ACTIVE chưa ENDED ⇒ phòng được ưu tiên khung hình
         self.audio = self._audio_worker() if agent.settings.audio_enabled else None
         self.rf = self._rf_gateway() if agent.settings.rf_enabled else None
         for cam in config.cameras:
             self.workers[cam.camera_id] = CameraWorker(
                 camera=cam,
-                source=LiveSource(agent.settings.source_overrides.get(cam.camera_id, cam.source), cam.camera_id),
+                source=LiveSource(agent.settings.source_overrides.get(cam.camera_id, cam.source), cam.camera_id, max_fps=1.5 * agent.settings.target_fps),
                 pipeline=CameraPipeline(cam, config, agent.models, roi_budget=agent.settings.roi_budget),
                 ring=RingBuffer(agent.settings.clip_width, agent.settings.clip_fps, retain_s=agent.settings.clip_pre_s + agent.settings.clip_post_s + 15),
             )
@@ -108,7 +111,7 @@ class RoomRuntime:
         sensors = {k: parse_xy(v) for k, v in st.rf_sensors.items()}
         sources: list[Any] = [SerialSource(p) for p in st.rf_ports]
         if st.rf_udp_port:
-            sources.append(UdpSource(st.rf_udp_port))
+            sources.append(UdpSource(st.rf_udp_port, st.rf_udp_host))
         tracker = build_tracker(self.config, sensors, p0=st.rf_p0_dbm, n=st.rf_path_loss_n, ignore=st.rf_ignore_zones)
         return RfGateway(self, self.config, sources, tracker)
 
@@ -118,6 +121,7 @@ class RoomRuntime:
         if self.audio is not None:
             self.audio.start()
         for w in self.workers.values():
+            self.agent.rates.register(w.camera.camera_id, hi=self.agent.settings.target_fps)
             w.source.start()
             w.thread = threading.Thread(target=self._loop, args=(w,), name=f"proc-{w.camera.camera_id[:8]}", daemon=True)
             w.thread.start()
@@ -133,6 +137,7 @@ class RoomRuntime:
             w.source.stop()
             if w.thread:
                 w.thread.join(timeout=5)
+            self.agent.rates.unregister(w.camera.camera_id)
         with self.lock:
             ems = self.analyzer.close(time.time())
             rows = self.analyzer.drain_minutes(flush=True)
@@ -141,9 +146,11 @@ class RoomRuntime:
         log.info("Kết thúc giám sát phòng %s", self.config.room_code)
 
     def _loop(self, w: CameraWorker) -> None:
-        period = 1.0 / max(0.5, self.agent.settings.target_fps)
+        rates, key = self.agent.rates, w.camera.camera_id
         last_seq, last_proc, n, t_fps = 0, 0.0, 0, time.monotonic()
         while not self.stop.is_set():
+            # Nhịp do bộ phân bổ "đổ nước" cấp (P6.3): đủ tài nguyên ⇒ target_fps; quá tải ⇒ mọi camera giảm đều
+            period = 1.0 / max(1e-3, rates.rate(key))
             got = w.source.latest(last_seq)
             if got is None or time.time() - last_proc < period:
                 self.stop.wait(0.01)
@@ -154,6 +161,7 @@ class RoomRuntime:
                 with self.lock:
                     keys = self.analyzer.probe_keys(ts)
                 obs = w.pipeline.process(frame, ts, keys)
+                rates.observe(key, obs.timings_ms.get("infer", 0.0) / 1000.0)  # thời gian phục vụ, không tính chờ
                 w.ring.push(frame, ts)
                 self.on_observation(w, obs)
             except Exception:  # một khung lỗi không được dừng camera
@@ -166,6 +174,18 @@ class RoomRuntime:
             if el >= 5:
                 w.fps, n, t_fps = n / el, 0, time.monotonic()
 
+    def _track_episodes(self, ems: list[RoomEmission]) -> None:
+        before = bool(self._open_episodes)
+        for em in ems:
+            if em.state is EventState.ACTIVE:
+                self._open_episodes.add(em.episode)
+            elif em.state is EventState.ENDED:
+                self._open_episodes.discard(em.episode)
+        if bool(self._open_episodes) != before:
+            weight = self.agent.settings.suspect_weight if self._open_episodes else 1.0
+            for cid in self.workers:
+                self.agent.rates.set_weight(cid, weight)
+
     def on_observation(self, w: CameraWorker, obs: CameraObservation) -> None:
         for o in obs.overlay:
             if o.get("seat"):
@@ -173,6 +193,7 @@ class RoomRuntime:
         with self.lock:
             ems = self.analyzer.observe(obs)
             rows = self.analyzer.drain_minutes()
+        self._track_episodes(ems)
         self.agent.emit(self, ems, camera_hint=obs.camera_id)
         self.agent.queue_signals(rows)
         for key, probe in obs.probes:
@@ -189,6 +210,9 @@ class EdgeAgent:
         self._clips: list[ClipJob] = []
         self._clips_lock = threading.Lock()
         self.provider = active_provider(models.pose.session)
+        self.rates = RateAllocator(budget=settings.infer_budget, floor_fps=settings.min_fps)
+        self.evidence_skipped = 0
+        self._overloaded = False
 
     # ── phát sự kiện ─────────────────────────────────────────────
     def emit(self, rt: RoomRuntime, ems: list[RoomEmission], camera_hint: str | None = None) -> None:
@@ -253,6 +277,12 @@ class EdgeAgent:
                 rt = next((r for r in list(self.rooms.values()) if job.camera_id in r.workers), None)
                 if rt is None:
                     continue
+                if self.low_disk_mb() is not None:
+                    # Đĩa sắp đầy: ngừng ghi clip (sự kiện vẫn gửi — rất nhỏ) thay vì để SQLite/hàng đợi hỏng
+                    self.evidence_skipped += 1
+                    if self.evidence_skipped == 1 or self.evidence_skipped % 50 == 0:
+                        log.warning("Đĩa còn %s MB < %s MB — bỏ ghi bằng chứng (%d lần)", self.low_disk_mb(), self.settings.evidence_min_free_mb, self.evidence_skipped)
+                    continue
                 w = rt.workers[job.camera_id]
                 frames = w.ring.window(job.ts_start - self.settings.clip_pre_s, job.ts_start + self.settings.clip_post_s)
                 try:
@@ -277,6 +307,7 @@ class EdgeAgent:
                         captured_from=datetime.fromtimestamp(item.ts_from, UTC).isoformat(),
                         captured_to=datetime.fromtimestamp(item.ts_to, UTC).isoformat(),
                         followup=job.followup,
+                        subject_box=list(item.subject_box) if item.subject_box else None,
                     )
             self.stop.wait(0.5)
 
@@ -319,13 +350,28 @@ class EdgeAgent:
             with rt.lock:
                 rt.analyzer.set_state(st["status"], {uuid.UUID(x) for x in st["permitted_absences"]}, {uuid.UUID(x) for x in st["reverify_seat_assignments"]})
 
+    def low_disk_mb(self) -> int | None:
+        """Dung lượng trống (MB) nếu dưới ngưỡng ARGUS_EDGE_EVIDENCE_MIN_FREE_MB, ngược lại None."""
+        try:
+            free = shutil.disk_usage(self.settings.data_dir).free // 2**20
+        except OSError:
+            return None
+        return int(free) if free < self.settings.evidence_min_free_mb else None
+
     def heartbeat(self) -> None:
         cams = [
             CameraHealth(camera_id=w.camera.camera_id, fps=round(w.fps, 2), status=w.status if w.source.connected else "OFFLINE", latency_ms=round(w.latency_ms, 1))
             for rt in self.rooms.values()
             for w in rt.workers.values()
         ]
-        degraded = self.provider == "CPUExecutionProvider" or any(c.status != "OK" for c in cams)
+        # Nhà cung cấp suy luận có thể đổi khi đang chạy (GPU lỗi ⇒ tự chuyển CPU)
+        self.provider = active_provider(self.models.pose.session)
+        fell_back = any(getattr(m, "fell_back", False) for m in (self.models.pose, self.models.roi_detector, self.models.frame_detector) if m is not None)
+        low = self.low_disk_mb()
+        notes = [f"offline: {self.uplink.last_error}"] if not self.uplink.online else []
+        notes += ["GPU lỗi — đang suy luận bằng CPU"] if fell_back else []
+        notes += [f"đĩa còn {low} MB — tạm ngừng ghi bằng chứng"] if low is not None else []
+        degraded = self.provider == "CPUExecutionProvider" or fell_back or low is not None or any(c.status != "OK" for c in cams)
         hb = EdgeHeartbeat(
             edge_node=self.settings.name,
             version=__version__,
@@ -334,12 +380,36 @@ class EdgeAgent:
             execution_provider=self.provider,
             queue_depth=self.store.pending(),
             cameras=cams,
-            notes=None if self.uplink.online else f"offline: {self.uplink.last_error}"[:500],
+            notes="; ".join(notes)[:500] or None,
         )
         with contextlib.suppress(CoreUnavailable, CoreRejected):
             self.client.heartbeat(hb)
-        status = {"heartbeat": hb.model_dump(mode="json"), "uplink": self.uplink.stats, "online": self.uplink.online, "dead_letters": self.store.dead_count(), "evidence_pending": self.store.evidence_pending()}
+        sched = self.rates.snapshot()
+        if sched["overloaded"] != self._overloaded:
+            self._overloaded = sched["overloaded"]
+            (log.warning if self._overloaded else log.info)(
+                "Bộ suy luận %s: %s", "QUÁ TẢI — mọi camera giảm tốc độ đều" if self._overloaded else "hết quá tải", json.dumps(sched["cameras"], ensure_ascii=False)
+            )
+        status = {"heartbeat": hb.model_dump(mode="json"), "uplink": self.uplink.stats, "online": self.uplink.online, "dead_letters": self.store.dead_count(), "evidence_pending": self.store.evidence_pending(), "scheduler": sched}
         (self.settings.data_dir / "status.json").write_text(json.dumps(status, ensure_ascii=False, indent=2), "utf-8")
+
+    def renew_cert_if_due(self) -> bool:
+        """Chứng chỉ mTLS còn < cert_renew_before_days ngày ⇒ khóa mới + CSR ⇒ /edge/cert ⇒ thay tệp."""
+        from argus_edge import pki
+
+        d = self.settings.data_dir
+        if not pki.needs_renewal(d, self.settings.cert_renew_before_days):
+            return False
+        try:
+            key_pem, csr = pki.new_key_and_csr()
+            res = self.client.renew_cert(csr)
+        except (CoreUnavailable, CoreRejected) as exc:
+            log.warning("Chưa gia hạn được chứng chỉ mTLS: %s", exc)
+            return False
+        pki.save(d, key_pem, res["client_cert_pem"], res["ca_cert_pem"])
+        self.client.use_cert(pki.client_cert(d))
+        log.info("Đã gia hạn chứng chỉ mTLS, hạn mới %s", res["cert_not_after"])
+        return True
 
     def run(self, max_seconds: float | None = None) -> None:
         threads = [
@@ -365,6 +435,7 @@ class EdgeAgent:
                     next_hb = now + self.settings.heartbeat_s
                 if now >= next_prune:
                     self.store.prune(self.settings.keep_sent_days)
+                    self.renew_cert_if_due()
                     next_prune = now + 3600
                 if max_seconds is not None and now - started >= max_seconds:
                     break

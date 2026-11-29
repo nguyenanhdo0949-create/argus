@@ -10,6 +10,7 @@ from redis.asyncio import Redis
 from argus_api.audit import AuditLog
 from argus_api.db import Database
 from argus_api.security.crypto import KeyRing
+from argus_api.security.edge_ca import EdgeCA
 from argus_api.security.passwords import PasswordService
 from argus_api.security.rate_limit import RateLimiter
 from argus_api.security.signing import Signer
@@ -36,6 +37,15 @@ class Container:
     bus: Bus
     face: FaceEngine
     redis: Redis | None
+    _edge_ca: EdgeCA | None = None
+
+    @property
+    def edge_ca(self) -> EdgeCA:
+        """CA cấp chứng chỉ Edge — nạp lười; prod không tự tạo (phải `argus keys edge-ca-init`)."""
+        if self._edge_ca is None:
+            s = self.settings
+            self._edge_ca = EdgeCA.load_or_create(s.pki_dir, s.kek(), allow_create=s.env != "prod")
+        return self._edge_ca
 
     @classmethod
     def build(cls, settings: Settings) -> Container:

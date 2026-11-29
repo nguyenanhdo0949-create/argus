@@ -19,6 +19,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 log = structlog.get_logger(__name__)
 
 _DEV_KEK_SEED = b"argus-dev-only-kek--never-use-in-production"
+#: Vai trò có quyền quyết định/quản trị — production bắt buộc MFA nếu không cấu hình khác
+PRIVILEGED_ROLES = ("ORG_ADMIN", "EXAM_COORDINATOR", "CHIEF_PROCTOR", "REVIEWER", "AUDITOR")
 _DEV_SIGNING_SEED = b"argus-dev-only-signing--never-use-in-production"
 
 
@@ -35,6 +37,8 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+asyncpg://argus_owner:argus_owner_dev@127.0.0.1:5432/argus"
     database_app_url: str = "postgresql+asyncpg://argus_app:argus_app_dev@127.0.0.1:5432/argus"
     db_pool_size: int = 10
+    #: Số worker uvicorn (đặt tự động bởi `argus serve --workers`) — để kiểm tra tổng pool so với max_connections
+    workers: int = 1
     db_echo: bool = False
 
     valkey_url: str = "redis://:argus_valkey_dev@127.0.0.1:6379/0"
@@ -63,8 +67,21 @@ class Settings(BaseSettings):
     mfa_token_ttl_s: int = 300
     cookie_secure: bool = False
     lockout_threshold: int = 5
+    #: Vai trò BẮT BUỘC bật xác thực hai lớp (ASVS L2). Chưa bật ⇒ phiên bị hạn chế chỉ được cài MFA.
+    #: Dev/test mặc định rỗng cho dễ trình diễn; production mặc định các vai trò đặc quyền (xem validator).
+    mfa_required_roles: list[str] = []
     login_rate_limit: int = 10  # số lần thử / 15 phút / (IP + tài khoản)
     edge_activation_rate_limit: int = 10  # số lần thử kích hoạt Edge / 15 phút / IP
+
+    # ── mTLS Edge↔Core (P6.2) ──
+    #: off: chỉ khóa API · optional: có chứng chỉ thì phải khớp · required: bắt buộc chứng chỉ (prod mặc định)
+    edge_mtls: Literal["off", "optional", "required"] = "off"
+    pki_dir: Path = Path("var/pki")
+    edge_cert_days: int = 365
+    #: Reverse proxy tin cậy (IP/CIDR của KẾT NỐI TRỰC TIẾP tới Core): chỉ từ đây mới tin X-Forwarded-For/Proto
+    #: và header dấu vân tay mTLS. Production: chỉ IP của Caddy — KHÔNG thêm dải mạng của Edge/người dùng.
+    trusted_proxies: list[str] = ["127.0.0.1/32", "::1/128"]
+    mtls_fingerprint_header: str = "x-client-cert-sha256"
     rate_limit_fail_open: bool = True
     argon2_time_cost: int = 3
     argon2_memory_kib: int = 65536
@@ -75,6 +92,9 @@ class Settings(BaseSettings):
     media_whep_base: str = "http://127.0.0.1:8889"
     media_rtsp_base: str = "rtsp://127.0.0.1:8554"
     media_token_ttl_s: int = 120
+    #: Bí mật chung với MediaMTX: hook xác thực chỉ nhận lời gọi có ?k=<bí mật> (authHTTPAddress của
+    #: MediaMTX). Bỏ trống ⇒ không kiểm (chỉ cho môi trường dev); production bắt buộc (xem kiểm tra cấu hình).
+    media_hook_secret: SecretStr | None = None
     live_access_before_min: int = 30
     live_access_after_min: int = 15
 
@@ -107,6 +127,30 @@ class Settings(BaseSettings):
                 )
             if not self.cookie_secure:
                 raise ValueError("Production bắt buộc ARGUS_COOKIE_SECURE=true")
+            if "mfa_required_roles" not in self.model_fields_set:
+                self.mfa_required_roles = list(PRIVILEGED_ROLES)
+            if "edge_mtls" not in self.model_fields_set:
+                self.edge_mtls = "required"
+            if (
+                self.media_hook_secret is None
+                or len(self.media_hook_secret.get_secret_value()) < 24
+            ):
+                raise ValueError(
+                    "Production bắt buộc ARGUS_MEDIA_HOOK_SECRET (≥ 24 ký tự) cho hook MediaMTX"
+                )
+            # Mật khẩu mặc định của môi trường dev không bao giờ được chạy trên production
+            dev_defaults = (
+                "argus_owner_dev",
+                "argus_app_dev",
+                "argus_valkey_dev",
+                "argus_nats_dev",
+            )
+            urls = (self.database_url, self.database_app_url, self.valkey_url, self.nats_url)
+            s3 = (self.s3_access_key.get_secret_value(), self.s3_secret_key.get_secret_value())
+            if any(d in u for d in dev_defaults for u in urls) or "argus_dev_" in "".join(s3):
+                raise ValueError(
+                    "Production đang dùng mật khẩu mặc định của môi trường dev (CSDL/Valkey/NATS/S3)"
+                )
         return self
 
     # ── Truy xuất khóa nhị phân ──

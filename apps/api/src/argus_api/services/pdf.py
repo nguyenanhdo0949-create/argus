@@ -48,6 +48,12 @@ def _fonts() -> tuple[str, str]:
     return "BeVietnamPro", "BeVietnamPro-Bold"
 
 
+def _esc(text: object) -> str:
+    """Thoát ký tự đánh dấu của ReportLab: chuỗi người dùng nhập (ghi chú, tên…) không được hiểu là thẻ —
+    tránh lỗi 500 khi có dấu "<" và chặn chèn thẻ <link>/<img> vào biên bản."""
+    return str(text).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
 def fmt_dt(dt: datetime | None) -> str:
     return dt.astimezone(VN_TZ).strftime("%H:%M:%S ngày %d/%m/%Y") if dt else "—"
 
@@ -104,11 +110,11 @@ def render_minutes(d: MinutesData) -> bytes:
     header = Table(
         [
             [
-                Paragraph(d.org_name.upper(), st["center"]),
+                Paragraph(_esc(d.org_name.upper()), st["center"]),
                 Paragraph("CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM", st["center"]),
             ],
             [
-                Paragraph(f"Kỳ thi: {d.exam_name}", st["center_r"]),
+                Paragraph(f"Kỳ thi: {_esc(d.exam_name)}", st["center_r"]),
                 Paragraph("Độc lập - Tự do - Hạnh phúc", st["center"]),
             ],
         ],
@@ -131,7 +137,7 @@ def render_minutes(d: MinutesData) -> bytes:
         ("Thời điểm quyết định", fmt_dt(d.decided_at)),
     ]
     table = Table(
-        [[Paragraph(k, st["cellb"]), Paragraph(v, st["cell"])] for k, v in rows],
+        [[Paragraph(k, st["cellb"]), Paragraph(_esc(v), st["cell"])] for k, v in rows],
         colWidths=[6.2 * cm, 10.6 * cm],
     )
     table.setStyle(
@@ -151,17 +157,19 @@ def render_minutes(d: MinutesData) -> bytes:
         Paragraph("<b>Diễn biến và ghi nhận của giám thị:</b>", st["body"]),
     ]
     for note in d.proctor_notes or ["(không có ghi chú)"]:
-        story.append(Paragraph(f"• {note}", st["body"]))
+        story.append(Paragraph(f"• {_esc(note)}", st["body"]))
     story += [
         Spacer(1, 0.3 * cm),
         Paragraph("<b>Bằng chứng kèm theo (mã băm SHA-256):</b>", st["body"]),
     ]
     for kind, sha in d.evidence or [("—", "—")]:
-        story.append(Paragraph(f"• {kind}: <font name='Courier'>{sha[:32]}…</font>", st["body"]))
+        story.append(
+            Paragraph(f"• {_esc(kind)}: <font name='Courier'>{_esc(sha[:32])}…</font>", st["body"])
+        )
     if d.seal_root:
         story.append(
             Paragraph(
-                f"Gốc niêm phong Merkle của ca thi: <font name='Courier'>{d.seal_root}</font>",
+                f"Gốc niêm phong Merkle của ca thi: <font name='Courier'>{_esc(d.seal_root)}</font>",
                 st["small"],
             )
         )
@@ -181,7 +189,7 @@ def render_minutes(d: MinutesData) -> bytes:
     story += [sign, Spacer(1, 0.6 * cm)]
     story.append(
         Paragraph(
-            f"Biên bản do hệ thống ARGUS lập lúc {fmt_dt(d.generated_at)} · Mã vụ việc {d.incident_id}. "
+            f"Biên bản do hệ thống ARGUS lập lúc {fmt_dt(d.generated_at)} · Mã vụ việc {_esc(d.incident_id)}. "
             "Kết luận vi phạm do con người đưa ra; hệ thống chỉ cung cấp bằng chứng và gợi ý. "
             "Thí sinh có quyền khiếu nại theo quy chế thi của đơn vị.",
             st["small"],
@@ -251,10 +259,6 @@ def _short_name(name: str, max_chars: int) -> str:
     if len(name) > max_chars and len(parts) > 2:
         name = " ".join([parts[0], *(p[0] + "." for p in parts[1:-1]), parts[-1]])
     return _clip(name, max_chars)
-
-
-def _esc(text: str) -> str:
-    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
 def _seat_grid(

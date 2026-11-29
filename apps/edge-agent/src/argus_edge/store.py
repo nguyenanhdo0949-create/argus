@@ -51,7 +51,8 @@ CREATE TABLE IF NOT EXISTS evidence (
     storage_key TEXT,
     attempts INTEGER NOT NULL DEFAULT 0,
     next_try REAL NOT NULL,
-    last_error TEXT
+    last_error TEXT,
+    subject_box TEXT                 -- JSON [x1,y1,x2,y2] chuẩn hóa 0–1 (làm mờ người không liên quan khi xuất)
 );
 """
 
@@ -82,6 +83,11 @@ class EvidenceItem:
     evidence_id: str | None
     storage_key: str | None
     attempts: int
+    subject_box: list[float] | None = None
+
+
+def _item(r: tuple[Any, ...]) -> EvidenceItem:
+    return EvidenceItem(*r[:11], json.loads(r[11]), *r[12:16], json.loads(r[16]) if r[16] else None)  # type: ignore[arg-type]
 
 
 def backoff_s(attempts: int) -> float:
@@ -95,6 +101,9 @@ class Store:
         self._db.execute("PRAGMA journal_mode=WAL")
         self._db.execute("PRAGMA synchronous=NORMAL")
         self._db.executescript(SCHEMA)
+        cols = {r[1] for r in self._db.execute("PRAGMA table_info(evidence)")}
+        if "subject_box" not in cols:  # cơ sở dữ liệu Edge tạo trước P6.5
+            self._db.execute("ALTER TABLE evidence ADD COLUMN subject_box TEXT")
         self._lock = threading.Lock()
 
     def close(self) -> None:
@@ -145,6 +154,15 @@ class Store:
                     (attempts, time.time() + backoff_s(attempts), error[:500], i),
                 )
 
+    def reset_backoff(self) -> int:
+        """Kết nối Core vừa trở lại: mọi mục đang chờ gửi lại (sự kiện, bằng chứng) đến hạn NGAY thay vì đợi hết
+        backoff mũ (tới 300 s) — chaos test P6.4: thời gian gửi bù sau sự cố 19 s → vài giây."""
+        now = time.time()
+        with self._lock:
+            a = self._db.execute("UPDATE outbox SET next_try=0 WHERE sent_at IS NULL AND dead=0 AND next_try>?", (now,)).rowcount
+            b = self._db.execute("UPDATE evidence SET next_try=0 WHERE status IN ('PENDING','UPLOADED') AND next_try>?", (now,)).rowcount
+        return int(a or 0) + int(b or 0)
+
     def dead_letter(self, ids: list[int], error: str) -> None:
         with self._lock:
             self._db.executemany("UPDATE outbox SET dead=1, last_error=? WHERE id=?", [(error[:500], i) for i in ids])
@@ -165,11 +183,11 @@ class Store:
             return cur.rowcount
 
     # ── bằng chứng ────────────────────────────────────────────────
-    def add_evidence(self, *, grp: str, path: Path, kind: str, content_type: str, sha256: str, size: int, session_id: str, camera_id: str | None, captured_from: str, captured_to: str, followup: dict[str, Any]) -> int:
+    def add_evidence(self, *, grp: str, path: Path, kind: str, content_type: str, sha256: str, size: int, session_id: str, camera_id: str | None, captured_from: str, captured_to: str, followup: dict[str, Any], subject_box: list[float] | None = None) -> int:
         with self._lock:
             cur = self._db.execute(
-                "INSERT INTO evidence(grp, path, kind, content_type, sha256, size, session_id, camera_id, captured_from, captured_to, followup, next_try) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
-                (grp, str(path), kind, content_type, sha256, size, session_id, camera_id, captured_from, captured_to, json.dumps(followup, ensure_ascii=False), 0.0),
+                "INSERT INTO evidence(grp, path, kind, content_type, sha256, size, session_id, camera_id, captured_from, captured_to, followup, next_try, subject_box) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (grp, str(path), kind, content_type, sha256, size, session_id, camera_id, captured_from, captured_to, json.dumps(followup, ensure_ascii=False), 0.0, json.dumps(subject_box) if subject_box else None),
             )
             return int(cur.lastrowid or 0)
 
@@ -186,7 +204,7 @@ class Store:
                     return None
                 self._db.execute("INSERT INTO meta(key, value) VALUES(?, '1')", (f"followup:{grp}",))
                 rows = self._db.execute(
-                    "SELECT id, grp, path, kind, content_type, sha256, size, session_id, camera_id, captured_from, captured_to, followup, status, evidence_id, storage_key, attempts "
+                    "SELECT id, grp, path, kind, content_type, sha256, size, session_id, camera_id, captured_from, captured_to, followup, status, evidence_id, storage_key, attempts, subject_box "
                     "FROM evidence WHERE grp=? AND status='VERIFIED' ORDER BY id",
                     (grp,),
                 ).fetchall()
@@ -194,18 +212,24 @@ class Store:
             except Exception:
                 self._db.execute("ROLLBACK")
                 raise
-        return [EvidenceItem(*r[:11], json.loads(r[11]), *r[12:]) for r in rows]  # type: ignore[arg-type]
+        return [_item(r) for r in rows]
 
     def due_evidence(self, limit: int = 4) -> list[EvidenceItem]:
         with self._lock:
             rows = self._db.execute(
-                "SELECT id, grp, path, kind, content_type, sha256, size, session_id, camera_id, captured_from, captured_to, followup, status, evidence_id, storage_key, attempts "
+                "SELECT id, grp, path, kind, content_type, sha256, size, session_id, camera_id, captured_from, captured_to, followup, status, evidence_id, storage_key, attempts, subject_box "
                 "FROM evidence WHERE status IN ('PENDING','UPLOADED') AND next_try<=? ORDER BY id LIMIT ?",
                 (time.time(), limit),
             ).fetchall()
-        return [EvidenceItem(*r[:11], json.loads(r[11]), *r[12:]) for r in rows]  # type: ignore[arg-type]
+        return [_item(r) for r in rows]
+
+    #: Cột được phép cập nhật — tên cột không bao giờ lấy từ dữ liệu ngoài (chống chèn SQL qua tên cột)
+    _EVIDENCE_COLS = frozenset({"status", "evidence_id", "storage_key", "attempts", "next_try", "last_error", "followup"})
 
     def update_evidence(self, item_id: int, **fields: Any) -> None:
+        bad = set(fields) - self._EVIDENCE_COLS
+        if bad:
+            raise ValueError(f"Cột không được phép: {sorted(bad)}")
         cols = ", ".join(f"{k}=?" for k in fields)
         with self._lock:
             self._db.execute(f"UPDATE evidence SET {cols} WHERE id=?", (*fields.values(), item_id))  # noqa: S608 — tên cột cố định trong mã

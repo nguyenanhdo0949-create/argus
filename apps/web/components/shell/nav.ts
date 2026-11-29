@@ -8,6 +8,7 @@ import {
   ExamIcon,
   QueueIcon,
   ScrollIcon,
+  ShieldCheckIcon,
   SirenIcon,
   SlidersHorizontalIcon,
   StudentIcon,
@@ -51,6 +52,7 @@ export const NAV: NavGroup[] = [
       { href: "/admin/policies", label: "Hồ sơ chính sách", icon: SlidersHorizontalIcon, perm: ["policy.manage"] },
       { href: "/admin/audit", label: "Nhật ký kiểm toán", icon: ScrollIcon, perm: ["audit.read"] },
       { href: "/admin/retention", label: "Lưu giữ dữ liệu", icon: DatabaseIcon, perm: ["retention.manage"] },
+      { href: "/admin/privacy", label: "Quyền chủ thể dữ liệu", icon: ShieldCheckIcon, perm: ["privacy.dsr"] },
     ],
   },
 ]

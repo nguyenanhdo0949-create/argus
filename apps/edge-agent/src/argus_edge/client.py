@@ -1,4 +1,4 @@
-"""Máy khách HTTP tới Core (khóa API riêng từng Edge trong header X-Edge-Key).
+"""Máy khách HTTP tới Core (khóa API riêng từng Edge trong header X-Edge-Key + chứng chỉ client mTLS).
 
 Phân loại lỗi để hàng đợi xử lý đúng:
 - `CoreUnavailable`: mất mạng, hết thời gian, 5xx, 429 ⇒ thử lại sau (dữ liệu vẫn nằm trong SQLite);
@@ -7,9 +7,12 @@ Phân loại lỗi để hàng đợi xử lý đúng:
 
 from __future__ import annotations
 
+import os
+import ssl
 from pathlib import Path
 from typing import Any
 
+import certifi
 import httpx
 from argus_contracts import EdgeHeartbeat, EdgeSessionConfig
 
@@ -27,24 +30,69 @@ class CoreRejected(Exception):
         self.detail = detail
 
 
+def tls_context(verify: bool | str, cert: tuple[str, str] | None = None) -> ssl.SSLContext:
+    """Ngữ cảnh TLS tự dựng — KHÔNG dùng `httpx.Client(verify=<str>, cert=...)`.
+
+    httpx 0.28 bỏ qua `cert` khi `verify` là đường dẫn CA (nhánh chuỗi trả về sớm) ⇒ Edge kết nối mà không
+    trình chứng chỉ client. Dựng `SSLContext` rồi `load_cert_chain` tránh được lỗi này và lời cảnh báo deprecate.
+    """
+    if verify is False:
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+    elif isinstance(verify, str):
+        ctx = ssl.create_default_context(**({"capath": verify} if os.path.isdir(verify) else {"cafile": verify}))
+    else:
+        ctx = ssl.create_default_context(cafile=certifi.where())
+    ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+    if cert is not None:
+        ctx.load_cert_chain(*cert)
+    return ctx
+
+
 class CoreClient:
-    def __init__(self, base_url: str, api_key: str | None, *, timeout_s: float = 10.0, verify: bool = True, transport: httpx.BaseTransport | None = None) -> None:
+    def __init__(
+        self,
+        base_url: str,
+        api_key: str | None,
+        *,
+        timeout_s: float = 10.0,
+        verify: bool | str = True,
+        transport: httpx.BaseTransport | None = None,
+        cert: tuple[str, str] | None = None,
+    ) -> None:
+        """verify: True/False hoặc đường dẫn CA của máy chủ; cert: (chứng chỉ, khóa) client mTLS."""
         headers = {"User-Agent": f"argus-edge/{__version__}"}
         if api_key:
             headers["X-Edge-Key"] = api_key
-        self._http = httpx.Client(base_url=base_url.rstrip("/"), headers=headers, timeout=timeout_s, verify=verify, transport=transport)
-        # Tải bằng chứng thẳng lên kho S3 qua URL ký sẵn (không đi qua Core, không kèm khóa Edge)
-        self._upload = httpx.Client(timeout=120.0, verify=verify, transport=transport)
+        self._verify = verify
+        self.responses = 0  # số phản hồi thật từ Core (mã < 500) — Uplink dùng để nhận biết kết nối vừa trở lại
+        self._opts: dict[str, Any] = {
+            "base_url": base_url.rstrip("/"),
+            "headers": headers,
+            "timeout": timeout_s,
+            "transport": transport,
+        }
+        self._http = httpx.Client(**self._opts, verify=tls_context(verify, cert))
+        # Tải bằng chứng thẳng lên kho S3 qua URL ký sẵn (không đi qua Core, không kèm khóa/chứng chỉ Edge)
+        self._upload = httpx.Client(timeout=120.0, verify=tls_context(verify), transport=transport)
 
     def close(self) -> None:
         self._http.close()
         self._upload.close()
+
+    def use_cert(self, cert: tuple[str, str] | None) -> None:
+        """Nạp lại chứng chỉ client sau khi gia hạn (ngữ cảnh TLS cũ giữ chứng chỉ cũ)."""
+        old, self._http = self._http, httpx.Client(**self._opts, verify=tls_context(self._verify, cert))
+        old.close()
 
     def _call(self, method: str, path: str, **kw: Any) -> Any:
         try:
             r = self._http.request(method, path, **kw)
         except httpx.HTTPError as exc:
             raise CoreUnavailable(str(exc)) from exc
+        if r.status_code < 500 and r.status_code != 429:
+            self.responses += 1
         if r.status_code >= 500 or r.status_code == 429:
             raise CoreUnavailable(f"{r.status_code}: {r.text[:200]}")
         if r.status_code >= 400:
@@ -58,8 +106,15 @@ class CoreClient:
         return r.json()
 
     # ── vòng đời ──────────────────────────────────────────────────
-    def activate(self, code: str) -> dict[str, Any]:
-        out: dict[str, Any] = self._call("POST", "/api/v1/edge/activate", json={"activation_code": code.strip().upper(), "version": __version__})
+    def activate(self, code: str, csr_pem: str | None = None) -> dict[str, Any]:
+        body: dict[str, Any] = {"activation_code": code.strip().upper(), "version": __version__}
+        if csr_pem:
+            body["csr_pem"] = csr_pem
+        out: dict[str, Any] = self._call("POST", "/api/v1/edge/activate", json=body)
+        return out
+
+    def renew_cert(self, csr_pem: str) -> dict[str, Any]:
+        out: dict[str, Any] = self._call("POST", "/api/v1/edge/cert", json={"csr_pem": csr_pem})
         return out
 
     def whoami(self) -> dict[str, Any]:
@@ -67,7 +122,9 @@ class CoreClient:
         return out
 
     def config(self) -> list[EdgeSessionConfig]:
-        return [EdgeSessionConfig.model_validate(x) for x in self._call("GET", "/api/v1/edge/config")]
+        return [
+            EdgeSessionConfig.model_validate(x) for x in self._call("GET", "/api/v1/edge/config")
+        ]
 
     def session_state(self, session_id: str) -> dict[str, Any]:
         out: dict[str, Any] = self._call("GET", f"/api/v1/edge/sessions/{session_id}/state")
@@ -84,11 +141,18 @@ class CoreClient:
     def heartbeat(self, hb: EdgeHeartbeat) -> None:
         self._call("POST", "/api/v1/edge/heartbeat", json=hb.model_dump(mode="json"))
 
-    def verify_face(self, session_id: str, seat_assignment_id: str, embedding: list[float], quality: float) -> dict[str, Any]:
+    def verify_face(
+        self, session_id: str, seat_assignment_id: str, embedding: list[float], quality: float
+    ) -> dict[str, Any]:
         out: dict[str, Any] = self._call(
             "POST",
             "/api/v1/edge/verify-face",
-            json={"session_id": session_id, "seat_assignment_id": seat_assignment_id, "embedding": embedding, "quality": quality},
+            json={
+                "session_id": session_id,
+                "seat_assignment_id": seat_assignment_id,
+                "embedding": embedding,
+                "quality": quality,
+            },
         )
         return out
 

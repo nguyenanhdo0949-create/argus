@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import hashlib
 import io
@@ -27,12 +28,13 @@ from argus_api.db.models import CustodyLog, Evidence, ExamSession, Incident, Sea
 from argus_api.deps import get_container, require
 from argus_api.domain.merkle import inclusion_proof, merkle_root
 from argus_api.domain.state_machines import next_session_status
-from argus_api.errors import Conflict, Unprocessable
+from argus_api.errors import Conflict, ServiceUnavailable, Unprocessable
 from argus_api.modules.common import audit, found, utcnow
 from argus_api.security.authz import Perm, Principal
 from argus_api.security.signing import verify_signature
 from argus_api.services.access import require_room
 from argus_api.services.outbox import enqueue
+from argus_api.services.redact import FaceRedactor, RedactionUnavailable
 
 router = APIRouter(prefix="/api/v1", tags=["Bằng chứng & niêm phong"])
 SEALABLE = ("STORED", "VERIFIED")
@@ -319,13 +321,33 @@ VERIFY_MD = """# Gói bằng chứng ARGUS — hướng dẫn kiểm chứng đ�
 5. Mỗi lá có `proof` (đường dẫn bao hàm) để kiểm chứng riêng từng bằng chứng mà không cần toàn bộ gói.
 """
 
+REDACTED_MD = """# Bản làm mờ — đọc trước khi dùng
+
+Gói này là BẢN PHÁI SINH để cung cấp ra ngoài (khiếu nại, cơ quan chức năng): khuôn mặt người không liên quan đã bị
+pixel hóa + làm mờ; âm thanh và tệp khác không đưa vào. Bản gốc giữ nguyên trong hệ thống.
+
+- `original_sha256` của mỗi lá là băm của BẢN GỐC — dùng nó (thay cho băm tệp trong gói) để tính lại gốc Merkle và
+  kiểm chữ ký theo VERIFY.md: chứng minh các bản gốc đã được niêm phong, không bị thay đổi.
+- `sha256` là băm của tệp làm mờ trong gói (chống sửa trong quá trình chuyển giao).
+- Bộ phát hiện khuôn mặt có thể bỏ sót mặt quá nhỏ hoặc bị che — người xuất gói phải xem lại trước khi gửi.
+"""
+
 
 @router.get("/sessions/{session_id}/evidence-package")
 async def evidence_package(
     session_id: uuid.UUID,
+    redact: bool = Query(
+        False, description="Bản làm mờ khuôn mặt người không liên quan để cung cấp ra ngoài"
+    ),
     p: Principal = Depends(require(Perm.EVIDENCE_EXPORT)),
     c: Container = Depends(get_container),
 ) -> StreamingResponse:
+    redactor: FaceRedactor | None = None
+    if redact:
+        try:
+            redactor = FaceRedactor(c.settings.models_dir)
+        except RedactionUnavailable as exc:  # không bao giờ âm thầm xuất bản chưa làm mờ
+            raise ServiceUnavailable(str(exc)) from exc
     async with c.db.session(p.org_id) as s:
         seal = found(
             await s.scalar(select(Seal).where(Seal.session_id == session_id)),
@@ -337,23 +359,47 @@ async def evidence_package(
             entries = []
             for i, e in enumerate(rows):
                 name = f"files/{i:05d}_{e.kind}_{e.id}.{e.storage_key.rsplit('.', 1)[-1]}"
-                zf.writestr(name, await c.storage.get_bytes(e.storage_key))
-                entries.append(
-                    {
-                        **leaf_meta(e),
-                        "index": i,
-                        "sha256": e.sha256,
-                        "file": name,
-                        "proof": [h.hex() for h in inclusion_proof(i, leaves)],
-                    }
-                )
+                entry: dict[str, Any] = {
+                    **leaf_meta(e),
+                    "index": i,
+                    "sha256": e.sha256,
+                    "file": name,
+                    "proof": [h.hex() for h in inclusion_proof(i, leaves)],
+                }
+                if redactor is None:
+                    zf.writestr(name, await c.storage.get_bytes(e.storage_key))
+                else:
+                    entry["original_sha256"] = e.sha256
+                    keep = _subject_box(e)
+                    if e.mime.startswith(("image/", "video/")):
+                        data = await c.storage.get_bytes(e.storage_key)
+                        if e.mime.startswith("image/"):
+                            out, n = await asyncio.to_thread(redactor.image, data, keep)
+                            stats = {"faces_obscured": n}
+                            name = name.rsplit(".", 1)[0] + ".jpg"
+                        else:
+                            out, stats = await asyncio.to_thread(redactor.video, data, keep)
+                            name = name.rsplit(".", 1)[0] + ".mp4"
+                        zf.writestr(name, out)
+                        entry |= {
+                            "file": name,
+                            "sha256": hashlib.sha256(out).hexdigest(),
+                            "redaction": {**stats, "subject_box": keep},
+                        }
+                    else:
+                        entry |= {
+                            "file": None,
+                            "sha256": None,
+                            "excluded": "Không đưa vào bản làm mờ (âm thanh/tệp khác)",
+                        }
+                entries.append(entry)
                 s.add(
                     CustodyLog(
                         org_id=p.org_id,
                         evidence_id=e.id,
                         actor_id=p.actor_id,
                         action="EXPORT",
-                        purpose="evidence-package",
+                        purpose="evidence-package-redacted" if redact else "evidence-package",
                         at=utcnow(),
                         ip=p.ip,
                     )
@@ -367,11 +413,20 @@ async def evidence_package(
                 "key_id": seal.key_id,
                 "public_key_b64": seal.manifest["public_key_b64"],
                 "leaves": entries,
+                "redacted": redact,
             }
             zf.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2))
             zf.writestr("VERIFY.md", VERIFY_MD)
+            if redact:
+                zf.writestr("REDACTED.md", REDACTED_MD)
         await audit(
-            c, s, p, "evidence.package_exported", "exam_session", session_id, {"files": len(rows)}
+            c,
+            s,
+            p,
+            "evidence.package_exported",
+            "exam_session",
+            session_id,
+            {"files": len(rows), "redacted": redact},
         )
     spool.seek(0)
 
@@ -385,7 +440,19 @@ async def evidence_package(
     return StreamingResponse(
         _iter(),
         media_type="application/zip",
-        headers={"Content-Disposition": f'attachment; filename="evidence-{session_id}.zip"'},
+        headers={
+            "Content-Disposition": f'attachment; filename="evidence-{session_id}{"-redacted" if redact else ""}.zip"',
+            "Cache-Control": "no-store",  # gói chứa dữ liệu C3/C4 — không lưu đệm ở trình duyệt/proxy
+        },
+    )
+
+
+def _subject_box(e: Evidence) -> tuple[float, float, float, float] | None:
+    box = (e.meta or {}).get("subject_box")
+    return (
+        (float(box[0]), float(box[1]), float(box[2]), float(box[3]))
+        if box and len(box) == 4
+        else None
     )
 
 
@@ -395,8 +462,12 @@ def verify_package_bytes(data: bytes) -> bool:
         manifest = json.loads(zf.read("manifest.json"))
         leaves = []
         for leaf in manifest["leaves"]:
-            content = zf.read(leaf["file"])
-            if hashlib.sha256(content).hexdigest() != leaf["sha256"]:
+            # Bản làm mờ: lá Merkle tính từ băm BẢN GỐC; tệp trong gói (nếu có) phải khớp băm bản làm mờ
+            original = leaf.get("original_sha256") or leaf["sha256"]
+            if leaf.get("file"):
+                if hashlib.sha256(zf.read(leaf["file"])).hexdigest() != leaf["sha256"]:
+                    return False
+            elif not manifest.get("redacted"):
                 return False
             meta = {
                 k: leaf[k]
@@ -412,7 +483,7 @@ def verify_package_bytes(data: bytes) -> bool:
                     "incident_id",
                 )
             }
-            leaves.append(leaf_data(leaf["sha256"], meta))
+            leaves.append(leaf_data(original, meta))
         root = merkle_root(leaves)
         if root.hex() != manifest["merkle_root"]:
             return False

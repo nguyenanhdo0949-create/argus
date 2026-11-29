@@ -66,7 +66,9 @@ class Variant(UUIDPk, OrgScoped, Base):
     __tablename__ = "variant"
     __table_args__ = (UniqueConstraint("exam_id", "code"),)
 
-    exam_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("exam.id", ondelete="CASCADE"), index=True)
+    exam_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("exam.id", ondelete="CASCADE"), index=True
+    )
     code: Mapped[str] = mapped_column(String(16))
     #: question_order[i] = chỉ số câu gốc của câu thứ i trong mã đề
     question_order: Mapped[list[int] | None] = mapped_column(ARRAY(Integer))
@@ -82,7 +84,9 @@ class ExamSession(UUIDPk, Timestamped, OrgScoped, Base):
         CheckConstraint("starts_at < ends_at", name="window_valid"),
     )
 
-    exam_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("exam.id", ondelete="CASCADE"), index=True)
+    exam_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("exam.id", ondelete="CASCADE"), index=True
+    )
     code: Mapped[str] = mapped_column(String(32))
     starts_at: Mapped[datetime]
     ends_at: Mapped[datetime]
@@ -111,8 +115,12 @@ class RoomAllocation(UUIDPk, OrgScoped, Base):
         ),
     )
 
-    session_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("exam_session.id", ondelete="CASCADE"), index=True)
-    room_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("room.id", ondelete="RESTRICT"), index=True)
+    session_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("exam_session.id", ondelete="CASCADE"), index=True
+    )
+    room_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("room.id", ondelete="RESTRICT"), index=True
+    )
     time_window: Mapped[Range[datetime]] = mapped_column(TSTZRANGE)
     status: Mapped[str] = mapped_column(String(16), default="ACTIVE")
 
@@ -132,13 +140,19 @@ class SeatAssignment(UUIDPk, OrgScoped, Base):
         ),
     )
 
-    session_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("exam_session.id", ondelete="CASCADE"), index=True)
+    session_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("exam_session.id", ondelete="CASCADE"), index=True
+    )
     room_allocation_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("room_allocation.id", ondelete="CASCADE"), index=True
     )
     seat_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("seat.id", ondelete="RESTRICT"))
-    candidate_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("candidate.id", ondelete="RESTRICT"), index=True)
-    variant_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("variant.id", ondelete="SET NULL"))
+    candidate_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("candidate.id", ondelete="RESTRICT"), index=True
+    )
+    variant_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("variant.id", ondelete="SET NULL")
+    )
     time_window: Mapped[Range[datetime]] = mapped_column(TSTZRANGE)
     status: Mapped[str] = mapped_column(String(16), default="ASSIGNED")
     checked_in_at: Mapped[datetime | None]
@@ -159,11 +173,15 @@ class ProctorAssignment(UUIDPk, OrgScoped, Base):
         ),
     )
 
-    session_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("exam_session.id", ondelete="CASCADE"), index=True)
+    session_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("exam_session.id", ondelete="CASCADE"), index=True
+    )
     room_allocation_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("room_allocation.id", ondelete="CASCADE"), index=True
     )
-    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("app_user.id", ondelete="RESTRICT"), index=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("app_user.id", ondelete="RESTRICT"), index=True
+    )
     duty: Mapped[str] = mapped_column(String(8), default="GT1")
     time_window: Mapped[Range[datetime]] = mapped_column(TSTZRANGE)
     status: Mapped[str] = mapped_column(String(16), default="ACTIVE")

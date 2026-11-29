@@ -1201,7 +1201,7 @@ Nếu bán ra quốc tế (EU): bắt buộc loại bỏ nhận diện cảm xú
 - **Core**: asyncpg + connection pool; chỉ mục theo truy vấn thực; partition; materialized view cho thống kê; cache Valkey; phân trang keyset; tránh N+1; nén phản hồi.
 - **Frontend**: React Server Components cho trang nặng dữ liệu; chia nhỏ bundle; ảo hóa danh sách dài; vẽ overlay bằng canvas + `requestAnimationFrame`; WebSocket tự kết nối lại có backoff.
 
-### VIII.3 Hoạch định năng lực (ví dụ — số liệu thật đo ở P6)
+### VIII.3 Hoạch định năng lực (ví dụ — số liệu thật đo ở P6: `docs/evaluation/performance.md` §7)
 
 ```
 Video ghi liên tục (H.264 720p, 1 Mbps):        0,45 GB / giờ / camera
@@ -1440,11 +1440,11 @@ Next.js App Router · TypeScript strict · client API sinh tự động từ Ope
 
 #### P6 — Gia cố: bảo mật, hiệu năng, độ tin cậy, tuân thủ · Tuần 19–21 (29/03 – 18/04/2027)
 
-- [ ] P6.1 Rà soát mô hình mối đe dọa STRIDE; checklist OWASP ASVS L2; quét ZAP; tự kiểm thử xâm nhập theo checklist; sửa toàn bộ lỗi mức cao.
-- [ ] P6.2 mTLS edge↔core (step-ca), ký image (cosign), SBOM.
-- [ ] P6.3 Hiệu năng: profiling (py-spy, Nsight), TensorRT/FP16/INT8 có kiểm định độ chính xác, bộ lập lịch water-filling, kiểm thử tải k6/Locust, soak test 8 giờ; báo cáo năng lực.
-- [ ] P6.4 Độ tin cậy: chaos test (ngắt mạng edge, tắt Core, đầy đĩa, mất GPU); diễn tập sao lưu/khôi phục.
-- [ ] P6.5 Gói tuân thủ: DPIA, thông báo quyền riêng tư, mẫu đồng ý, quy trình yêu cầu của chủ thể dữ liệu, job lưu giữ/xóa, làm mờ người không liên quan khi xuất bằng chứng.
+- [x] P6.1 Rà soát mô hình mối đe dọa STRIDE; checklist OWASP ASVS L2; quét ZAP; tự kiểm thử xâm nhập theo checklist; sửa toàn bộ lỗi mức cao. — ✅ `docs/security/` (threat-model, asvs-l2, pentest-report): Bandit, pip-audit, pnpm audit, gitleaks, Schemathesis, ZAP 0 FAIL; 25 phát hiện qua cả P6, 0 Critical/High chưa xử lý
+- [x] P6.2 mTLS edge↔core (step-ca), ký image (cosign), SBOM. — ✅ mTLS bằng CA tích hợp trong Core (thay step-ca, lý do trong `docs/security/mtls.md`), đầu-cuối qua Caddy 8/8; Dockerfile Core/Web gia cố, SBOM CycloneDX/SPDX, Trivy 0 CRITICAL/0 có bản sửa, cosign ký + chứng thực SBOM, workflow phát hành keyless (`docs/security/supply-chain.md`)
+- [x] P6.3 Hiệu năng: profiling (py-spy, Nsight), TensorRT/FP16/INT8 có kiểm định độ chính xác, bộ lập lịch water-filling, kiểm thử tải k6/Locust, soak test 8 giờ; báo cáo năng lực. — ✅ py-spy (Edge + Core), FP16/INT8 kiểm định trên coco128, bộ lập lịch đổ nước + phản hồi AIMD, Locust (480 người dùng: 0 lỗi), soak 30 + 20 phút, `docs/evaluation/performance.md`. **Chưa làm:** Nsight, TensorRT, soak 8 giờ liên tục
+- [x] P6.4 Độ tin cậy: chaos test (ngắt mạng edge, tắt Core, đầy đĩa, mất GPU); diễn tập sao lưu/khôi phục. — ✅ mất mạng/Core ngừng: 0 mất, 0 trùng, gửi bù 0,5–5,5 s; mất GPU ⇒ tự chuyển CPU; đầy đĩa ⇒ ngưỡng + xóa bản cục bộ sau xác minh; diễn tập sao lưu/khôi phục kiểm chứng kiểm toán + niêm phong (`docs/ops/`)
+- [x] P6.5 Gói tuân thủ: DPIA, thông báo quyền riêng tư, mẫu đồng ý, quy trình yêu cầu của chủ thể dữ liệu, job lưu giữ/xóa, làm mờ người không liên quan khi xuất bằng chứng. — ✅ `docs/compliance/` (theo Luật 91/2025/QH15, NĐ 356/2025/NĐ-CP — cần pháp chế rà soát); API + trang quản trị xuất/xóa dữ liệu thí sinh (giữ pháp lý, chứng nhận xóa); gói bằng chứng làm mờ (Edge gửi vùng chủ thể)
 
 **Bàn giao**: báo cáo bảo mật (0 lỗi Critical/High), báo cáo hiệu năng & năng lực, bộ runbook.
 
@@ -1457,7 +1457,7 @@ Next.js App Router · TypeScript strict · client API sinh tự động từ Ope
 
 **DoD**: cài mới trên máy sạch ≤ 30 phút theo tài liệu; có báo cáo pilot.
 
-### XII.2b Trạng thái thực hiện (cập nhật 23/11/2026)
+### XII.2b Trạng thái thực hiện (cập nhật 29/11/2026)
 
 | Hạng mục | Kết quả đo/kiểm chứng |
 |---|---|
@@ -1479,6 +1479,11 @@ Next.js App Router · TypeScript strict · client API sinh tự động từ Ope
 | Ứng dụng thi & tác tử máy thi (P5.6) | Kiểm chứng trên trình duyệt với Core thật: telemetry → vụ việc không cần Edge, phiếu tự lưu, nộp bài khóa phiếu + ghi audit; trang thi tách khỏi phiên nhân viên; tác tử Python gửi telemetry về Core thành công |
 | Lỗi phát hiện & đã sửa ở P5 | (1) Telemetry chỉ gửi trạng thái ENDED ⇒ không bao giờ mở được vụ việc, và đòi phòng phải có Edge ⇒ thi từ xa không ghi nhận gì; (2) token phiên thi báo hiệu lực 4 giờ nhưng thực tế hết sau 1 giờ ⇒ hạn theo giờ kết thúc ca + 30 phút; (3) mẫu `models/` trong .gitignore nuốt gói ORM `apps/api/src/argus_api/db/models` ⇒ các commit P0–P4 thiếu mã này, nay neo về `/models/`; (4) bộ mô phỏng cộng cùng một chuỗi nhiễu cho mọi mic ⇒ làm sai đánh giá hướng nguồn, đã sửa trước khi báo cáo |
 | Kiểm thử sau P5 | Core 102 (gồm 5 kiểm thử thuộc tính Hypothesis), Edge 95 (thị giác + âm thanh + vô tuyến), ML 13; web typecheck + ESLint + build production sạch (build đã bắt lỗi điều kiện tách trang thi khớp nhầm `/exams` của Console — đã sửa) |
+| Bảo mật (P6.1–6.2) | 25 phát hiện tự kiểm thử (2 Cao, 10 Trung bình, 9 Thấp, 4 thông tin) — đều đã xử lý hoặc chấp nhận có lý do; mTLS đầu-cuối 8/8 kịch bản (gồm chứng chỉ CA lạ, header giả, chứng chỉ của Edge khác); image Core/Web: 0 CRITICAL, 0 lỗ hổng có bản sửa, ký cosign, 3/3 ca giả mạo bị từ chối |
+| Hiệu năng Edge (P6.3) | FP16 = FP32 về độ chính xác (mAP50-95 0,5052), mặc định khi có GPU; INT8 CPU nhanh hơn ~30%, −2,7 điểm mAP; một tiến trình 6 camera × 7,3 khung/s, bão hòa ~55 khung/s; 2 tiến trình 64,7 khung/s; lỗi DirectML ≥ 4 camera đã sửa |
+| Hiệu năng Core (P6.3) | Image phát hành 4 worker: 480 người dùng mô phỏng (50 phòng, mức "bão") 182 yêu cầu/s, 0 lỗi; sửa deadlock ingest, log lộ biến cục bộ, pool CSDL vượt max_connections |
+| Độ tin cậy (P6.4) | Chaos mất mạng 30 s + Core ngừng 25 s: 543/543 sự kiện, không trùng, gửi bù 5,5 s / 0,5 s; sao lưu trực tuyến 51 MB trong 6 s, khôi phục 10 s, kiểm toán 12.411 bản ghi + niêm phong + bằng chứng đều khớp |
+| Kiểm thử sau P6 | Core 122, Edge + thị giác + âm thanh + vô tuyến 117, ML 13; web typecheck + ESLint + build production sạch |
 
 Lưu ý trung thực: số đo độ chính xác hành vi (P/R/F1, FAPH) CHƯA có — cần bộ dữ liệu ghi hình có nhãn ở P4;
 các ngưỡng hiện tại là giá trị khởi điểm do chuyên gia đặt, sẽ hiệu chuẩn bằng dữ liệu.

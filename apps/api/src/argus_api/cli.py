@@ -49,6 +49,26 @@ def keys_generate() -> None:
     typer.echo(f"ARGUS_SIGNING_KEY_B64={base64.b64encode(os.urandom(32)).decode()}")
 
 
+@keys_app.command("edge-ca-init")
+def keys_edge_ca_init() -> None:
+    """Khởi tạo CA nội bộ cấp chứng chỉ client cho Edge (mTLS). Khóa riêng CA mã hóa bằng KEK."""
+    from argus_api.security.edge_ca import CA_CERT, EdgeCA
+
+    s = get_settings()
+    ca = EdgeCA.create(s.pki_dir, s.kek())
+    typer.echo(f"✓ Đã tạo CA tại {s.pki_dir} — cấu hình reverse proxy tin {s.pki_dir / CA_CERT}")
+    typer.echo(ca.ca_pem)
+
+
+@keys_app.command("edge-ca-show")
+def keys_edge_ca_show() -> None:
+    """In chứng chỉ CA (công khai) để cấu hình trusted_ca_cert_file của reverse proxy."""
+    from argus_api.security.edge_ca import EdgeCA
+
+    s = get_settings()
+    typer.echo(EdgeCA.load(s.pki_dir, s.kek()).ca_pem)
+
+
 @db_app.command("upgrade")
 def db_upgrade(revision: str = "head") -> None:
     from argus_api.db.migrate import upgrade
@@ -151,8 +171,13 @@ def seed_demo() -> None:
 def serve(
     host: str = "127.0.0.1", port: int = 8000, reload: bool = False, workers: int = 1
 ) -> None:
+    import os
+
     import uvicorn
 
+    os.environ["ARGUS_WORKERS"] = str(
+        workers
+    )  # worker con kế thừa ⇒ kiểm tra ngân sách kết nối CSDL lúc khởi động
     uvicorn.run(
         "argus_api.main:app_factory",
         factory=True,
@@ -160,7 +185,10 @@ def serve(
         port=port,
         reload=reload,
         workers=workers,
-        proxy_headers=True,
+        # ARGUS tự xử lý X-Forwarded-* theo ARGUS_TRUSTED_PROXIES (security/proxy.py) — uvicorn ghi đè
+        # `client` sẽ làm mất IP kết nối trực tiếp cần cho kiểm tra mTLS
+        proxy_headers=False,
+        server_header=False,
     )
 
 

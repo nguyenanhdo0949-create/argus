@@ -1046,6 +1046,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/edge/cert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Renew Cert
+         * @description Gia hạn/đổi chứng chỉ client: CSR mới (khóa mới) ⇒ chứng chỉ cũ hết hiệu lực ngay khi thay.
+         */
+        post: operations["renew_cert_api_v1_edge_cert_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/edge/config": {
         parameters: {
             query?: never;
@@ -1719,6 +1739,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/candidates/{candidate_id}/data-export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Data Export */
+        get: operations["data_export_api_v1_candidates__candidate_id__data_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/privacy/subjects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find Subject
+         * @description Tra cứu chủ thể theo mã để xử lý yêu cầu — KHÔNG trả dữ liệu định danh (người xử lý không cần xem hồ sơ).
+         */
+        get: operations["find_subject_api_v1_privacy_subjects_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/candidates/{candidate_id}/erase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Erase */
+        post: operations["erase_api_v1_candidates__candidate_id__erase_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1755,6 +1829,8 @@ export interface components {
              * @default 0.0.0
              */
             version: string;
+            /** Csr Pem */
+            csr_pem?: string | null;
         };
         /** ActivateOut */
         ActivateOut: {
@@ -1772,6 +1848,12 @@ export interface components {
             name: string;
             /** Api Key */
             api_key: string;
+            /** Client Cert Pem */
+            client_cert_pem?: string | null;
+            /** Ca Cert Pem */
+            ca_cert_pem?: string | null;
+            /** Cert Not After */
+            cert_not_after?: string | null;
         };
         /** AnswersIn */
         AnswersIn: {
@@ -2065,6 +2147,23 @@ export interface components {
              * Format: uuid
              */
             seat_assignment_id: string;
+        };
+        /** CertOut */
+        CertOut: {
+            /** Client Cert Pem */
+            client_cert_pem: string;
+            /** Ca Cert Pem */
+            ca_cert_pem: string;
+            /**
+             * Cert Not After
+             * Format: date-time
+             */
+            cert_not_after: string;
+        };
+        /** CertRenewIn */
+        CertRenewIn: {
+            /** Csr Pem */
+            csr_pem: string;
         };
         /** CheckInResult */
         CheckInResult: {
@@ -2451,6 +2550,30 @@ export interface components {
             model_version: string;
             /** Yaw Deg */
             yaw_deg: number;
+        };
+        /** EraseIn */
+        EraseIn: {
+            /**
+             * Request Ref
+             * @description Số hồ sơ yêu cầu của chủ thể dữ liệu
+             */
+            request_ref: string;
+            /** Reason */
+            reason: string;
+        };
+        /** EraseOut */
+        EraseOut: {
+            /**
+             * Certificate Id
+             * Format: uuid
+             */
+            certificate_id: string;
+            /** Erased */
+            erased: {
+                [key: string]: number;
+            };
+            /** Retained */
+            retained: string[];
         };
         /** EventBatch */
         EventBatch: {
@@ -2974,6 +3097,11 @@ export interface components {
             mfa_enabled: boolean;
             /** Must Change Password */
             must_change_password: boolean;
+            /**
+             * Mfa Setup Required
+             * @default false
+             */
+            mfa_setup_required: boolean;
             /** Permissions */
             permissions: string[];
         };
@@ -3164,6 +3292,11 @@ export interface components {
             captured_to: string;
             /** Camera Id */
             camera_id?: string | null;
+            /**
+             * Subject Box
+             * @description Vùng chủ thể (x1, y1, x2, y2) chuẩn hóa 0–1 — khi xuất bản làm mờ, chỉ giữ khuôn mặt trong vùng này
+             */
+            subject_box?: number[] | null;
         };
         /** PresignOut */
         PresignOut: {
@@ -3632,6 +3765,24 @@ export interface components {
             name: string;
             /** Address */
             address: string | null;
+        };
+        /** SubjectOut */
+        SubjectOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Active Consents */
+            active_consents: string[];
+            /** Has Biometric Template */
+            has_biometric_template: boolean;
+            /** Open Incidents */
+            open_incidents: number;
         };
         /** TelemetryBatch */
         TelemetryBatch: {
@@ -6020,6 +6171,39 @@ export interface operations {
             };
         };
     };
+    renew_cert_api_v1_edge_cert_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CertRenewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CertOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     config_api_v1_edge_config_get: {
         parameters: {
             query?: never;
@@ -6756,7 +6940,10 @@ export interface operations {
     };
     evidence_package_api_v1_sessions__session_id__evidence_package_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Bản làm mờ khuôn mặt người không liên quan để cung cấp ra ngoài */
+                redact?: boolean;
+            };
             header?: never;
             path: {
                 session_id: string;
@@ -7246,6 +7433,104 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SaveOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    data_export_api_v1_candidates__candidate_id__data_export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                candidate_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    find_subject_api_v1_privacy_subjects_get: {
+        parameters: {
+            query: {
+                /** @description Mã thí sinh do người yêu cầu cung cấp */
+                code: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubjectOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    erase_api_v1_candidates__candidate_id__erase_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                candidate_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EraseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EraseOut"];
                 };
             };
             /** @description Validation Error */

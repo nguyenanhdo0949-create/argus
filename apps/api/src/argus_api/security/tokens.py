@@ -50,18 +50,19 @@ class TokenService:
         grants: list[dict[str, Any]],
         family_id: uuid.UUID,
         mfa: bool,
+        restrictions: list[str] | None = None,
     ) -> str:
-        return self._issue(
-            "access",
-            {
-                "sub": str(user_id),
-                "org": str(org_id),
-                "usr": username,
-                "grants": grants,
-                "fam": str(family_id),
-                "amr": ["pwd", "otp"] if mfa else ["pwd"],
-            },
-        )
+        claims: dict[str, Any] = {
+            "sub": str(user_id),
+            "org": str(org_id),
+            "usr": username,
+            "grants": grants,
+            "fam": str(family_id),
+            "amr": ["pwd", "otp"] if mfa else ["pwd"],
+        }
+        if restrictions:  # "pwd": phải đổi mật khẩu tạm; "mfa": vai trò bắt buộc MFA nhưng chưa bật
+            claims["rst"] = restrictions
+        return self._issue("access", claims)
 
     def issue_mfa(self, *, user_id: uuid.UUID, org_id: uuid.UUID) -> str:
         return self._issue("mfa", {"sub": str(user_id), "org": str(org_id)})

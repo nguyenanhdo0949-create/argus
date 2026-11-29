@@ -19,7 +19,9 @@ class Evidence(UUIDPk, CreatedAt, OrgScoped, Base):
         values_check("source", ["edge", "proctor", "system"]),
     )
 
-    session_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("exam_session.id", ondelete="CASCADE"), index=True)
+    session_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("exam_session.id", ondelete="CASCADE"), index=True
+    )
     incident_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("incident.id", ondelete="SET NULL"), index=True
     )
@@ -61,7 +63,9 @@ class CustodyLog(OrgScoped, Base):
     __tablename__ = "custody_log"
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
-    evidence_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("evidence.id", ondelete="CASCADE"), index=True)
+    evidence_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("evidence.id", ondelete="CASCADE"), index=True
+    )
     actor_id: Mapped[str] = mapped_column(String(64))
     action: Mapped[str] = mapped_column(String(16))
     purpose: Mapped[str | None] = mapped_column(String(200))

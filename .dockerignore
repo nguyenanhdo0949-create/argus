@@ -1,0 +1,24 @@
+# Ngữ cảnh build của image Core API (apps/api/Dockerfile, build từ thư mục gốc).
+# DANH SÁCH CHO PHÉP: chặn tất cả rồi chỉ mở đúng phần cần — .env, var/ (PKI, báo cáo), models/, dữ liệu,
+# ảnh/video, .venv không bao giờ lọt vào ngữ cảnh build hay image.
+**
+
+!pyproject.toml
+!uv.lock
+!apps/api/
+!apps/exam-agent/pyproject.toml
+!packages/contracts/
+!packages/optimizer/
+!packages/analytics/
+!packages/watermark/pyproject.toml
+
+# Loại lại phần thừa bên trong các thư mục vừa mở
+**/__pycache__
+**/*.py[cod]
+**/.venv
+**/tests
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+**/.env
+**/.env.*

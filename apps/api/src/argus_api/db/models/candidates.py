@@ -4,7 +4,16 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Boolean, Float, ForeignKey, Index, LargeBinary, String, UniqueConstraint, text
+from sqlalchemy import (
+    Boolean,
+    Float,
+    ForeignKey,
+    Index,
+    LargeBinary,
+    String,
+    UniqueConstraint,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from argus_api.db.base import Base, CreatedAt, OrgScoped, Timestamped, UUIDPk
@@ -33,7 +42,9 @@ class Consent(UUIDPk, OrgScoped, Base):
     __tablename__ = "consent"
     __table_args__ = (values_check("purpose", CONSENT_PURPOSES),)
 
-    candidate_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("candidate.id", ondelete="CASCADE"), index=True)
+    candidate_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("candidate.id", ondelete="CASCADE"), index=True
+    )
     purpose: Mapped[str] = mapped_column(String(32))
     text_version: Mapped[str] = mapped_column(String(32))
     text_hash: Mapped[str] = mapped_column(String(64))
@@ -56,7 +67,9 @@ class FaceTemplate(UUIDPk, CreatedAt, OrgScoped, Base):
         ),
     )
 
-    candidate_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("candidate.id", ondelete="CASCADE"), index=True)
+    candidate_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("candidate.id", ondelete="CASCADE"), index=True
+    )
     embedding_enc: Mapped[bytes] = mapped_column(LargeBinary)
     thumbnail_enc: Mapped[bytes | None] = mapped_column(LargeBinary)
     model_version: Mapped[str] = mapped_column(String(64))
@@ -71,7 +84,9 @@ class Accommodation(UUIDPk, CreatedAt, OrgScoped, Base):
 
     __tablename__ = "accommodation"
 
-    candidate_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("candidate.id", ondelete="CASCADE"), index=True)
+    candidate_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("candidate.id", ondelete="CASCADE"), index=True
+    )
     kind: Mapped[str] = mapped_column(String(64))
     notes: Mapped[str | None] = mapped_column(String(1000))
     weight_overrides: Mapped[dict[str, Any]] = mapped_column(default=dict)

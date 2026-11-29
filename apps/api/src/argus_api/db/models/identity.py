@@ -52,7 +52,9 @@ class RoleGrant(UUIDPk, CreatedAt, OrgScoped, Base):
         values_check("scope_type", ["org", "site"]),
     )
 
-    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("app_user.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("app_user.id", ondelete="CASCADE"), index=True
+    )
     role: Mapped[str] = mapped_column(String(32))
     scope_type: Mapped[str] = mapped_column(String(8), default="org")
     scope_id: Mapped[uuid.UUID | None]
@@ -65,7 +67,9 @@ class RefreshToken(UUIDPk, OrgScoped, Base):
 
     __tablename__ = "refresh_token"
 
-    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("app_user.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("app_user.id", ondelete="CASCADE"), index=True
+    )
     family_id: Mapped[uuid.UUID] = mapped_column(index=True)
     token_hash: Mapped[bytes] = mapped_column(LargeBinary, unique=True)
     issued_at: Mapped[datetime]

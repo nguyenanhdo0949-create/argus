@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import logging
+import threading
+import time
 from pathlib import Path
 
 import onnxruntime as ort
@@ -49,3 +51,41 @@ def create_session(path: Path | str, prefer: str = "auto", intra_threads: int | 
 
 def active_provider(session: ort.InferenceSession) -> str:
     return str(session.get_providers()[0])
+
+
+class InferClock:
+    """Thời gian THỰC SỰ giữ bộ suy luận (không tính thời gian chờ khóa) — chi phí đúng cho bộ phân bổ khung.
+
+    Đo bằng thời gian đồng hồ của cả khung sẽ cộng cả thời gian xếp hàng: càng nhiều camera, chi phí "đo được" càng
+    phồng ⇒ bộ phân bổ siết tốc độ trong khi GPU rảnh (thông lượng giảm khi thêm camera — đo ở P6.3).
+    """
+
+    def __init__(self) -> None:
+        self._local = threading.local()
+        self._lock = threading.Lock()
+        self._total = 0.0
+
+    def add(self, seconds: float) -> None:
+        self._local.busy = getattr(self._local, "busy", 0.0) + seconds
+        with self._lock:
+            self._total += seconds
+
+    def thread_busy(self) -> float:
+        """Tổng giây giữ bộ suy luận của luồng hiện tại (lấy hiệu hai lần đọc)."""
+        return float(getattr(self._local, "busy", 0.0))
+
+    def total(self) -> float:
+        with self._lock:
+            return self._total
+
+
+INFER_CLOCK = InferClock()
+
+
+def timed_run(session: ort.InferenceSession, lock: threading.Lock, feeds: dict[str, object]) -> list[object]:
+    with lock:
+        t = time.perf_counter()
+        try:
+            return list(session.run(None, feeds))
+        finally:
+            INFER_CLOCK.add(time.perf_counter() - t)

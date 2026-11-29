@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next"
 import { Be_Vietnam_Pro, JetBrains_Mono } from "next/font/google"
+import { headers } from "next/headers"
 
 import "./globals.css"
 import { Providers } from "@/components/providers"
@@ -33,11 +34,13 @@ export const viewport: Viewport = {
   ],
 }
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  // Nonce CSP do proxy.ts sinh cho từng yêu cầu (trang render động) — Next tự gắn cho script của nó
+  const nonce = (await headers()).get("x-nonce") ?? undefined
   return (
     <html lang="vi" suppressHydrationWarning className={cn("antialiased", beVietnam.variable, jetbrains.variable)}>
       <body>
-        <Providers>{children}</Providers>
+        <Providers nonce={nonce}>{children}</Providers>
       </body>
     </html>
   )

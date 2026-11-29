@@ -4,7 +4,17 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import BigInteger, ForeignKey, Identity, Index, Integer, LargeBinary, String, UniqueConstraint, text
+from sqlalchemy import (
+    BigInteger,
+    ForeignKey,
+    Identity,
+    Index,
+    Integer,
+    LargeBinary,
+    String,
+    UniqueConstraint,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from argus_api.db.base import Base, CreatedAt, OrgScoped, UUIDPk
@@ -17,7 +27,9 @@ class Outbox(Base):
     """Transactional outbox: sự kiện miền ghi cùng giao dịch nghiệp vụ, relay đẩy sang NATS."""
 
     __tablename__ = "outbox"
-    __table_args__ = (Index("ix_outbox_unpublished", "id", postgresql_where=text("published_at IS NULL")),)
+    __table_args__ = (
+        Index("ix_outbox_unpublished", "id", postgresql_where=text("published_at IS NULL")),
+    )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
     org_id: Mapped[uuid.UUID | None]
@@ -32,9 +44,14 @@ class DataKey(UUIDPk, CreatedAt, Base):
     """DEK đã được bọc bởi KEK (mã hóa phong bì). Xóa hàng = crypto-shredding lớp dữ liệu đó."""
 
     __tablename__ = "data_key"
-    __table_args__ = (UniqueConstraint("org_id", "data_class", "version"), values_check("data_class", DATA_CLASSES))
+    __table_args__ = (
+        UniqueConstraint("org_id", "data_class", "version"),
+        values_check("data_class", DATA_CLASSES),
+    )
 
-    org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organization.id", ondelete="CASCADE"), index=True)
+    org_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("organization.id", ondelete="CASCADE"), index=True
+    )
     data_class: Mapped[str] = mapped_column(String(16))
     version: Mapped[int] = mapped_column(Integer)
     wrapped: Mapped[bytes] = mapped_column(LargeBinary)

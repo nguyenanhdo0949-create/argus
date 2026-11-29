@@ -1,0 +1,46 @@
+# ═══════════════════════════════════════════════════════════
+#  Cổng mTLS cho Edge Agent (P6.2) — Caddy xác minh chứng chỉ client ở tầng TLS,
+#  chuyển dấu vân tay SHA-256 của chứng chỉ cho Core đối chiếu với bản ghi Edge.
+#
+#  - verify_if_given: Edge CHƯA có chứng chỉ vẫn kích hoạt được (POST /edge/activate gửi CSR);
+#    mọi API Edge khác bị Core từ chối nếu thiếu dấu vân tay (ARGUS_EDGE_MTLS=required).
+#  - Chứng chỉ client không do CA Edge ký ⇒ Caddy cắt bắt tay TLS.
+#  - header_up GHI ĐÈ header máy khách tự gửi ⇒ không giả mạo được dấu vân tay. Khi máy khách không
+#    trình chứng chỉ, Caddy để nguyên chuỗi placeholder — Core chỉ nhận 64 ký tự hex nên coi là THIẾU.
+#  - Log truy cập lọc bỏ X-Edge-Key (khóa API của Edge) — Caddy chỉ tự ẩn Authorization/Cookie.
+#  Biến môi trường: EDGE_SITE, TLS_CERT, TLS_KEY, EDGE_CA, CORE_UPSTREAM (xem mặc định dev bên dưới).
+#  Core phải khai báo IP của proxy này trong ARGUS_TRUSTED_PROXIES.
+# ═══════════════════════════════════════════════════════════
+{
+	auto_https disable_redirects
+	admin off
+}
+
+{$EDGE_SITE:https://localhost:8443} {
+	tls {$TLS_CERT:/pki/server/server.crt} {$TLS_KEY:/pki/server/server.key} {
+		protocols tls1.2 tls1.3
+		client_auth {
+			mode verify_if_given
+			trust_pool file {$EDGE_CA:/pki/edge-ca.crt}
+		}
+	}
+	# Chỉ mở các API của Edge trên cổng này (hook /api/v1/media/auth của MediaMTX đi mạng nội bộ, không qua đây)
+	@edge path /api/v1/edge/*
+	handle @edge {
+		reverse_proxy {$CORE_UPSTREAM:host.docker.internal:8010} {
+			header_up X-Client-Cert-SHA256 {http.request.tls.client.fingerprint}
+		}
+	}
+	handle {
+		respond "Không tìm thấy" 404
+	}
+	header Strict-Transport-Security "max-age=31536000"
+	log {
+		output stdout
+		format filter {
+			wrap json
+			request>headers>X-Edge-Key delete
+			request>headers>X-Client-Cert-Sha256 delete
+		}
+	}
+}

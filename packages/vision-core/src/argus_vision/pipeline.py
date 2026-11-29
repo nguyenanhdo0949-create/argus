@@ -38,6 +38,7 @@ from argus_vision.headpose import HeadBaseline, head_pose_from_keypoints
 from argus_vision.health import CameraHealthMonitor, HealthReading
 from argus_vision.identity import FaceEncoder, FaceProbe, IdentityTracker, head_box
 from argus_vision.roi import RoiScheduler, roi_for
+from argus_vision.runtime import INFER_CLOCK
 from argus_vision.seats import Binding, SeatBinder, SeatGeom, SeatLayout, shoulder_width
 from argus_vision.signals import BehaviorMachine, Cue, Emission
 from argus_vision.tracking import ByteTracker, Track
@@ -159,6 +160,7 @@ class CameraPipeline:
         assert self.binder is not None
         timings: dict[str, float] = {}
         t0 = time.perf_counter()
+        busy0 = INFER_CLOCK.thread_busy()
         health = self.health.update(frame, ts)
         timings["health"] = (time.perf_counter() - t0) * 1000
         if health.status == "TAMPERED" and health.kind in BLIND_KINDS:
@@ -228,6 +230,7 @@ class CameraPipeline:
             if i in by_id:
                 overlay.append({"seat": None, "track": i, "box": [round(x) for x in by_id[i].box.as_tuple()], "flags": []})
         timings["total"] = (time.perf_counter() - t0) * 1000
+        timings["infer"] = (INFER_CLOCK.thread_busy() - busy0) * 1000  # thời gian giữ bộ suy luận (không tính chờ)
         return CameraObservation(
             self.camera.camera_id, ts, health, seats, probes, len(persons), False, self.roi.coverage_ok, timings, overlay
         )

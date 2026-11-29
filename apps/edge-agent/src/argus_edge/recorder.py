@@ -35,6 +35,15 @@ class Clip:
     ts_from: float
     ts_to: float
     frames: int
+    #: Vùng chủ thể (x1, y1, x2, y2) chuẩn hóa 0–1 theo khung của tệp — Core dùng khi xuất bản làm mờ (chỉ giữ mặt trong vùng)
+    subject_box: tuple[float, float, float, float] | None = None
+
+
+def norm_box(box: tuple[float, float, float, float] | None, scale: float, w: int, h: int) -> tuple[float, float, float, float] | None:
+    if box is None or w <= 0 or h <= 0:
+        return None
+    x1, y1, x2, y2 = (min(1.0, max(0.0, v)) for v in (box[0] * scale / w, box[1] * scale / h, box[2] * scale / w, box[3] * scale / h))
+    return (round(x1, 4), round(y1, 4), round(x2, 4), round(y2, 4)) if x2 > x1 and y2 > y1 else None
 
 
 def sha256_file(path: Path) -> tuple[str, int]:
@@ -122,7 +131,7 @@ def write_clip(frames: list[tuple[float, bytes]], out_dir: Path, caption: str, b
     finally:
         writer.close()
     digest, size = sha256_file(path)
-    return Clip(path, digest, size, "video/mp4", frames[0][0], frames[-1][0], len(frames))
+    return Clip(path, digest, size, "video/mp4", frames[0][0], frames[-1][0], len(frames), norm_box(box, scale, w2, h2))
 
 
 def write_still(frame: tuple[float, bytes], out_dir: Path, caption: str, box: tuple[float, float, float, float] | None, scale: float) -> Clip | None:
@@ -136,4 +145,4 @@ def write_still(frame: tuple[float, bytes], out_dir: Path, caption: str, box: tu
         return None
     path.write_bytes(buf.tobytes())
     digest, size = sha256_file(path)
-    return Clip(path, digest, size, "image/jpeg", frame[0], frame[0], 1)
+    return Clip(path, digest, size, "image/jpeg", frame[0], frame[0], 1, norm_box(box, scale, img.shape[1], img.shape[0]))

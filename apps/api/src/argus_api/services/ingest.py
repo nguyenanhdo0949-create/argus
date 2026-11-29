@@ -26,7 +26,7 @@ from argus_contracts import (
     PolicyProfile,
     SessionStatus,
 )
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -117,6 +117,23 @@ async def ingest_batch(
         ).all()
     }
     policies: dict[uuid.UUID, PolicyProfile] = {}
+
+    # Tuần tự hóa việc gộp vụ việc của cùng (ca, phòng) giữa các giao dịch đồng thời (Edge gửi lại khi hết thời gian
+    # chờ, nhiều Edge phủ một phòng lớn, nhiều worker). Khóa tư vấn lấy THEO THỨ TỰ ĐÃ SẮP ⇒ không có vòng chờ — trước
+    # đây mỗi lô khóa vụ việc theo thứ tự sự kiện của nó ⇒ deadlock (đo ở load test P6.3) — và hai lô không thể cùng
+    # thấy "chưa có vụ việc mở" rồi cùng tạo vụ việc trùng.
+    rooms_to_lock = sorted(
+        {
+            (str(e.session_id), str(e.room_id))
+            for e in batch.events
+            if e.room_id in served_rooms and (e.session_id, e.room_id) in allocations
+        }
+    )
+    for sid, rid in rooms_to_lock:
+        await session.execute(
+            text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"),
+            {"k": f"ingest:{sid}:{rid}"},
+        )
 
     for ev in sorted(batch.events, key=lambda e: (e.ts_start, e.seq)):
         sess = sessions.get(ev.session_id)

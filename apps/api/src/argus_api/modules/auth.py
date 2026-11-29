@@ -52,6 +52,8 @@ class MeOut(BaseModel):
     grants: list[GrantOut]
     mfa_enabled: bool
     must_change_password: bool
+    #: Vai trò thuộc chính sách bắt buộc MFA nhưng tài khoản chưa bật ⇒ phiên bị hạn chế
+    mfa_setup_required: bool = False
     permissions: list[str]
 
 
@@ -93,9 +95,28 @@ async def _grants(s: AsyncSession, user_id: uuid.UUID) -> list[Grant]:
     ]
 
 
-def _me(user: AppUser, org: Organization, grants: list[Grant]) -> MeOut:
+def mfa_setup_required(required_roles: list[str], user: AppUser, grants: list[Grant]) -> bool:
+    """Vai trò của người dùng thuộc chính sách bắt buộc MFA mà tài khoản chưa bật."""
+    return not user.mfa_enabled and any(g.role.value in required_roles for g in grants)
+
+
+def session_restrictions(
+    required_roles: list[str], user: AppUser, grants: list[Grant]
+) -> list[str]:
+    out = []
+    if user.must_change_password:
+        out.append("pwd")
+    if mfa_setup_required(required_roles, user, grants):
+        out.append("mfa")
+    return out
+
+
+def _me(
+    user: AppUser, org: Organization, grants: list[Grant], settings_roles: list[str] | None = None
+) -> MeOut:
     from argus_api.security.authz import ROLE_PERMS
 
+    settings_roles = settings_roles or []
     perms = sorted({p.value for g in grants for p in ROLE_PERMS[g.role]})
     return MeOut(
         id=user.id,
@@ -110,6 +131,7 @@ def _me(user: AppUser, org: Organization, grants: list[Grant]) -> MeOut:
         ],
         mfa_enabled=user.mfa_enabled,
         must_change_password=user.must_change_password,
+        mfa_setup_required=mfa_setup_required(settings_roles, user, grants),
         permissions=perms,
     )
 
@@ -166,9 +188,12 @@ async def _issue_session(
         grants=[g.to_claim() for g in grants],
         family_id=family,
         mfa=mfa,
+        restrictions=session_restrictions(c.settings.mfa_required_roles, user, grants),
     )
     return TokenOut(
-        access_token=access, expires_in=c.settings.access_token_ttl_s, user=_me(user, org, grants)
+        access_token=access,
+        expires_in=c.settings.access_token_ttl_s,
+        user=_me(user, org, grants, c.settings.mfa_required_roles),
     )
 
 
@@ -234,9 +259,11 @@ async def login(
                     c, s, org.id, str(user.id), "auth.login_failed", ip, attempts=user.failed_logins
                 )
             error = Unauthorized("Sai mã tổ chức, tên đăng nhập hoặc mật khẩu")
+        elif (
+            user is None or org is None
+        ):  # không thể xảy ra (đã loại ở trên) — kiểm tra tường minh, không dùng assert
+            error = Unauthorized("Sai mã tổ chức, tên đăng nhập hoặc mật khẩu")
         else:
-            assert user is not None
-            assert org is not None
             user.failed_logins = 0
             user.locked_until = None
             if c.passwords.needs_rehash(user.password_hash):
@@ -252,7 +279,8 @@ async def login(
                 await _audit_sys(c, s, org.id, str(user.id), "auth.login", ip, mfa=False)
     if error is not None:
         raise error
-    assert result is not None
+    if result is None:
+        raise Unauthorized("Không thể đăng nhập")
     return result
 
 
@@ -324,14 +352,21 @@ async def refresh(
                 # nhiệm chưa từng được dùng ⇒ tiếp tục chuỗi từ token kế nhiệm thay vì thu hồi cả họ.
                 rescue_from = successor.id
                 await _audit_sys(
-                    c, s, row.org_id, str(row.user_id), "auth.refresh_race_recovered", client_ip(request)
+                    c,
+                    s,
+                    row.org_id,
+                    str(row.user_id),
+                    "auth.refresh_race_recovered",
+                    client_ip(request),
                 )
             else:
                 # Token đã bị thay thế mà vẫn được dùng lại ⇒ nghi bị đánh cắp ⇒ thu hồi cả họ token.
                 # Lưu thay đổi TRƯỚC rồi mới báo lỗi (raise trong khối session sẽ rollback việc thu hồi).
                 await s.execute(
                     update(RefreshToken)
-                    .where(RefreshToken.family_id == row.family_id, RefreshToken.revoked_at.is_(None))
+                    .where(
+                        RefreshToken.family_id == row.family_id, RefreshToken.revoked_at.is_(None)
+                    )
                     .values(revoked_at=now)
                 )
                 await _audit_sys(
@@ -409,7 +444,7 @@ async def me(p: Principal = Depends(current_user), c: Container = Depends(get_co
         org = await s.get(Organization, p.org_id)
         if user is None or org is None:
             raise Unauthorized("Tài khoản không tồn tại")
-        return _me(user, org, await _grants(s, user.id))
+        return _me(user, org, await _grants(s, user.id), c.settings.mfa_required_roles)
 
 
 @router.post("/mfa/setup", response_model=MfaSetupOut)

@@ -7,6 +7,7 @@ Khắc phục S1 của v1 (camera xem được không cần đăng nhập): Medi
 
 from __future__ import annotations
 
+import hmac
 import uuid
 from typing import Any
 from urllib.parse import parse_qs
@@ -99,6 +100,13 @@ async def publish_token(
 @router.post("/media/auth", include_in_schema=False)
 async def mediamtx_auth(request: Request, c: Container = Depends(get_container)) -> Response:
     """Callback của MediaMTX: 200 = cho phép, 401 = từ chối. Không lộ lý do ra ngoài."""
+    secret = c.settings.media_hook_secret
+    if secret is not None and not hmac.compare_digest(
+        request.query_params.get("k", "").encode(), secret.get_secret_value().encode()
+    ):
+        return Response(
+            status_code=401
+        )  # chỉ MediaMTX biết bí mật ⇒ hook không thành "máy thử khóa"
     body: dict[str, Any] = await request.json()
     action, path = body.get("action", ""), str(body.get("path", "")).strip("/")
     token = body.get("token") or ""

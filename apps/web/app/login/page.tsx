@@ -88,7 +88,13 @@ function Login() {
             <Wordmark />
           </div>
           {step === "password" ? (
-            <form onSubmit={onPassword} className="flex flex-col gap-6" noValidate>
+            <form
+              // method="post": nếu gửi trước khi JavaScript chạy, mật khẩu đi trong thân yêu cầu — không lên URL/lịch sử/nhật ký
+              method="post"
+              onSubmit={onPassword}
+              className="flex flex-col gap-6"
+              noValidate
+            >
               <div className="flex flex-col gap-1">
                 <h1 className="text-2xl font-semibold">Đăng nhập</h1>
                 <p className="text-sm text-muted-foreground">Dùng tài khoản do quản trị tổ chức cấp.</p>
@@ -120,6 +126,7 @@ function Login() {
             </form>
           ) : (
             <form
+              method="post"
               className="flex flex-col gap-6"
               onSubmit={(e) => {
                 e.preventDefault()
