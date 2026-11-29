@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import os
 import ssl
+import time
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any
 
@@ -129,6 +131,22 @@ class CoreClient:
     def whoami(self) -> dict[str, Any]:
         out: dict[str, Any] = self._call("GET", "/api/v1/edge/whoami")
         return out
+
+    def clock_offset(self) -> float:
+        """Giờ Core trừ giờ máy Edge (giây; dương = Edge chậm hơn), ước lượng từ tiêu đề `Date` của phản hồi.
+
+        `Date` cắt về giây (RFC 9110) ⇒ cộng 0,5 s và lấy giờ Edge ở giữa lượt gửi-nhận: sai số ±0,5 s, đủ phát hiện
+        máy chưa đồng bộ NTP (sự kiện, clip, phát lại nhiều góc quay đều dựa trên giờ thực của Edge)."""
+        try:
+            t0 = time.time()
+            r = self._http.get("/api/v1/version")
+            t1 = time.time()
+        except httpx.HTTPError as exc:
+            raise CoreUnavailable(str(exc)) from exc
+        date = r.headers.get("date")
+        if not date:
+            raise CoreRejected(r.status_code, "Core không gửi tiêu đề Date")
+        return parsedate_to_datetime(date).timestamp() + 0.5 - (t0 + t1) / 2
 
     def config(self) -> list[EdgeSessionConfig]:
         return [

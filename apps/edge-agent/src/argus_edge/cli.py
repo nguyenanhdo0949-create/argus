@@ -456,9 +456,13 @@ def bench_cameras(
         )
 
 
+#: Lệch giờ tối đa chấp nhận so với Core — trùng ngưỡng cảnh báo trên Console
+CLOCK_TOLERANCE_S = 2.0
+
+
 @app.command()
 def doctor() -> None:
-    """Kiểm tra mô hình, GPU, ffmpeg, kết nối Core."""
+    """Kiểm tra mô hình, GPU, ffmpeg, kết nối Core, đồng bộ giờ."""
     import imageio_ffmpeg
     from argus_vision.runtime import available_providers
 
@@ -501,10 +505,19 @@ def doctor() -> None:
                     "chưa có (Core chạy mTLS=off)" if left is None else f"còn {left:.0f} ngày",
                 )
             )
-            who = CoreClient(
+            core = CoreClient(
                 s.core_url, key, verify=s.tls_verify(), cert=pki.client_cert(s.data_dir)
-            ).whoami()
+            )
+            who = core.whoami()
             checks.append(("kết nối Core", True, f"{s.core_url} · edge {who.get('name')}"))
+            off = core.clock_offset()
+            checks.append(
+                (
+                    "đồng bộ giờ (NTP)",
+                    abs(off) <= CLOCK_TOLERANCE_S,
+                    f"lệch {off:+.1f} s so với Core (cho phép ±{CLOCK_TOLERANCE_S:.0f} s)",
+                )
+            )
         except (CoreUnavailable, CoreRejected) as exc:
             checks.append(("kết nối Core", False, str(exc)))
     for name, ok, info in checks:

@@ -11,6 +11,7 @@ from datetime import datetime, timedelta
 from typing import Any, Literal
 
 import numpy as np
+import structlog
 from argus_contracts import (
     CameraConfig,
     EdgeHeartbeat,
@@ -56,6 +57,7 @@ from argus_api.services.face import EMBEDDING_DIM, cosine
 from argus_api.services.ingest import ingest_batch
 
 router = APIRouter(prefix="/api/v1/edge", tags=["Edge Agent"])
+log = structlog.get_logger(__name__)
 ACTIVE_STATUSES = [
     s.value
     for s in (
@@ -411,14 +413,23 @@ async def post_signals(
             )
 
 
+#: Lệch giờ Edge–Core quá ngưỡng này ⇒ cảnh báo (máy Edge chưa đồng bộ NTP)
+CLOCK_SKEW_WARN_S = 2.0
+
+
 @router.post("/heartbeat", status_code=204)
 async def heartbeat(
     hb: EdgeHeartbeat, e: Principal = Depends(current_edge), c: Container = Depends(get_container)
 ) -> None:
+    received = utcnow()
+    # Giờ Edge lệch giờ Core (dương = Edge chậm hơn). Nhịp tim gửi ngay khi tạo ⇒ độ trễ mạng chỉ vài mili giây.
+    skew = round((received - hb.at).total_seconds(), 1)
+    if abs(skew) > CLOCK_SKEW_WARN_S:
+        log.warning("edge_clock_skew", edge=hb.edge_node, skew_s=skew)
     async with c.db.session(e.org_id) as s:
         node = found(await s.get(EdgeNode, e.edge_node_id), "Edge")
-        node.heartbeat = hb.model_dump(mode="json")
-        node.last_heartbeat_at = utcnow()
+        node.heartbeat = {**hb.model_dump(mode="json"), "clock_skew_s": skew}
+        node.last_heartbeat_at = received
         node.version = hb.version
         for cam in hb.cameras:
             try:
@@ -429,7 +440,7 @@ async def heartbeat(
                 dev.status, dev.last_seen_at = cam.status, utcnow()
     await c.bus.publish_rt(
         rt_subject(e.org_id, "edge", e.edge_node_id),
-        {"type": "edge.heartbeat", "edge": hb.model_dump(mode="json")},
+        {"type": "edge.heartbeat", "edge": {**hb.model_dump(mode="json"), "clock_skew_s": skew}},
     )
 
 

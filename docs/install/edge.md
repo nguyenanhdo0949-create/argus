@@ -109,6 +109,7 @@ ARGUS_EDGE_EVIDENCE_FROM_SEGMENTS=true
 ✓ đã kích hoạt                             …\data\edge.key
 ✓ chứng chỉ mTLS                           còn 365 ngày
 ✓ kết nối Core                             https://argus.truong.edu.vn:8443 · edge edge-a101
+✓ đồng bộ giờ (NTP)                       lệch +0.2 s so với Core (cho phép ±2 s)
 ```
 
 Trên Console, **Thiết bị và Edge → Máy Edge**: trạng thái *ACTIVE*, nhịp tim mới, phiên bản và nhà cung cấp suy luận.
@@ -121,5 +122,6 @@ Khi Edge mất kết nối, sự kiện và bằng chứng xếp hàng tại má
 |---|---|
 | `kết nối Core ✗` / `CoreUnavailable` | URL phải là cổng **8443**; `-ServerCa` đúng tệp; giờ máy Edge đúng (NTP); tường lửa |
 | `401` khi gọi API | Edge đã bị thu hồi hoặc chứng chỉ hết hạn — tạo mã kích hoạt mới trên Console, chạy lại bộ cài với `-ActivationCode` |
+| `đồng bộ giờ (NTP) ✗` / Console báo *lệch giờ* | Windows: `w32tm /resync` và bật dịch vụ Windows Time (trỏ máy chủ NTP của trường nếu không ra Internet); Linux: `chrony`. Giờ sai làm lệch mốc vụ việc và phát lại nhiều góc quay |
 | `GPU ✗` trên Windows | cập nhật driver GPU; DirectML cần DirectX 12. Chạy tạm bằng CPU: `-Provider cpu` |
 | Không thấy video trên Console | camera đẩy RTSP tới `rtsp://<máy chủ>:8554/<đường dẫn camera>`; xem nhật ký `mediamtx` |

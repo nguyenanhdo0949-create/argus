@@ -81,7 +81,12 @@ type Heartbeat = {
     latency_ms?: number
   }[]
   notes?: string | null
+  /** Giờ Core trừ giờ Edge (giây) — Core tính từ mỗi nhịp tim */
+  clock_skew_s?: number
 }
+
+/** Lệch quá ngưỡng ⇒ máy Edge chưa đồng bộ NTP (trùng CLOCK_SKEW_WARN_S của Core) */
+const CLOCK_SKEW_WARN_S = 2
 
 export default function DevicesPage() {
   const now = useNow(10_000)
@@ -184,6 +189,20 @@ export default function DevicesPage() {
                     title={last ? fmtDateTime(last) : undefined}
                   >
                     {last ? fmtRelative(last, now) : "—"}
+                    {online &&
+                      hb.clock_skew_s !== undefined &&
+                      Math.abs(hb.clock_skew_s) > CLOCK_SKEW_WARN_S && (
+                        <span
+                          className="block text-xs text-sev-medium"
+                          title="Giờ máy Edge lệch so với máy chủ — bật đồng bộ NTP (Windows Time / chrony)"
+                        >
+                          lệch giờ {hb.clock_skew_s > 0 ? "chậm" : "nhanh"}{" "}
+                          {Math.abs(hb.clock_skew_s).toLocaleString("vi-VN", {
+                            maximumFractionDigits: 1,
+                          })}{" "}
+                          s
+                        </span>
+                      )}
                   </TableCell>
                   <TableCell className="font-mono text-xs">
                     {hb.execution_provider?.replace("ExecutionProvider", "") ??
