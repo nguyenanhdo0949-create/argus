@@ -1,24 +1,13 @@
-import { expect, test, type APIRequestContext } from "@playwright/test"
+import { expect, test } from "@playwright/test"
 
-import { expectAccessible, login, ORG, password, USERS } from "./fixtures"
-
-/** Gọi Core qua Console (rewrite cùng nguồn gốc) bằng token của tài khoản trình diễn — ngữ cảnh yêu cầu RIÊNG,
- * không chung cookie với trình duyệt (cookie refresh sẽ khiến trang đăng nhập tự chuyển hướng). */
-async function apiAs(request: APIRequestContext, username: string) {
-  const r = await request.post("/api/v1/auth/login", {
-    data: { org_code: ORG, username, password: password() },
-  })
-  expect(r.ok()).toBeTruthy()
-  const { access_token } = (await r.json()) as { access_token: string }
-  return { Authorization: `Bearer ${access_token}` }
-}
+import { apiHeaders, expectAccessible, login, USERS } from "./fixtures"
 
 test("Sơ đồ phòng: kéo-thả ghế, phím mũi tên, chặn ghế chồng nhau, lưu (P3.5)", async ({
   page,
   request,
 }) => {
   // Phòng mới chưa có ca xếp chỗ (phòng trình diễn đã xếp chỗ ⇒ sơ đồ bị khóa đúng quy tắc)
-  const headers = await apiAs(request, USERS.admin)
+  const headers = await apiHeaders(request, USERS.admin)
   const sites = (await (
     await request.get("/api/v1/sites", { headers })
   ).json()) as { id: string }[]

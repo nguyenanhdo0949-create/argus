@@ -100,6 +100,7 @@ nav:
           - "ADR-0021 — PWA giám thị: không Web Push qua Internet; ngoại tuyến": adr/0021-no-internet-push.md
           - "ADR-0022 — Frame bus trong tiến trình; WebRTC qua MediaMTX; lệch giờ NTP": adr/0022-in-process-frame-bus.md
           - "ADR-0023 — Thư viện giao diện trong Console thay Storybook": adr/0023-in-app-component-catalog.md
+          - "ADR-0024 — Tiếng Anh cho màn hình thí sinh; Console giữ tiếng Việt": adr/0024-i18n-candidate-surfaces.md
   - Cài đặt:
       - Yêu cầu hệ thống và mạng: install/requirements.md
       - Máy chủ on-prem: install/onprem.md

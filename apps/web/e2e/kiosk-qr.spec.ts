@@ -32,3 +32,45 @@ test("Kiosk: quét QR trên CCCD → chụp tự động → kết quả đúng 
   ).toBeVisible({ timeout: 40_000 })
   await expect(page.getByText("TS0001")).toBeVisible()
 })
+
+test("Kiosk: thí sinh chọn English; người tiếp theo về lại tiếng Việt (P3.2)", async ({
+  page,
+}) => {
+  await login(page, USERS.chief)
+  const href = await page
+    .locator('a[href^="/sessions/"]')
+    .first()
+    .getAttribute("href")
+  await page.goto(`/kiosk/${href?.split("/").pop()}`)
+  await page.getByRole("button", { name: "English" }).click()
+  await expect(page.locator("html")).toHaveAttribute("lang", "en")
+  await expect(
+    page.getByRole("heading", { name: "Enter your candidate number" })
+  ).toBeVisible()
+  await expectAccessible(page)
+
+  await page
+    .getByRole("button", { name: "Scan the QR code on your citizen ID" })
+    .click()
+  await expect(
+    page.getByRole("heading", {
+      name: "Hold the QR code on your citizen ID inside the frame",
+    })
+  ).toBeVisible()
+  await expect(page.getByText("000203****01")).toBeVisible({ timeout: 20_000 })
+  await expect(
+    page.getByRole("heading", { name: "A proctor needs to confirm", level: 1 })
+  ).toBeVisible({ timeout: 40_000 })
+  // Lý do từ Core giữ nguyên tiếng Việt cho giám thị, đánh dấu lang="vi"
+  await expect(
+    page.getByText("Reason (in Vietnamese, for the proctor):")
+  ).toBeVisible()
+  await expect(page.locator('ul[lang="vi"] li').first()).toBeVisible()
+  await expectAccessible(page)
+
+  await page.getByRole("button", { name: "Next person" }).click()
+  await expect(
+    page.getByRole("heading", { name: "Nhập số báo danh" })
+  ).toBeVisible()
+  await expect(page.locator("html")).toHaveAttribute("lang", "vi")
+})

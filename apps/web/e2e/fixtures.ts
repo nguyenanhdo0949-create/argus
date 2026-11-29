@@ -1,6 +1,6 @@
 /** Tiện ích dùng chung cho kiểm thử e2e: đăng nhập tài khoản trình diễn, kiểm trợ năng bằng axe. */
 import AxeBuilder from "@axe-core/playwright"
-import { expect, type Page } from "@playwright/test"
+import { expect, type APIRequestContext, type Page } from "@playwright/test"
 
 export const ORG = "DEMO"
 
@@ -57,4 +57,20 @@ export async function expectAccessible(
           .join(" | ")}`
     )
   expect(blocking, blocking.join("\n")).toEqual([])
+}
+
+/**
+ * Tiêu đề xác thực để gọi Core qua Console (rewrite cùng nguồn gốc) bằng tài khoản trình diễn. Dùng ngữ cảnh yêu cầu
+ * RIÊNG (fixture `request`), không chung cookie với trình duyệt — cookie refresh sẽ khiến trang đăng nhập tự chuyển.
+ */
+export async function apiHeaders(
+  request: APIRequestContext,
+  username: string
+): Promise<Record<string, string>> {
+  const r = await request.post("/api/v1/auth/login", {
+    data: { org_code: ORG, username, password: password() },
+  })
+  expect(r.ok()).toBeTruthy()
+  const { access_token } = (await r.json()) as { access_token: string }
+  return { Authorization: `Bearer ${access_token}` }
 }

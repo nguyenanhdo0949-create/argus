@@ -4,6 +4,7 @@
  * Kiosk điểm danh tại cửa phòng thi: số báo danh (hoặc quét mã QR trên CCCD) → 3 ảnh (thẳng, trái, phải) → Core
  * xác thực 1:1 (SFace) + kiểm tra sống chủ động (hướng mặt thay đổi đúng chiều) → hiện phòng và ghế.
  * Camera chỉ bật ở bước quét/chụp và tắt ngay sau đó. Ảnh không lưu lại trên thiết bị. Mã QR CCCD: chỉ giữ số CCCD.
+ * Tiếng Việt / English (P3.2): thí sinh chọn ở đầu màn hình; KHÔNG nhớ — người tiếp theo luôn bắt đầu bằng tiếng Việt.
  */
 import {
   ArrowLeftIcon,
@@ -20,10 +21,16 @@ import * as React from "react"
 import { Wordmark } from "@/components/brand/wordmark"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { api, errorMessage, postForm, unwrap } from "@/lib/api/client"
 import { maskNationalId, parseCccdQr } from "@/lib/cccd"
 import { useAuth } from "@/lib/auth"
+import { LOCALES, useTranslate, type Locale, type Translate } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
+
+import { KIOSK } from "./messages"
+
+type T = Translate<keyof (typeof KIOSK)["vi"]>
 
 type Step = "code" | "scan" | "capture" | "sending" | "result"
 type Result = {
@@ -38,9 +45,9 @@ type Result = {
 }
 
 const POSES = [
-  { key: "frame_center", label: "Nhìn thẳng vào camera" },
-  { key: "frame_left", label: "Quay mặt sang TRÁI của bạn" },
-  { key: "frame_right", label: "Quay mặt sang PHẢI của bạn" },
+  { key: "frame_center", label: "poseCenter" },
+  { key: "frame_left", label: "poseLeft" },
+  { key: "frame_right", label: "poseRight" },
 ] as const
 
 export default function KioskPage() {
@@ -56,9 +63,7 @@ export default function KioskPage() {
   if (!can("checkin.operate")) {
     return (
       <main className="theme-paper flex min-h-svh items-center justify-center bg-background p-8 text-center text-foreground">
-        <p className="max-w-md text-lg">
-          Tài khoản này không có quyền vận hành kiosk điểm danh.
-        </p>
+        <p className="max-w-md text-lg">{KIOSK.vi.noPermission}</p>
       </main>
     )
   }
@@ -81,6 +86,8 @@ function Kiosk() {
   const [nationalId, setNationalId] = React.useState<string | null>(null)
   const [result, setResult] = React.useState<Result | null>(null)
   const [error, setError] = React.useState<string | null>(null)
+  const [locale, setLocale] = React.useState<Locale>("vi")
+  const t = useTranslate(KIOSK, locale)
 
   const reset = React.useCallback(() => {
     setStep("code")
@@ -88,6 +95,7 @@ function Kiosk() {
     setNationalId(null)
     setResult(null)
     setError(null)
+    setLocale("vi") // kiosk dùng chung: người tiếp theo bắt đầu lại bằng tiếng Việt
   }, [])
 
   React.useEffect(() => {
@@ -118,13 +126,35 @@ function Kiosk() {
         <Wordmark />
         <span className="ml-auto text-right text-base text-muted-foreground">
           {session.data
-            ? `${session.data.exam_name} — ca ${session.data.code}`
-            : "Đang tải ca thi…"}
+            ? t("session", {
+                exam: session.data.exam_name ?? "",
+                code: session.data.code,
+              })
+            : t("loadingSession")}
         </span>
+        <ToggleGroup
+          value={[locale]}
+          onValueChange={(v) => v[0] && setLocale(v[0] as Locale)}
+          variant="outline"
+          size="lg"
+          aria-label={t("language")}
+        >
+          {LOCALES.map((l) => (
+            <ToggleGroupItem
+              key={l.value}
+              value={l.value}
+              lang={l.value}
+              className="h-12 px-4 text-base"
+            >
+              {l.label}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
       </header>
       <section className="flex flex-1 items-center justify-center px-6 py-10">
         {step === "code" && (
           <CodeStep
+            t={t}
             code={code}
             setCode={setCode}
             onNext={() => code.trim().length >= 2 && setStep("capture")}
@@ -133,6 +163,7 @@ function Kiosk() {
         )}
         {step === "scan" && (
           <ScanStep
+            t={t}
             onBack={reset}
             onFound={(id) => {
               setNationalId(id)
@@ -144,39 +175,40 @@ function Kiosk() {
           <div className="flex flex-col items-center gap-4">
             {nationalId && (
               <p className="text-lg text-muted-foreground">
-                CCCD{" "}
+                {t("nationalId")}{" "}
                 <span className="font-mono text-foreground">
                   {maskNationalId(nationalId)}
                 </span>
               </p>
             )}
-            <CaptureStep onBack={reset} onDone={submit} />
+            <CaptureStep t={t} onBack={reset} onDone={submit} />
           </div>
         )}
         {step === "sending" && (
           <div className="flex flex-col items-center gap-4 text-xl">
             <Spinner className="size-10" />
-            Đang xác thực…
+            {t("verifying")}
           </div>
         )}
         {step === "result" && (
-          <ResultStep result={result} error={error} onDone={reset} />
+          <ResultStep t={t} result={result} error={error} onDone={reset} />
         )}
       </section>
       <footer className="border-t px-8 py-4 text-sm text-muted-foreground">
-        Ảnh chỉ dùng để xác thực danh tính cho kỳ thi này, không lưu trên máy
-        kiosk. Nếu gặp khó khăn, vui lòng gặp giám thị.
+        {t("footer")}
       </footer>
     </main>
   )
 }
 
 function CodeStep({
+  t,
   code,
   setCode,
   onNext,
   onScan,
 }: {
+  t: T
   code: string
   setCode: (v: string) => void
   onNext: () => void
@@ -187,11 +219,9 @@ function CodeStep({
     <div className="flex w-full max-w-md flex-col gap-6">
       <div className="flex flex-col gap-2">
         <h1 className="font-heading text-4xl font-semibold tracking-tight">
-          Nhập số báo danh
+          {t("codeTitle")}
         </h1>
-        <p className="text-lg text-muted-foreground">
-          Sau đó nhìn vào camera để điểm danh bằng khuôn mặt.
-        </p>
+        <p className="text-lg text-muted-foreground">{t("codeHint")}</p>
       </div>
       <input
         value={code}
@@ -201,7 +231,7 @@ function CodeStep({
         onKeyDown={(e) => e.key === "Enter" && onNext()}
         inputMode="text"
         autoFocus
-        aria-label="Số báo danh"
+        aria-label={t("codeLabel")}
         className="h-20 w-full rounded-lg border bg-card px-5 text-center font-mono text-4xl tracking-[0.2em] outline-none focus-visible:ring-4 focus-visible:ring-ring/40"
       />
       <div className="grid grid-cols-3 gap-3">
@@ -212,7 +242,7 @@ function CodeStep({
         ))}
         <KeyButton
           onClick={() => setCode(code.slice(0, -1))}
-          aria-label="Xóa ký tự"
+          aria-label={t("backspace")}
         >
           <BackspaceIcon weight="bold" className="size-7" />
         </KeyButton>
@@ -222,7 +252,7 @@ function CodeStep({
           disabled={code.trim().length < 2}
           className="bg-primary text-primary-foreground hover:bg-primary/90"
         >
-          Tiếp
+          {t("next")}
         </KeyButton>
       </div>
       <Button
@@ -232,7 +262,7 @@ function CodeStep({
         onClick={onScan}
       >
         <QrCodeIcon weight="bold" data-icon="inline-start" />
-        Quét mã QR trên CCCD
+        {t("scanQr")}
       </Button>
     </div>
   )
@@ -244,14 +274,19 @@ type Detector = {
 
 /** Quét mã QR trên CCCD: BarcodeDetector (nếu trình duyệt có) hoặc jsQR; chỉ giữ số CCCD. */
 function ScanStep({
+  t,
   onBack,
   onFound,
 }: {
+  t: T
   onBack: () => void
   onFound: (nationalId: string) => void
 }) {
   const video = React.useRef<HTMLVideoElement>(null)
-  const [hint, setHint] = React.useState<string | null>(null)
+  // Lưu KHÓA thông điệp (không lưu chữ) ⇒ đổi ngôn ngữ giữa chừng vẫn hiện đúng
+  const [hint, setHint] = React.useState<"scanNotCccd" | "scanNoCamera" | null>(
+    null
+  )
   const done = React.useRef(false)
   // Hàm gọi lại có thể đổi mỗi lần cha render ⇒ sự kiện hiệu ứng, không mở lại camera
   const found = React.useEffectEvent((id: string) => onFound(id))
@@ -307,7 +342,7 @@ function ScanStep({
           found(scan.nationalId) // họ tên/ngày sinh/địa chỉ trong mã bị bỏ tại đây
           return
         }
-        setHint("Mã QR này không phải mã trên CCCD gắn chip.")
+        setHint("scanNotCccd")
       }
       timer = setTimeout(tick, 250)
     }
@@ -323,9 +358,7 @@ function ScanStep({
         if (video.current) video.current.srcObject = s
         void tick()
       })
-      .catch(() =>
-        setHint("Không mở được camera — dùng bàn phím nhập số báo danh.")
-      )
+      .catch(() => setHint("scanNoCamera"))
     return () => {
       stopped = true
       if (timer) clearTimeout(timer)
@@ -336,7 +369,7 @@ function ScanStep({
   return (
     <div className="flex w-full max-w-2xl flex-col items-center gap-5">
       <h1 className="font-heading text-4xl font-semibold tracking-tight">
-        Đưa mã QR trên CCCD vào khung
+        {t("scanTitle")}
       </h1>
       <div className="relative aspect-video w-full overflow-hidden rounded-lg border bg-black">
         <video
@@ -345,7 +378,7 @@ function ScanStep({
           muted
           playsInline
           className="size-full object-cover"
-          aria-label="Hình từ camera để quét mã QR"
+          aria-label={t("scanVideo")}
         />
         <div
           className="pointer-events-none absolute inset-[18%] rounded-lg border-4 border-white/80"
@@ -353,8 +386,7 @@ function ScanStep({
         />
       </div>
       <p className="text-center text-base text-muted-foreground" role="status">
-        {hint ??
-          "Chỉ đọc số CCCD; họ tên, ngày sinh, địa chỉ trong mã được bỏ ngay trên máy này."}
+        {t(hint ?? "scanPrivacy")}
       </p>
       <Button
         variant="ghost"
@@ -363,7 +395,7 @@ function ScanStep({
         onClick={onBack}
       >
         <ArrowLeftIcon data-icon="inline-start" />
-        Quay lại nhập số báo danh
+        {t("scanBack")}
       </Button>
     </div>
   )
@@ -383,9 +415,11 @@ function KeyButton({ className, ...props }: React.ComponentProps<"button">) {
 }
 
 function CaptureStep({
+  t,
   onBack,
   onDone,
 }: {
+  t: T
   onBack: () => void
   onDone: (frames: Record<string, Blob>) => void
 }) {
@@ -406,7 +440,7 @@ function CaptureStep({
         stream = s
         if (video.current) video.current.srcObject = s
       })
-      .catch((e: Error) => setError(`Không mở được camera: ${e.message}`))
+      .catch((e: Error) => setError(e.message))
     return () => stream?.getTracks().forEach((t) => t.stop())
   }, [])
 
@@ -445,9 +479,9 @@ function CaptureStep({
         className="text-center font-heading text-4xl font-semibold tracking-tight"
         aria-live="assertive"
       >
-        {POSES[pose].label}
+        {t(POSES[pose].label)}
       </h1>
-      <ol className="flex gap-3" aria-label="Tiến độ chụp">
+      <ol className="flex gap-3" aria-label={t("captureProgress")}>
         {POSES.map((p, i) => (
           <li
             key={p.key}
@@ -456,14 +490,14 @@ function CaptureStep({
               i < pose ? "bg-ok" : i === pose ? "bg-foreground" : "bg-border"
             )}
           >
-            <span className="sr-only">{p.label}</span>
+            <span className="sr-only">{t(p.label)}</span>
           </li>
         ))}
       </ol>
       <div className="relative aspect-video w-full overflow-hidden rounded-lg border bg-black">
         {error ? (
           <p className="flex size-full items-center justify-center p-6 text-center text-lg text-white">
-            {error}
+            {t("cameraError", { error })}
           </p>
         ) : (
           <video
@@ -472,7 +506,7 @@ function CaptureStep({
             muted
             playsInline
             className="size-full -scale-x-100 object-cover"
-            aria-label="Hình từ camera kiosk"
+            aria-label={t("captureVideo")}
           />
         )}
         <div
@@ -494,17 +528,19 @@ function CaptureStep({
         className="h-14 px-6 text-lg"
       >
         <ArrowLeftIcon weight="bold" data-icon="inline-start" />
-        Nhập lại số báo danh
+        {t("captureBack")}
       </Button>
     </div>
   )
 }
 
 function ResultStep({
+  t,
   result,
   error,
   onDone,
 }: {
+  t: T
   result: Result | null
   error: string | null
   onDone: () => void
@@ -533,11 +569,7 @@ function ResultStep({
         />
       )}
       <h1 className="font-heading text-4xl font-semibold tracking-tight">
-        {ok
-          ? "Điểm danh thành công"
-          : review
-            ? "Cần giám thị xác nhận"
-            : "Chưa điểm danh được"}
+        {ok ? t("resultOk") : review ? t("resultReview") : t("resultFail")}
       </h1>
       {result?.candidate_name && (
         <p className="text-2xl">
@@ -550,13 +582,13 @@ function ResultStep({
       {ok && result?.seat_label && (
         <div className="flex w-full justify-center gap-4">
           <div className="flex flex-1 flex-col gap-1 rounded-lg border bg-card p-6">
-            <span className="text-base text-muted-foreground">Phòng</span>
+            <span className="text-base text-muted-foreground">{t("room")}</span>
             <span className="font-mono text-5xl font-semibold">
               {result.room_code}
             </span>
           </div>
           <div className="flex flex-1 flex-col gap-1 rounded-lg border bg-card p-6">
-            <span className="text-base text-muted-foreground">Ghế</span>
+            <span className="text-base text-muted-foreground">{t("seat")}</span>
             <span className="font-mono text-5xl font-semibold">
               {result.seat_label}
             </span>
@@ -564,21 +596,21 @@ function ResultStep({
         </div>
       )}
       {(error || (!ok && result?.reasons.length)) && (
-        <ul className="flex flex-col gap-1 text-lg text-muted-foreground">
-          {error ? (
-            <li>{error}</li>
-          ) : (
-            result?.reasons.map((r) => <li key={r}>{r}</li>)
-          )}
-        </ul>
+        <div className="flex flex-col gap-1 text-lg text-muted-foreground">
+          <p className="text-base">{t("reasonsForProctor")}:</p>
+          {/* Lý do do Core trả về bằng tiếng Việt — giữ nguyên văn cho giám thị đối chiếu */}
+          <ul lang="vi" className="flex flex-col gap-1">
+            {error ? (
+              <li>{error}</li>
+            ) : (
+              result?.reasons.map((r) => <li key={r}>{r}</li>)
+            )}
+          </ul>
+        </div>
       )}
-      {!ok && (
-        <p className="text-lg">
-          Vui lòng gặp giám thị tại cửa phòng để được hỗ trợ.
-        </p>
-      )}
+      {!ok && <p className="text-lg">{t("seeProctor")}</p>}
       <Button size="lg" onClick={onDone} className="h-14 px-8 text-lg">
-        Người tiếp theo
+        {t("nextPerson")}
       </Button>
     </div>
   )

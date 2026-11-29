@@ -8,6 +8,7 @@
  * Trong giờ thi, ứng dụng ghi nhận và gửi về hội đồng thi các thao tác rời bài thi (thoát toàn màn
  * hình, chuyển cửa sổ/tab, dán khối văn bản lớn, chụp màn hình, thêm màn hình) và thống kê nhịp gõ —
  * thí sinh được thông báo rõ trước khi bắt đầu. Không chụp màn hình, không ghi nội dung gõ.
+ * Tiếng Việt / English (P3.2): thí sinh chọn ở đầu trang, nhớ trên máy thi.
  */
 import {
   ArrowsOutIcon,
@@ -34,6 +35,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Kbd } from "@/components/ui/kbd"
 import { Spinner } from "@/components/ui/spinner"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { useNow } from "@/hooks/use-now"
 import { errorMessage, unwrap } from "@/lib/api/client"
 import {
@@ -46,7 +48,50 @@ import {
   stripTokenFromUrl,
 } from "@/lib/exam-client"
 import { fmtClock, fmtTime } from "@/lib/format"
+import {
+  LOCALES,
+  useStoredLocale,
+  useTranslate,
+  type Locale,
+  type Translate,
+} from "@/lib/i18n"
 import { cn } from "@/lib/utils"
+
+import { EXAM } from "./messages"
+
+type T = Translate<keyof (typeof EXAM)["vi"]>
+const I18n = React.createContext<{
+  t: T
+  locale: Locale
+  setLocale: (l: Locale) => void
+} | null>(null)
+
+function useI18n() {
+  const v = React.useContext(I18n)
+  if (!v) throw new Error("Thiếu I18n.Provider")
+  return v
+}
+
+/** Chọn ngôn ngữ (thí sinh quốc tế) — mỗi mục mang `lang` riêng để trình đọc màn hình đọc đúng. */
+function LanguageSwitch({ className }: { className?: string }) {
+  const { t, locale, setLocale } = useI18n()
+  return (
+    <ToggleGroup
+      value={[locale]}
+      onValueChange={(v) => v[0] && setLocale(v[0] as Locale)}
+      variant="outline"
+      size="sm"
+      aria-label={t("language")}
+      className={className}
+    >
+      {LOCALES.map((l) => (
+        <ToggleGroupItem key={l.value} value={l.value} lang={l.value}>
+          {l.label}
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
+  )
+}
 
 const LETTERS = "ABCDEFGH"
 let tokenSnapshot: string | null | undefined
@@ -73,6 +118,21 @@ function useExamToken(): string | null {
 }
 
 export default function ExamPage() {
+  const [locale, setLocale] = useStoredLocale()
+  const t = useTranslate(EXAM, locale)
+  const value = React.useMemo(
+    () => ({ t, locale, setLocale }),
+    [t, locale, setLocale]
+  )
+  return (
+    <I18n.Provider value={value}>
+      <ExamRoot />
+    </I18n.Provider>
+  )
+}
+
+function ExamRoot() {
+  const { t } = useI18n()
   const token = useExamToken()
   React.useEffect(() => stripTokenFromUrl(), [token])
   const me = useQuery({
@@ -97,10 +157,9 @@ export default function ExamPage() {
               weight="duotone"
             />
           }
-          title="Chưa có đường dẫn vào bài thi"
+          title={t("noTokenTitle")}
         >
-          Mở đúng đường dẫn hoặc quét mã QR do giám thị cung cấp sau khi bạn
-          điểm danh. Mỗi đường dẫn chỉ dùng cho một thí sinh.
+          {t("noTokenBody")}
         </Notice>
       </Screen>
     )
@@ -109,7 +168,7 @@ export default function ExamPage() {
     return (
       <Screen>
         <div className="flex items-center gap-3 text-lg text-muted-foreground">
-          <Spinner /> Đang tải thông tin bài thi…
+          <Spinner /> {t("loading")}
         </div>
       </Screen>
     )
@@ -124,10 +183,9 @@ export default function ExamPage() {
               weight="duotone"
             />
           }
-          title="Không mở được bài thi"
+          title={t("openErrorTitle")}
         >
-          {errorMessage(me.error)}. Đường dẫn có thể đã hết hạn — hãy báo giám
-          thị để được cấp lại.
+          {t("openErrorBody", { error: errorMessage(me.error) })}
         </Notice>
       </Screen>
     )
@@ -137,7 +195,8 @@ export default function ExamPage() {
 
 function Screen({ children }: { children: React.ReactNode }) {
   return (
-    <main className="theme-paper flex min-h-svh flex-col items-center justify-center bg-background p-6 text-foreground">
+    <main className="theme-paper relative flex min-h-svh flex-col items-center justify-center bg-background p-6 text-foreground">
+      <LanguageSwitch className="absolute top-4 right-4" />
       {children}
     </main>
   )
@@ -164,6 +223,7 @@ function Notice({
 type Phase = "brief" | "exam" | "submitted"
 
 function ExamFlow({ me }: { me: ExamMe }) {
+  const { t } = useI18n()
   const [phase, setPhase] = React.useState<Phase>(
     me.submitted_at ? "submitted" : "brief"
   )
@@ -185,11 +245,14 @@ function ExamFlow({ me }: { me: ExamMe }) {
               weight="duotone"
             />
           }
-          title="Đã nộp bài"
+          title={t("submittedTitle")}
         >
-          Bài của thí sinh {me.candidate_code} đã được ghi nhận lúc{" "}
-          {fmtTime(submittedAt)} với {answered}/{me.question_count} câu đã trả
-          lời. Bạn có thể rời khỏi máy theo hướng dẫn của giám thị.
+          {t("submittedBody", {
+            code: me.candidate_code,
+            time: fmtTime(submittedAt),
+            answered,
+            total: me.question_count,
+          })}
         </Notice>
       </Screen>
     )
@@ -220,6 +283,7 @@ function Brief({
   onStart: () => void
   telemetry: TelemetryQueue
 }) {
+  const { t } = useI18n()
   const now = useNow(1000)
   const started = me.session_status === "IN_PROGRESS"
   const toStart = (new Date(me.starts_at).getTime() - now) / 1000
@@ -240,11 +304,18 @@ function Brief({
   return (
     <main className="theme-paper min-h-svh bg-background text-foreground">
       <div className="mx-auto flex max-w-3xl flex-col gap-8 px-6 py-12">
-        <Wordmark />
+        <div className="flex items-center justify-between gap-4">
+          <Wordmark />
+          <LanguageSwitch />
+        </div>
         <header className="flex flex-col gap-2">
           <p className="text-sm text-muted-foreground">
-            Ca {me.session_code} · Phòng {me.room_code} · Ghế {me.seat_label}
-            {me.variant ? ` · Mã đề ${me.variant}` : ""}
+            {t("briefMeta", {
+              session: me.session_code,
+              room: me.room_code ?? "—",
+              seat: me.seat_label ?? "—",
+            })}
+            {me.variant ? t("variant", { variant: me.variant }) : ""}
           </p>
           <h1 className="text-3xl font-semibold tracking-tight text-balance">
             {me.exam_name}
@@ -252,62 +323,44 @@ function Brief({
           <p className="text-lg">
             {me.candidate_name}{" "}
             <span className="font-mono text-muted-foreground">
-              — SBD {me.candidate_code}
+              — {t("candidateNo", { code: me.candidate_code })}
             </span>
           </p>
         </header>
         <section
           className="grid gap-px border bg-border sm:grid-cols-3"
-          aria-label="Kiểm tra trước giờ thi"
+          aria-label={t("checks")}
         >
           <Check
             ok={fullscreenOk}
-            label="Chế độ toàn màn hình"
-            detail={
-              fullscreenOk
-                ? "Trình duyệt hỗ trợ"
-                : "Trình duyệt không hỗ trợ — báo giám thị"
-            }
+            label={t("checkFullscreen")}
+            detail={fullscreenOk ? t("fullscreenOk") : t("fullscreenNo")}
           />
           <Check
             ok={extended === null ? null : !extended}
-            label="Một màn hình"
+            label={t("checkScreens")}
             detail={
               extended === null
-                ? "Trình duyệt không cho biết"
+                ? t("screensUnknown")
                 : extended
-                  ? "Có màn hình phụ — hãy tháo ra"
-                  : "Không có màn hình phụ"
+                  ? t("screensExtended")
+                  : t("screensOk")
             }
           />
           <Check
             ok={true}
-            label="Kết nối hội đồng thi"
-            detail="Đã xác thực thí sinh"
+            label={t("checkConnection")}
+            detail={t("connectionOk")}
           />
         </section>
         <section className="flex flex-col gap-3 text-base leading-relaxed">
-          <h2 className="text-lg font-semibold">
-            Trong giờ thi, hệ thống ghi nhận
-          </h2>
+          <h2 className="text-lg font-semibold">{t("recordedTitle")}</h2>
           <ul className="flex list-disc flex-col gap-1 pl-5 text-muted-foreground">
-            <li>
-              Thoát chế độ toàn màn hình, chuyển sang cửa sổ hoặc thẻ khác, và
-              thời gian rời bài thi.
-            </li>
-            <li>
-              Dán khối văn bản lớn, phím chụp màn hình, việc cắm thêm màn hình.
-            </li>
-            <li>
-              Nhịp gõ phím ở dạng thống kê thời gian — không ghi lại bạn gõ phím
-              nào.
-            </li>
+            <li>{t("recorded1")}</li>
+            <li>{t("recorded2")}</li>
+            <li>{t("recorded3")}</li>
           </ul>
-          <p className="text-muted-foreground">
-            Hệ thống không chụp màn hình và không quyết định vi phạm; mọi ghi
-            nhận được giám thị xem xét theo quy chế thi. Bài làm được lưu tự
-            động sau mỗi lần chọn đáp án.
-          </p>
+          <p className="text-muted-foreground">{t("recordedNote")}</p>
         </section>
         <div className="flex flex-wrap items-center gap-4">
           <Button
@@ -317,14 +370,14 @@ function Brief({
             onClick={begin}
           >
             <ArrowsOutIcon data-icon="inline-start" />
-            Bắt đầu làm bài
+            {t("start")}
           </Button>
           <p className="text-sm text-muted-foreground">
             {started
-              ? "Ca thi đã bắt đầu."
+              ? t("started")
               : toStart > 0
-                ? `Ca thi bắt đầu sau ${fmtClock(toStart)} — nút sẽ mở khi giám thị bắt đầu ca.`
-                : "Đang chờ giám thị bắt đầu ca thi…"}
+                ? t("startsIn", { time: fmtClock(toStart) })
+                : t("waitingStart")}
           </p>
         </div>
       </div>
@@ -367,6 +420,7 @@ function AnswerSheet({
   telemetry: TelemetryQueue
   onSubmitted: (at: string, answered: number) => void
 }) {
+  const { t } = useI18n()
   const [answers, setAnswers] = React.useState<number[]>(() => [...me.answers])
   const [current, setCurrent] = React.useState(0)
   const [saved, setSaved] = React.useState<{
@@ -566,12 +620,15 @@ function AnswerSheet({
         <div className="flex min-w-0 flex-col">
           <span className="truncate font-semibold">{me.exam_name}</span>
           <span className="text-sm text-muted-foreground">
-            SBD <span className="font-mono">{me.candidate_code}</span> · Ghế{" "}
-            {me.seat_label}
-            {me.variant ? ` · Mã đề ${me.variant}` : ""}
+            <span className="font-mono">
+              {t("candidateNo", { code: me.candidate_code })}
+            </span>{" "}
+            · {t("seatLabel", { seat: me.seat_label ?? "—" })}
+            {me.variant ? t("variant", { variant: me.variant }) : ""}
           </span>
         </div>
         <div className="ml-auto flex items-center gap-5">
+          <LanguageSwitch />
           <span
             className={cn(
               "flex items-center gap-1.5 text-sm",
@@ -582,32 +639,36 @@ function AnswerSheet({
           >
             {saved.ok && online ? <CloudCheckIcon /> : <CloudSlashIcon />}
             {saved.pending
-              ? "Đang lưu…"
+              ? t("saving")
               : !saved.ok
-                ? "Chưa lưu được — đang thử lại"
+                ? t("saveFailed")
                 : saved.at
-                  ? `Đã lưu ${fmtTime(saved.at)}`
-                  : "Chưa có thay đổi"}
+                  ? t("savedAt", { time: fmtTime(saved.at) })
+                  : t("noChanges")}
           </span>
-          <Countdown endsAt={me.ends_at} onExpire={submit} />
+          <Countdown
+            endsAt={me.ends_at}
+            onExpire={submit}
+            label={t("timeLeft")}
+          />
         </div>
       </header>
 
       <section
         className="flex-1 overflow-y-auto px-5 py-6"
-        aria-label="Phiếu trả lời"
+        aria-label={t("sheet")}
       >
         <div className="mx-auto flex max-w-5xl flex-col gap-4">
           <div className="flex items-baseline justify-between">
-            <h1 className="text-xl font-semibold">Phiếu trả lời</h1>
+            <h1 className="text-xl font-semibold">{t("sheet")}</h1>
             <span className="text-sm text-muted-foreground tabular-nums">
-              {done}/{me.question_count} câu đã chọn
+              {t("chosen", { done, total: me.question_count })}
             </span>
           </div>
           <div
             ref={sheet}
             role="group"
-            aria-label="Các câu hỏi — phím A–D chọn đáp án, mũi tên chuyển câu"
+            aria-label={t("questions")}
             tabIndex={-1}
             onKeyDown={onSheetKey}
             className="grid gap-x-8 gap-y-1 outline-none sm:grid-cols-2 lg:grid-cols-3"
@@ -629,7 +690,7 @@ function AnswerSheet({
                 <div
                   className="flex gap-1.5"
                   role="radiogroup"
-                  aria-label={`Câu ${q + 1}`}
+                  aria-label={t("question", { n: q + 1 })}
                 >
                   {Array.from({ length: me.option_count }, (_, o) => (
                     <button
@@ -661,15 +722,12 @@ function AnswerSheet({
 
       <footer className="flex flex-wrap items-center gap-4 border-t bg-card px-5 py-3">
         <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          Phím tắt: <Kbd>A</Kbd>–<Kbd>{LETTERS[me.option_count - 1]}</Kbd> chọn
-          đáp án · <Kbd>↑</Kbd> <Kbd>↓</Kbd> chuyển câu · <Kbd>Delete</Kbd> bỏ
-          chọn
+          {t("shortcuts")} <Kbd>A</Kbd>–
+          <Kbd>{LETTERS[me.option_count - 1]}</Kbd> {t("shortcutChoose")} ·{" "}
+          <Kbd>↑</Kbd> <Kbd>↓</Kbd> {t("shortcutMove")} · <Kbd>Delete</Kbd>{" "}
+          {t("shortcutClear")}
         </p>
-        {!online && (
-          <Badge variant="destructive">
-            Mất kết nối — bài vẫn giữ trên máy, sẽ gửi khi có mạng
-          </Badge>
-        )}
+        {!online && <Badge variant="destructive">{t("offline")}</Badge>}
         <Button
           className="ml-auto h-11 px-6"
           onClick={() => setConfirm(true)}
@@ -680,32 +738,32 @@ function AnswerSheet({
           ) : (
             <CheckCircleIcon data-icon="inline-start" />
           )}
-          Nộp bài
+          {t("submit")}
         </Button>
       </footer>
 
       <AlertDialog open={confirm} onOpenChange={setConfirm}>
         <AlertDialogContent className="theme-paper">
           <AlertDialogHeader>
-            <AlertDialogTitle>Nộp bài?</AlertDialogTitle>
+            <AlertDialogTitle>{t("confirmTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
-              Bạn đã chọn {done}/{me.question_count} câu
+              {t("confirmChosen", { done, total: me.question_count })}
               {done < me.question_count
-                ? `, còn ${me.question_count - done} câu bỏ trống`
+                ? t("confirmBlank", { n: me.question_count - done })
                 : ""}
-              . Sau khi nộp sẽ không sửa được nữa.
+              {t("confirmFinal")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           {submitError && (
             <p className="text-sm text-destructive">{submitError}</p>
           )}
           <AlertDialogFooter>
-            <AlertDialogCancel>Làm tiếp</AlertDialogCancel>
+            <AlertDialogCancel>{t("keepWorking")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => void submit()}
               disabled={submitting}
             >
-              Nộp bài
+              {t("submit")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -723,11 +781,10 @@ function AnswerSheet({
             weight="duotone"
           />
           <h2 id="fs-title" className="text-2xl font-semibold">
-            Bạn đã rời chế độ toàn màn hình
+            {t("fullscreenLeftTitle")}
           </h2>
           <p className="max-w-md text-muted-foreground">
-            Việc này đã được ghi nhận cùng thời gian rời bài. Quay lại để tiếp
-            tục làm bài; bài làm của bạn vẫn được giữ nguyên.
+            {t("fullscreenLeftBody")}
           </p>
           <Button
             size="lg"
@@ -739,7 +796,7 @@ function AnswerSheet({
             }
           >
             <ArrowsOutIcon data-icon="inline-start" />
-            Quay lại toàn màn hình
+            {t("backToFullscreen")}
           </Button>
         </div>
       )}
@@ -750,9 +807,11 @@ function AnswerSheet({
 function Countdown({
   endsAt,
   onExpire,
+  label,
 }: {
   endsAt: string
   onExpire: () => void
+  label: string
 }) {
   const now = useNow(1000)
   const left = (new Date(endsAt).getTime() - now) / 1000
@@ -770,7 +829,7 @@ function Countdown({
         left < 300 && "text-sev-high"
       )}
       role="timer"
-      aria-label="Thời gian còn lại"
+      aria-label={label}
     >
       {fmtClock(left)}
     </span>
