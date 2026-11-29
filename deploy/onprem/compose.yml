@@ -1,0 +1,316 @@
+# ═══════════════════════════════════════════════════════════
+#  ARGUS — bản cài on-prem (P7.1): một máy chủ Linux hoặc Windows có Docker
+#
+#  Cài đặt:   ./install.sh      (Windows: .\install.ps1) — trình hướng dẫn sinh .env, dựng stack, tạo quản trị viên
+#  Thủ công:  docker compose up -d --wait        (trong thư mục này, cần .env do `argus setup env` sinh ra)
+#  Tài liệu:  docs/install/onprem.md
+#
+#  Mạng
+#    frontend  Caddy (IP cố định), web, api, mediamtx — chỉ Caddy và MediaMTX mở cổng ra máy chủ
+#    backend   internal: postgres, valkey, nats (không có đường ra Internet)
+#    storage   internal: kho đối tượng s3 — chỉ api/worker/setup và Caddy (cổng URL ký :9443) chạm tới
+#  Cổng mở ra máy chủ: 80/443 (Console, API), 8443 (Edge, mTLS), 9443 (tải/xem bằng chứng bằng URL ký),
+#  8554/tcp (RTSP camera ↔ Edge), 8189/udp (WebRTC xem trực tiếp)
+#
+#  Image ghim theo digest (chuỗi cung ứng — docs/security/supply-chain.md); tag chỉ để đọc, digest mới quyết định.
+#  Nâng cấp ARGUS: đổi ARGUS_VERSION trong .env rồi `docker compose up -d --wait` — dịch vụ `setup` chạy migration
+#  trước khi api/worker khởi động.
+# ═══════════════════════════════════════════════════════════
+
+x-service: &service
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: "20m", max-file: "5" }
+
+# Cấu hình chung của Core (api, worker, setup). Thiếu biến bắt buộc ⇒ compose dừng ngay (`:?`), không chạy với
+# giá trị rỗng; Core ở chế độ prod còn tự từ chối khởi động nếu khóa/mật khẩu yếu (settings.py).
+x-core-env: &core-env
+  ARGUS_ENV: prod
+  ARGUS_VERSION: ${ARGUS_VERSION:?}
+  ARGUS_DATABASE_URL: postgresql+asyncpg://argus_owner:${POSTGRES_OWNER_PASSWORD:?}@postgres:5432/argus
+  ARGUS_DATABASE_APP_URL: postgresql+asyncpg://argus_app:${POSTGRES_APP_PASSWORD:?}@postgres:5432/argus
+  ARGUS_DB_POOL_SIZE: ${ARGUS_DB_POOL_SIZE:-10}
+  ARGUS_WORKERS: ${ARGUS_API_WORKERS:-4}
+  ARGUS_VALKEY_URL: redis://:${VALKEY_PASSWORD:?}@valkey:6379/0
+  ARGUS_NATS_URL: nats://core:${NATS_CORE_PASSWORD:?}@nats:4222
+  ARGUS_S3_ENDPOINT: http://s3:8333
+  ARGUS_S3_PUBLIC_ENDPOINT: ${ARGUS_S3_URL:?}
+  ARGUS_S3_ACCESS_KEY: ${S3_ACCESS_KEY:?}
+  ARGUS_S3_SECRET_KEY: ${S3_SECRET_KEY:?}
+  ARGUS_S3_BUCKET: argus-evidence
+  ARGUS_JWT_SECRET: ${ARGUS_JWT_SECRET:?}
+  ARGUS_KEK_B64: ${ARGUS_KEK_B64:?}
+  ARGUS_SIGNING_KEY_B64: ${ARGUS_SIGNING_KEY_B64:?}
+  ARGUS_MEDIA_HOOK_SECRET: ${ARGUS_MEDIA_HOOK_SECRET:?}
+  ARGUS_COOKIE_SECURE: "true"
+  ARGUS_PUBLIC_BASE_URL: ${ARGUS_PUBLIC_URL:?}
+  ARGUS_CORS_ORIGINS: '["${ARGUS_PUBLIC_URL}"]'
+  # Chỉ tin X-Forwarded-* và header dấu vân tay mTLS từ đúng IP của Caddy
+  ARGUS_TRUSTED_PROXIES: '["${ARGUS_PROXY_IP:?}/32"]'
+  ARGUS_EDGE_MTLS: required
+  ARGUS_MEDIA_WHEP_BASE: ${ARGUS_PUBLIC_URL}/media
+  ARGUS_MEDIA_RTSP_BASE: ${ARGUS_RTSP_URL:?}
+  TZ: UTC
+
+x-core-image: &core-image ${ARGUS_IMAGE_PREFIX:-localhost/argus}/api:${ARGUS_VERSION:?}
+
+services:
+  # ── Dữ liệu ──────────────────────────────────────────────
+  postgres:
+    <<: *service
+    image: postgres:16.15-alpine@sha256:aa6cb33cf4c19c765cefcf48d96176258800870a9a1e930ad126200f9d825139
+    command:
+      - postgres
+      - -c
+      - max_connections=${ARGUS_PG_MAX_CONNECTIONS:-200}
+      - -c
+      - shared_buffers=${ARGUS_PG_SHARED_BUFFERS:-256MB}
+    environment:
+      POSTGRES_USER: argus_owner
+      POSTGRES_PASSWORD: ${POSTGRES_OWNER_PASSWORD:?}
+      POSTGRES_DB: argus
+      POSTGRES_INITDB_ARGS: --data-checksums
+      ARGUS_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?}
+      ARGUS_CREATE_TEST_DB: "0"
+      TZ: UTC
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ../../infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    shm_size: 256m
+    networks: [backend]
+    healthcheck:
+      # -h 127.0.0.1: trong lúc chạy script khởi tạo, máy chủ tạm của image chỉ nghe socket nội bộ — chỉ báo
+      # "sẵn sàng" khi máy chủ thật đã nghe TCP (tránh Core kết nối trước khi vai trò argus_app được tạo)
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U argus_owner -d argus"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+      start_period: 60s
+
+  valkey:
+    <<: *service
+    image: valkey/valkey:8.1.12-alpine@sha256:9971099af41c36e887aabdfe22b80c0fe45df949163dfc9cb434febc57cfc3fc
+    # Mật khẩu đọc từ biến môi trường lúc chạy — không nằm trong cấu hình container (`docker inspect`)
+    command: ["sh", "-c", "exec valkey-server --appendonly yes --requirepass \"$$VALKEY_PASSWORD\""]
+    environment:
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD:?}
+    volumes: [valkeydata:/data]
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli -a \"$$VALKEY_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  nats:
+    <<: *service
+    image: nats:2.15.3-alpine@sha256:558394a23dd3c36f2d3a64b51865fd09908010e80a542cea5e75c2af543ed62a
+    command: ["-c", "/etc/nats/nats.conf"]
+    environment:
+      NATS_CORE_PASSWORD: ${NATS_CORE_PASSWORD:?}
+    volumes:
+      - ../../infra/nats/nats.conf:/etc/nats/nats.conf:ro
+      - natsdata:/data
+    cap_drop: [ALL]
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8222/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  s3:
+    <<: *service
+    image: chrislusf/seaweedfs:4.54@sha256:4b42c212543a0acd4c0e675215ecdcaf62a186ef98def76c7e12701871222d15
+    command:
+      - server
+      - -dir=/data
+      - -s3
+      - -s3.config=/etc/seaweedfs/s3.json
+      - -ip.bind=0.0.0.0
+      - -master.volumeSizeLimitMB=1024
+      - -volume.max=0
+    configs:
+      - source: s3_identities
+        target: /etc/seaweedfs/s3.json
+    volumes: [s3data:/data]
+    networks: [storage]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8333/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+      start_period: 20s
+
+  # ── Core ─────────────────────────────────────────────────
+  # Chạy một lần mỗi khi stack khởi động: chờ CSDL → migration → CA Edge → bucket. api/worker chỉ chạy khi xong.
+  setup:
+    image: *core-image
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+      args: { VERSION: "${ARGUS_VERSION:?}" }
+    command: ["setup", "init"]
+    restart: "no"
+    security_opt: ["no-new-privileges:true"]
+    environment: *core-env
+    volumes:
+      - pki:/var/lib/argus/pki
+      - models:/models
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    # frontend: `setup models` cần ra Internet để tải mô hình từ nguồn chính thức
+    networks: [backend, storage, frontend]
+    healthcheck: { disable: true }
+    depends_on:
+      postgres: { condition: service_healthy }
+      s3: { condition: service_healthy }
+
+  api:
+    <<: *service
+    image: *core-image
+    command: ["serve", "--host", "0.0.0.0", "--port", "8000", "--workers", "${ARGUS_API_WORKERS:-4}"]
+    environment: *core-env
+    volumes:
+      - pki:/var/lib/argus/pki
+      - models:/models:ro
+    read_only: true
+    tmpfs: ["/tmp:size=512m"]
+    cap_drop: [ALL]
+    networks: [frontend, backend, storage]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import sys,urllib.request as u; sys.exit(0 if u.urlopen('http://127.0.0.1:8000/healthz', timeout=2).status == 200 else 1)"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 90s
+      start_interval: 2s
+    depends_on:
+      setup: { condition: service_completed_successfully }
+      valkey: { condition: service_healthy }
+      nats: { condition: service_healthy }
+
+  worker:
+    <<: *service
+    image: *core-image
+    command: ["worker"]
+    environment: *core-env
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    networks: [backend, storage]
+    # Image có HEALTHCHECK của API (HTTP :8000) — worker không phục vụ HTTP
+    healthcheck: { disable: true }
+    depends_on:
+      setup: { condition: service_completed_successfully }
+      valkey: { condition: service_healthy }
+      nats: { condition: service_healthy }
+
+  web:
+    <<: *service
+    image: ${ARGUS_IMAGE_PREFIX:-localhost/argus}/web:${ARGUS_VERSION:?}
+    build:
+      context: ../../apps/web
+      args:
+        ARGUS_CORE_URL: http://api:8000
+        VERSION: "${ARGUS_VERSION:?}"
+    environment:
+      # CSP: ảnh/clip bằng chứng tải thẳng từ kho qua URL ký (cổng :9443). WebSocket và WHEP cùng nguồn gốc ('self').
+      ARGUS_CSP_MEDIA: ${ARGUS_S3_URL:?}
+      ARGUS_CSP_CONNECT: ${ARGUS_S3_URL:?}
+    read_only: true
+    tmpfs: ["/tmp", "/app/.next/cache:mode=1777"]
+    cap_drop: [ALL]
+    networks: [frontend]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
+    depends_on:
+      api: { condition: service_healthy }
+
+  # ── Media ────────────────────────────────────────────────
+  mediamtx:
+    <<: *service
+    image: bluenviron/mediamtx:1.21.4@sha256:c730bccdbc8739f8f0c13cefe9bea8b61926f599b88fa4d0d229baa91846c7bc
+    environment:
+      # Hook xác thực tới Core qua mạng nội bộ, kèm bí mật chung (Core từ chối mọi lời gọi thiếu bí mật)
+      MTX_AUTHHTTPADDRESS: http://api:8000/api/v1/media/auth?k=${ARGUS_MEDIA_HOOK_SECRET:?}
+      # Địa chỉ quảng bá ICE: tên miền + IP LAN của máy chủ (máy giám thị nhận video WebRTC qua đây)
+      MTX_WEBRTCADDITIONALHOSTS: ${ARGUS_WEBRTC_HOSTS:?}
+      MTX_WEBRTCLOCALUDPADDRESS: :${ARGUS_WEBRTC_UDP_PORT:-8189}
+      MTX_WEBRTCALLOWORIGINS: ${ARGUS_PUBLIC_URL:?}
+    volumes:
+      - ./mediamtx.yml:/mediamtx.yml:ro
+    ports:
+      - "${ARGUS_RTSP_PORT:-8554}:8554/tcp"
+      # Cùng số cổng trong và ngoài: MediaMTX quảng bá chính cổng nó nghe trong ứng viên ICE
+      - "${ARGUS_WEBRTC_UDP_PORT:-8189}:${ARGUS_WEBRTC_UDP_PORT:-8189}/udp"
+    cap_drop: [ALL]
+    networks: [frontend]
+    depends_on:
+      api: { condition: service_healthy }
+
+  # ── Cổng vào ─────────────────────────────────────────────
+  caddy:
+    <<: *service
+    image: caddy:2.10.0@sha256:133b5eb7ef9d42e34756ba206b06d84f4e3eb308044e268e182c2747083f09de
+    environment:
+      ARGUS_DOMAIN: ${ARGUS_DOMAIN:?}
+      ARGUS_TLS: ${ARGUS_TLS:-internal}
+    ports:
+      - "${ARGUS_HTTP_PORT:-80}:80"
+      - "${ARGUS_HTTPS_PORT:-443}:443"
+      - "${ARGUS_EDGE_PORT:-8443}:8443"
+      - "${ARGUS_S3_PORT:-9443}:9443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./certs:/certs:ro
+      - pki:/pki:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    networks:
+      frontend:
+        ipv4_address: ${ARGUS_PROXY_IP:?}
+      storage: {}
+    depends_on:
+      api: { condition: service_healthy }
+      web: { condition: service_started }
+
+configs:
+  # Danh tính duy nhất của kho đối tượng — chỉ Core giữ khóa; trình duyệt/Edge chỉ dùng URL ký có hạn
+  s3_identities:
+    content: |
+      {"identities": [{"name": "argus-core", "credentials": [{"accessKey": "${S3_ACCESS_KEY:?}", "secretKey": "${S3_SECRET_KEY:?}"}], "actions": ["Admin", "Read", "Write", "List", "Tagging"]}]}
+
+networks:
+  frontend:
+    ipam:
+      config:
+        - subnet: ${ARGUS_SUBNET:-172.31.250.0/24}
+          # IP động chỉ cấp ở nửa trên của dải ⇒ không đụng IP cố định của Caddy
+          ip_range: ${ARGUS_SUBNET_DYNAMIC:-172.31.250.128/25}
+  backend:
+    internal: true
+  storage:
+    internal: true
+
+volumes:
+  pgdata:
+  valkeydata:
+  natsdata:
+  s3data:
+  pki:
+  models:
+  caddy_data:
+  caddy_config:

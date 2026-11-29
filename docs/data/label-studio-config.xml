@@ -1,0 +1,29 @@
+<!--
+  Cấu hình Label Studio cho ARGUS-EXAM v1: gán nhãn theo dòng thời gian video.
+  Mỗi đoạn nhãn kèm số ghế (TextArea per-region). Xuất JSON rồi chuyển đổi:
+    argus-ml labels import --format label-studio export.json --out ml/data/labels/
+-->
+<View>
+  <Header value="Gán nhãn hành vi phòng thi — xem docs/data/labeling-guide.md trước khi bắt đầu"/>
+  <Video name="video" value="$video" framerate="25" timelineHeight="120"/>
+  <TimelineLabels name="behaviors" toName="video">
+    <Label value="V01_IDENTITY_MISMATCH" background="#9f2f2d"/>
+    <Label value="V02_ABSENCE" background="#c2410c"/>
+    <Label value="V03_EXTRA_PERSON" background="#c2410c"/>
+    <Label value="V04_PHONE_USE" background="#9f2f2d"/>
+    <Label value="V05_WEARABLE" background="#956400"/>
+    <Label value="V06_EARPIECE" background="#956400"/>
+    <Label value="V07_NOTES" background="#c2410c"/>
+    <Label value="V08_LOOKING_AT_NEIGHBOR" background="#1f6c9f"/>
+    <Label value="V09_TALKING" background="#1f6c9f"/>
+    <Label value="V10_PASSING_OBJECT" background="#c2410c"/>
+    <Label value="V12_PHOTO_OF_EXAM" background="#9f2f2d"/>
+    <Label value="V16_CAMERA_TAMPER" background="#9f2f2d"/>
+    <Label value="IGNORE" background="#6b6a66"/>
+  </TimelineLabels>
+  <TextArea name="seat" toName="video" perRegion="true" placeholder="Số ghế, vd B4 (để trống nếu toàn phòng)" maxSubmissions="1"/>
+  <Choices name="difficulty" toName="video" perRegion="true" choice="single">
+    <Choice value="normal"/>
+    <Choice value="hard"/>
+  </Choices>
+</View>

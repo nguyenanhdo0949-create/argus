@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ARGUS — Giám sát thi có kiểm chứng</title>
+  <meta name="description" content="ARGUS phát hiện dấu hiệu gian lận bằng AI chạy ngay tại phòng thi, gửi giám thị cảnh báo kèm bằng chứng đã niêm phong. Cài trên máy chủ của trường, đúng Luật Bảo vệ dữ liệu cá nhân 2025.">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#0c1222">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='none' stroke='%23c42830' stroke-width='6'/%3E%3Ccircle cx='32' cy='32' r='12' fill='%23c42830'/%3E%3C/svg%3E">
+  <link rel="preload" href="fonts/BeVietnamPro-Bold.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    // Hiệu ứng hiện dần chỉ bật khi có JavaScript; nếu app.js không chạy được trong 2,5 s thì hiện hết nội dung.
+    document.documentElement.classList.add("js")
+    setTimeout(function () { if (!window.argusReady) document.documentElement.classList.add("js-fallback") }, 2500)
+  </script>
+</head>
+<body>
+  <a class="skip" href="#noi-dung">Bỏ qua điều hướng</a>
+
+  <header class="bar">
+    <a class="wordmark" href="#" aria-label="ARGUS — đầu trang">ARGUS</a>
+    <nav aria-label="Mục chính">
+      <a href="#cach-hoat-dong">Cách hoạt động</a>
+      <a href="#niem-phong">Niêm phong</a>
+      <a href="#cai-dat">Cài đặt</a>
+      <a href="#gioi-han">Giới hạn</a>
+    </nav>
+    <a class="button button--small" href="docs/">Tài liệu</a>
+  </header>
+
+  <main id="noi-dung">
+    <!-- ── Màn đầu ─────────────────────────────────────────── -->
+    <section class="hero" aria-labelledby="hero-title">
+      <h1 id="hero-title" class="reveal">Giám sát thi có kiểm chứng</h1>
+      <div class="hero__text">
+        <p class="lead reveal">AI ngay trong phòng thi phát hiện dấu hiệu gian lận, gửi giám thị cảnh báo kèm bằng chứng đã niêm phong. Con người quyết định.</p>
+        <div class="actions reveal">
+          <a class="button" href="docs/install/onprem/">Cài thử trên máy chủ của trường</a>
+          <a class="link" href="docs/">Đọc tài liệu</a>
+        </div>
+      </div>
+      <figure class="hero__shot reveal">
+        <picture>
+          <!-- Điện thoại: màn hình giám thị (thiết kế cho điện thoại) thay cho Console desktop quá nhỏ để đọc -->
+          <source media="(max-width: 700px)" srcset="img/proctor-phone.webp" width="780" height="827">
+          <img src="img/command-center.webp" width="1800" height="1125" fetchpriority="high"
+               alt="ARGUS Console với dữ liệu mô phỏng: sơ đồ phòng thi có ghế C4 sáng đỏ vì cảnh báo dùng điện thoại, kèm danh sách vụ việc đang mở">
+        </picture>
+        <figcaption><span class="only-wide">Trung tâm chỉ huy</span><span class="only-narrow">Điện thoại giám thị</span> — ảnh chụp ARGUS Console, dữ liệu mô phỏng.</figcaption>
+      </figure>
+      <dl class="facts">
+        <div class="reveal"><dt>18</dt><dd>hành vi theo quy chế, từ thi hộ tới phát sóng vô tuyến</dd></div>
+        <div class="reveal"><dt>0 mất · 0 trùng</dt><dd>sự kiện khi mất mạng hay tắt hẳn máy chủ giữa ca thi</dd></div>
+        <div class="reveal"><dt>≈ 6 phút</dt><dd>dựng máy chủ từ mã nguồn tới khi nghiệm thu đạt, gồm cả build không bộ đệm</dd></div>
+      </dl>
+    </section>
+
+    <!-- ── Edge: video ở lại trường ───────────────────────── -->
+    <section id="cach-hoat-dong" class="field field--paper edge" aria-labelledby="edge-title">
+      <div class="edge__text">
+        <h2 id="edge-title" class="reveal">Video không rời khỏi trường</h2>
+        <p class="statement reveal">Máy Edge đặt cạnh camera xử lý hình ảnh tại chỗ. Về máy chủ chỉ có sự kiện vài trăm byte và clip bằng chứng đã băm SHA-256.</p>
+      </div>
+      <dl class="numbers">
+        <div class="reveal"><dt>6,9 ms</dt><dd>suy luận tư thế mỗi khung hình trên GPU NVIDIA (CUDA, FP16); DirectML trên mọi GPU Windows</dd></div>
+        <div class="reveal"><dt>6 camera</dt><dd>trên một máy Edge, 7,3 khung hình/giây mỗi camera, phòng 9 người, video 1080p</dd></div>
+        <div class="reveal"><dt>5,5 giây</dt><dd>để gửi bù toàn bộ hàng đợi sau 30 giây mất mạng; Edge vẫn giám sát trong lúc mất kết nối</dd></div>
+      </dl>
+      <figure class="edge__shot reveal">
+        <img src="img/devices.webp" width="1600" height="722" loading="lazy"
+             alt="Trang Thiết bị và Edge: máy edge-cs1 trực tuyến, bộ tăng tốc CUDA, hàng đợi 0, bốn camera 7,8 khung hình mỗi giây, tất cả trạng thái OK">
+        <figcaption>Sức khỏe từng máy Edge và camera, cập nhật mỗi 15 giây.</figcaption>
+      </figure>
+    </section>
+
+    <!-- ── Người quyết định ───────────────────────────────── -->
+    <section class="decide" aria-labelledby="decide-title">
+      <figure class="decide__phone reveal">
+        <img src="img/proctor-phone.webp" width="780" height="827" loading="lazy"
+             alt="Chế độ giám thị trên điện thoại: hai cảnh báo của phòng A101 — ghế C4 sử dụng điện thoại, mức nghiêm trọng; ghế B2 nhìn bài người khác, mức trung bình">
+        <figcaption>Điện thoại giám thị: chỉ phòng được phân công, chỉ trong giờ trực.</figcaption>
+      </figure>
+      <div class="decide__text">
+        <h2 id="decide-title" class="reveal">Máy cảnh báo, người quyết định</h2>
+        <p class="reveal">Mỗi cảnh báo nói rõ vì sao: vật thể nào, tư thế ra sao, kéo dài bao lâu, xác suất bao nhiêu. ARGUS không tự kết luận ai vi phạm.</p>
+        <ol class="steps reveal">
+          <li>Edge phát hiện và mở vụ việc kèm clip, ảnh, lời giải thích.</li>
+          <li>Giám thị phòng đó nhận trên điện thoại, tới tận ghế để xem.</li>
+          <li>Xác nhận phải mô tả điều đã thấy; bỏ qua phải nêu lý do.</li>
+          <li>Vụ nghiêm trọng cần người thứ hai đồng ký mới được xác nhận.</li>
+          <li>Hội đồng ra quyết định có căn cứ; thí sinh được khiếu nại.</li>
+        </ol>
+        <p class="note reveal">Cúi nhặt bút không bị cảnh báo: rời chỗ chỉ tính sau 8 giây liên tục, và hành vi tín hiệu yếu như nhìn bài chỉ mở vụ việc khi xác suất hợp nhất từ nhiều tín hiệu vượt 50%.</p>
+      </div>
+      <figure class="decide__queue reveal">
+        <img src="img/triage.webp" width="1600" height="1000" loading="lazy"
+             alt="Hàng đợi xử lý: ba vụ việc xếp theo điểm ưu tiên; bên phải là chi tiết vụ sử dụng điện thoại ở ghế C4 với các nút Tiếp nhận, Chuyển cấp, Xác nhận vi phạm, Bỏ qua và phần Vì sao hệ thống cảnh báo">
+        <figcaption>Hàng đợi xử lý xếp theo mức độ, xác suất và thời gian chờ; quá 60 giây không ai nhận thì tự chuyển cấp.</figcaption>
+      </figure>
+    </section>
+
+    <!-- ── Niêm phong: thứ người xem tự thử ───────────────── -->
+    <section id="niem-phong" class="field field--paper seal" aria-labelledby="seal-title">
+      <div class="seal__text">
+        <h2 id="seal-title" class="reveal">Sửa một chữ, niêm phong vỡ</h2>
+        <p class="statement reveal">Hết ca thi, ARGUS tính gốc Merkle của mọi bằng chứng rồi ký bằng khóa của trường. Thử sửa biên bản dưới đây: trình duyệt của bạn tự băm lại và so với niêm phong.</p>
+      </div>
+
+      <div class="document reveal" id="seal-demo">
+        <div class="document__head">
+          <p class="document__title">Biên bản niêm phong bằng chứng — ca CA1, phòng A101</p>
+          <p class="document__meta">Ví dụ minh họa, dữ liệu mô phỏng. Băm theo RFC 9162: lá = SHA-256(0x00‖tệp), nút = SHA-256(0x01‖trái‖phải).</p>
+        </div>
+        <ul class="leaves" aria-label="Danh sách bằng chứng trong niêm phong">
+          <li data-leaf="0">
+            <span class="leaves__name">clip-A101-C4-11-45-11.mp4</span>
+            <code class="leaves__data" data-content="sha256:9f4c2b7d1e8a6035c4b2e19d7f0a3c58e6b1d92a4f7c03e8b5a61d2c9e4f7a0b3">mã băm tệp 9f4c2b7d…7a0b3</code>
+            <code class="leaves__hash" aria-live="off"></code>
+          </li>
+          <li data-leaf="1">
+            <span class="leaves__name">anh-hien-truong-C4.jpg</span>
+            <code class="leaves__data" data-content="sha256:3b8e1f6a0c94d27e5b13a8f06c2d9e47b1a5f38c0e62d94b7a1c5e8f03d6b2a9">mã băm tệp 3b8e1f6a…6b2a9</code>
+            <code class="leaves__hash" aria-live="off"></code>
+          </li>
+          <li data-leaf="2">
+            <span class="leaves__name">su-kien-V04.json</span>
+            <code class="leaves__data" data-content='{"behavior":"V04_PHONE_USE","seat":"C4","p":0.91,"at":"11:45:11"}'>{"behavior":"V04_PHONE_USE","seat":"C4","p":0.91}</code>
+            <code class="leaves__hash" aria-live="off"></code>
+          </li>
+          <li data-leaf="3" class="leaves__editable">
+            <label class="leaves__name" for="minutes">bien-ban.txt — sửa thử</label>
+            <textarea id="minutes" rows="3" spellcheck="false">Ca CA1, phòng A101, ghế C4: thí sinh dùng điện thoại lúc 11:45. Giám thị 1 chứng kiến, giám thị 2 đồng ký.</textarea>
+            <code class="leaves__hash" aria-live="off"></code>
+          </li>
+        </ul>
+        <div class="verdict">
+          <div class="verdict__roots">
+            <p>Gốc Merkle lúc niêm phong<br><code id="root-sealed">bật JavaScript để tính</code></p>
+            <p>Gốc tính lại từ bằng chứng hiện tại<br><code id="root-now">—</code></p>
+            <p id="verdict-text" class="verdict__text" aria-live="polite">Niêm phong hợp lệ: bằng chứng trùng khớp từng byte.</p>
+            <button type="button" class="button button--quiet" id="restore" hidden>Khôi phục bản gốc</button>
+          </div>
+          <svg class="stamp" id="stamp" viewBox="0 0 200 200" role="img" aria-labelledby="stamp-title">
+            <title id="stamp-title">Con dấu niêm phong</title>
+            <defs>
+              <path id="ring" d="M100,100 m-74,0 a74,74 0 1,1 148,0 a74,74 0 1,1 -148,0"/>
+            </defs>
+            <g class="stamp__left">
+              <circle cx="100" cy="100" r="92" fill="none" stroke="currentColor" stroke-width="7"/>
+              <circle cx="100" cy="100" r="58" fill="none" stroke="currentColor" stroke-width="3"/>
+              <text class="stamp__ring"><textPath href="#ring" startOffset="0">NIÊM PHONG · BẰNG CHỨNG · ARGUS ·</textPath></text>
+            </g>
+            <text class="stamp__word" x="100" y="108" text-anchor="middle" id="stamp-word">HỢP LỆ</text>
+          </svg>
+        </div>
+      </div>
+
+      <figure class="seal__audit reveal">
+        <img src="img/audit.webp" width="1600" height="1000" loading="lazy"
+             alt="Nhật ký kiểm toán: các thao tác đăng nhập, xem vụ việc, xác nhận, bỏ qua, điểm danh thủ công, bắt đầu ca thi, mỗi dòng có mã băm nối chuỗi và nút Xác minh toàn bộ chuỗi">
+        <figcaption>Nhật ký kiểm toán nối chuỗi băm: cơ sở dữ liệu chặn sửa và xóa bằng trigger, mỗi ngày ký gốc Merkle.</figcaption>
+      </figure>
+    </section>
+
+    <!-- ── Lập kế hoạch ───────────────────────────────────── -->
+    <section class="plan" aria-labelledby="plan-title">
+      <div class="plan__text">
+        <h2 id="plan-title" class="reveal">Xếp 1.000 chỗ ngồi trong 2 giây</h2>
+        <p class="reveal">Bộ tối ưu CP-SAT xếp chỗ và mã đề cho từng phòng: hai bạn cùng lớp không ngồi kề nhau theo cả tám hướng, hai ghế kề nhau khác mã đề, các cặp cần tách luôn cách xa, chỗ ưu tiên dành cho người cần hỗ trợ. Rồi in sơ đồ dán cửa phòng.</p>
+        <p class="reveal">Phân công giám thị tránh xung đột lợi ích: không coi môn mình dạy, không coi lớp mình chủ nhiệm hay người thân, không quá số buổi trong ngày. Không xếp được thì hệ thống nói rõ ràng buộc nào vướng.</p>
+      </div>
+      <dl class="numbers numbers--dark">
+        <div class="reveal"><dt>1,9 giây</dt><dd>xếp 1.000 thí sinh vào 43 phòng, 43/43 lời giải tối ưu, 0 vi phạm</dd></div>
+        <div class="reveal"><dt>13 giây</dt><dd>phân công 141 giám thị cho 258 phòng-buổi, 0 vi phạm ràng buộc cứng</dd></div>
+      </dl>
+      <figure class="plan__shot reveal">
+        <img src="img/seat-plan.webp" width="1600" height="1000" loading="lazy"
+             alt="Trang ca thi CA1: sơ đồ hai phòng A101 và A102 với ghế theo hàng A đến F, ghế C4 sáng đỏ, các ghế chưa điểm danh viền nét đứt, nút tải sơ đồ phòng PDF">
+        <figcaption>Ca thi đang diễn ra: sơ đồ ghế theo mét thật, ghế chưa điểm danh viền nét đứt.</figcaption>
+      </figure>
+    </section>
+
+    <!-- ── Dữ liệu cá nhân ────────────────────────────────── -->
+    <section class="field field--paper law" aria-labelledby="law-title">
+      <h2 id="law-title" class="reveal">Đúng Luật Bảo vệ dữ liệu 2025</h2>
+      <div class="law__cols">
+        <p class="statement reveal">Mọi thứ chạy trên máy chủ của trường. Họ tên, số định danh, mẫu khuôn mặt được mã hóa AES-256-GCM; khóa gốc nằm ở trường, không ở nhà cung cấp.</p>
+        <ul class="law__list reveal">
+          <li>Thí sinh không đồng ý sinh trắc vẫn thi bình thường, điểm danh thủ công.</li>
+          <li>Xuất toàn bộ dữ liệu của một thí sinh, hoặc xóa kèm chứng nhận xóa, ngay trên Console.</li>
+          <li>Vai trò đặc quyền bắt buộc xác thực hai lớp; giám thị chỉ thấy phòng mình trong giờ trực.</li>
+          <li>Gói bằng chứng gửi ra ngoài tự làm mờ khuôn mặt người không liên quan.</li>
+          <li>Kèm sẵn đánh giá tác động, thông báo, mẫu đồng ý và quy trình báo sự cố trong 72 giờ — là mẫu tham khảo, pháp chế của trường cần rà soát trước khi dùng.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ── Cài đặt ────────────────────────────────────────── -->
+    <section id="cai-dat" class="install" aria-labelledby="install-title">
+      <div class="install__text">
+        <h2 id="install-title" class="reveal">Cài xong trước giờ phát đề</h2>
+        <p class="reveal">Một máy chủ có Docker, một lệnh. Trình cài tự sinh mọi mật khẩu và khóa, khởi tạo cơ sở dữ liệu, tạo quản trị viên đầu tiên với mật khẩu dùng một lần, rồi tự kiểm tra 15 mục bảo mật. Không có tài khoản mặc định nào.</p>
+<pre class="reveal"><code>git clone &lt;kho mã ARGUS&gt; argus
+cd argus/deploy/onprem
+./install.sh          # Windows: .\install.ps1</code></pre>
+      </div>
+      <div class="install__measure reveal">
+        <table>
+          <caption>Đo ngày 29/11/2026 trên laptop i7-13620H, Docker Desktop, bản sao mã nguồn mới, không dùng bộ đệm build.</caption>
+          <tbody>
+            <tr><th scope="row">Build image Core và Console</th><td>142 giây</td></tr>
+            <tr><th scope="row">Trình cài đặt, tới khi 15/15 mục đạt</th><td>34 giây</td></tr>
+            <tr><th scope="row">Nghiệm thu tự động 30 bước</th><td>30/30 · 34 giây</td></tr>
+            <tr><th scope="row">Cài và kích hoạt một máy Edge Windows</th><td>26 giây</td></tr>
+          </tbody>
+        </table>
+        <p class="note">Chưa tính thời gian cài Docker và tải image hạ tầng (476 MB nén).</p>
+      </div>
+    </section>
+
+    <!-- ── Giới hạn trung thực ────────────────────────────── -->
+    <section id="gioi-han" class="field field--paper limits" aria-labelledby="limits-title">
+      <h2 id="limits-title" class="reveal">Đã đo gì, chưa đo gì</h2>
+      <div class="limits__cols">
+        <div class="reveal">
+          <h3>Đã đo, có số liệu tái lập</h3>
+          <ul>
+            <li>Xác thực khuôn mặt trên LFW (6.000 cặp): ROC AUC 0,995; ở ngưỡng vận hành tỷ lệ nhận nhầm 0,1%.</li>
+            <li>Phá camera và rời chỗ trên bộ kiểm chứng tổng hợp: 6/6 phát hiện, 0 cảnh báo sai — cỡ mẫu nhỏ, chỉ chứng minh đường xử lý chạy đúng.</li>
+            <li>Máy chủ với 480 người dùng mô phỏng: 182 yêu cầu mỗi giây, 0 lỗi.</li>
+            <li>Mất mạng và tắt hẳn máy chủ giữa ca: 0 sự kiện mất, 0 sự kiện trùng.</li>
+          </ul>
+        </div>
+        <div class="reveal">
+          <h3>Chưa đo — cần thí điểm thật</h3>
+          <ul>
+            <li>Độ chính xác với điện thoại, tài liệu, nhìn bài, trao đổi trên video phòng thi thật có gán nhãn.</li>
+            <li>Mức độ dễ dùng với giám thị (bảng hỏi SUS) và số cảnh báo sai mỗi giờ mỗi phòng ngoài thực tế.</li>
+            <li>Chạy liên tục 8 giờ, máy Edge Jetson, phân công giám thị quá 1.000 thí sinh trong một lần giải.</li>
+          </ul>
+          <p class="note">Thí điểm chỉ diễn ra khi có văn bản cho phép của nhà trường và đồng ý của từng người tham gia; trong thí điểm, cảnh báo không được dùng để xử lý thí sinh.</p>
+        </div>
+        <figure class="limits__fig reveal">
+          <img src="img/face-roc.webp" width="780" height="630" loading="lazy"
+               alt="Đường ROC của xác thực khuôn mặt YuNet và SFace trên bộ LFW, diện tích dưới đường cong 0,9946">
+          <figcaption>Đường ROC xác thực khuôn mặt trên LFW — từ báo cáo đánh giá đợt 1.</figcaption>
+        </figure>
+      </div>
+      <div class="actions reveal">
+        <a class="button" href="docs/pilot/plan/">Xem kế hoạch thí điểm</a>
+        <a class="link link--paper" href="docs/evaluation/report/">Đọc báo cáo đánh giá</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p class="footer__name" aria-hidden="true">ARGUS</p>
+    <div class="footer__cols">
+      <p>Giám sát thi có kiểm chứng · phiên bản 2.0.0 · mã nguồn AGPL-3.0 · tài liệu CC BY 4.0</p>
+      <nav aria-label="Tài liệu">
+        <a href="docs/install/onprem/">Cài đặt</a>
+        <a href="docs/guides/admin/">Hướng dẫn</a>
+        <a href="docs/security/threat-model/">Bảo mật</a>
+        <a href="docs/compliance/">Tuân thủ</a>
+        <a href="docs/evaluation/report/">Đánh giá</a>
+      </nav>
+      <p class="footer__credit">Mọi ảnh giao diện chụp từ ARGUS Console với dữ liệu mô phỏng: tên người là tổ hợp ngẫu nhiên, không có hình ảnh người thật. Phông Be Vietnam Pro, giấy phép SIL OFL 1.1.</p>
+    </div>
+  </footer>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

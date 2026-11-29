@@ -1,0 +1,18 @@
+[project]
+name = "argus-exam-agent"
+version = "2.0.0"
+description = "ARGUS — tác tử kiểm tra máy thi (prototype): tiến trình cấm, máy ảo, điều khiển từ xa, đa màn hình, clipboard"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "httpx>=0.27",
+]
+
+[project.scripts]
+argus-exam-agent = "argus_exam_agent.cli:main"
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/argus_exam_agent"]

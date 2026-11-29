@@ -1,0 +1,157 @@
+# Trang tài liệu ARGUS (MkDocs + Material). Xây và xem thử:
+#   uvx --with-requirements docs/requirements.txt mkdocs serve        → http://127.0.0.1:8000
+#   uvx --with-requirements docs/requirements.txt mkdocs build --strict   (CI: lỗi liên kết = thất bại)
+site_name: ARGUS — Tài liệu
+site_description: Nền tảng liêm chính thi cử — cài đặt, vận hành, bảo mật, tuân thủ, đánh giá khoa học
+copyright: ARGUS 2.0.0 · mã nguồn AGPL-3.0 · tài liệu CC BY 4.0
+docs_dir: docs
+site_dir: site
+exclude_docs: |
+  requirements.txt
+
+theme:
+  name: material
+  language: vi
+  # Không tải phông từ Google Fonts: tài liệu đọc được trong mạng nội bộ không có Internet
+  font: false
+  icon:
+    logo: material/shield-check-outline
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: blue grey
+      accent: teal
+      toggle:
+        icon: material/weather-night
+        name: Giao diện tối
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: blue grey
+      accent: teal
+      toggle:
+        icon: material/weather-sunny
+        name: Giao diện sáng
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - navigation.indexes
+    - toc.follow
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.tabs.link
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - footnotes
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.snippets:
+      base_path: ["."]
+      check_paths: true
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+validation:
+  omitted_files: warn
+  absolute_links: info
+  unrecognized_links: warn
+  anchors: warn
+
+nav:
+  - Giới thiệu: index.md
+  - Kiến trúc:
+      - Tổng quan C4: architecture/index.md
+      - Quyết định kiến trúc (ADR):
+          - Danh mục: adr/README.md
+          - "ADR-0001 — Core là modular monolith": adr/0001-modular-monolith.md
+          - "ADR-0002 — Tách Edge Agent chạy cạnh camera": adr/0002-edge-agent.md
+          - "ADR-0003 — FastAPI thay Flask": adr/0003-fastapi.md
+          - "ADR-0004 — PostgreSQL 16 với Row-Level Security": adr/0004-postgresql.md
+          - "ADR-0005 — ONNX Runtime là runtime suy luận duy nhất": adr/0005-inference-runtime.md
+          - "ADR-0006 — Xem trực tiếp bằng WebRTC qua MediaMTX, khung phủ vẽ ở trình duyệt": adr/0006-webrtc-mediamtx.md
+          - "ADR-0007 — NATS JetStream trong Core; Edge ↔ Core qua HTTPS + mTLS": adr/0007-event-bus.md
+          - "ADR-0008 — Kho bằng chứng chuẩn S3 (SeaweedFS) truy cập bằng URL ký": adr/0008-object-storage.md
+          - "ADR-0009 — Console bằng Next.js + TypeScript + Tailwind + shadcn/ui": adr/0009-web-stack.md
+          - "ADR-0010 — OR-Tools CP-SAT cho xếp chỗ, mã đề và phân công giám thị": adr/0010-cp-sat.md
+          - "ADR-0011 — Valkey cho giới hạn tần suất": adr/0011-valkey.md
+          - "ADR-0012 — Chiến lược giấy phép mô hình; mã nguồn AGPL-3.0": adr/0012-model-licensing.md
+          - "ADR-0013 — Nhật ký kiểm toán chuỗi băm + gốc Merkle ký Ed25519 mỗi ngày": adr/0013-tamper-evident-audit.md
+          - "ADR-0014 — CA nội bộ tích hợp trong Core cho mTLS Edge ↔ Core": adr/0014-edge-mtls-ca.md
+          - "ADR-0015 — Biên bản PDF bằng reportlab với phông nhúng": adr/0015-pdf-reportlab.md
+          - "ADR-0016 — Chuyển động giao diện bằng CSS, không dùng GSAP": adr/0016-motion-css.md
+          - "ADR-0017 — Phân công giám thị lai · tham lam + cận dưới + CP-SAT": adr/0017-proctor-assignment-hybrid.md
+          - "ADR-0018 — Thi trên máy (CBT) bằng trang thi trình duyệt + tác tử Python": adr/0018-exam-client-browser.md
+          - "ADR-0019 — Mã hóa phong bì cho dữ liệu cá nhân, blind index, crypto-shredding": adr/0019-envelope-encryption.md
+          - "ADR-0020 — Hợp nhất bằng chứng log-odds; con người quyết định": adr/0020-human-in-the-loop-fusion.md
+          - "ADR-0021 — PWA giám thị: không Web Push qua Internet; ngoại tuyến": adr/0021-no-internet-push.md
+          - "ADR-0022 — Frame bus trong tiến trình; WebRTC qua MediaMTX; lệch giờ NTP": adr/0022-in-process-frame-bus.md
+          - "ADR-0023 — Thư viện giao diện trong Console thay Storybook": adr/0023-in-app-component-catalog.md
+          - "ADR-0024 — Tiếng Anh cho màn hình thí sinh; Console giữ tiếng Việt": adr/0024-i18n-candidate-surfaces.md
+  - Cài đặt:
+      - Yêu cầu hệ thống và mạng: install/requirements.md
+      - Máy chủ on-prem: install/onprem.md
+      - Edge Agent: install/edge.md
+  - Hướng dẫn sử dụng:
+      - Quản trị, điều phối, hội đồng: guides/admin.md
+      - Giám thị: guides/proctor.md
+  - Vận hành:
+      - Sao lưu và khôi phục: ops/backup-restore.md
+      - Độ tin cậy: ops/reliability.md
+  - Bảo mật:
+      - Mô hình mối đe dọa: security/threat-model.md
+      - OWASP ASVS L2: security/asvs-l2.md
+      - Kiểm thử xâm nhập: security/pentest-report.md
+      - mTLS Edge ↔ Core: security/mtls.md
+      - Chuỗi cung ứng phần mềm: security/supply-chain.md
+      - Chính sách báo lỗ hổng: security/policy.md
+  - Tuân thủ dữ liệu cá nhân:
+      - Tổng quan: compliance/README.md
+      - Đánh giá tác động (DPIA): compliance/dpia.md
+      - Thông báo xử lý dữ liệu: compliance/privacy-notice.md
+      - Mẫu đồng ý: compliance/consent-forms.md
+      - Quyền chủ thể dữ liệu: compliance/dsr-process.md
+      - Ứng phó sự cố lộ dữ liệu: compliance/breach-response.md
+  - Đánh giá khoa học:
+      - Tổng quan: evaluation/README.md
+      - Báo cáo đánh giá đợt 1: evaluation/report.md
+      - Hiệu năng và năng lực: evaluation/performance.md
+      - Bộ tối ưu CP-SAT: evaluation/optimizer.md
+      - Chất lượng phần mềm và kiểm thử: evaluation/quality.md
+      - Âm thanh: evaluation/audio.md
+      - Vô tuyến: evaluation/rf.md
+      - Watermark đề thi: evaluation/watermark.md
+  - Mô hình và dữ liệu:
+      - Pipeline hành vi: model-cards/argus-behavior-pipeline.md
+      - YOLO11 detect/pose: model-cards/yolo11-detect-pose.md
+      - Khuôn mặt YuNet + SFace: model-cards/face-yunet-sface.md
+      - Pipeline âm thanh: model-cards/audio-pipeline.md
+      - Giao thức thu thập dữ liệu: data/protocol.md
+      - Hướng dẫn gán nhãn: data/labeling-guide.md
+      - Datasheet ARGUS-EXAM v1: data/datasheet-argus-exam-v1.md
+  - Thí điểm (UAT):
+      - Kế hoạch thí điểm: pilot/plan.md
+      - Đơn đề nghị cho phép: pilot/permission-request.md
+      - Thư mời và phiếu đồng ý: pilot/consent.md
+      - Kịch bản nghiệm thu: pilot/uat-scenarios.md
+      - Bảng hỏi SUS: pilot/sus.md
+      - Mẫu báo cáo thí điểm: pilot/report-template.md
+  - Dự án:
+      - Kế hoạch nâng cấp ARGUS: KE_HOACH_NANG_CAP.md
+      - Kịch bản video demo: product/demo-video.md
+      - Bài viết kỹ thuật: articles/argus-ky-thuat.md
+      - Đóng góp và quy ước: contributing.md
+      - Nhật ký thay đổi: changelog.md

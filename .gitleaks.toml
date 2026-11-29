@@ -1,0 +1,10 @@
+# Cấu hình gitleaks: dùng bộ luật mặc định + loại trừ dương tính giả ĐÃ XÁC MINH (ghi lý do từng mục).
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Dương tính giả đã xác minh"
+regexes = [
+  # Tên hằng hành vi trong hợp đồng sự kiện (chứa chữ KEY), không phải khóa bí mật
+  '''V14_KEYSTROKE_ANOMALY''',
+]

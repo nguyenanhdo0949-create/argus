@@ -1,0 +1,94 @@
+# ═══════════════════════════════════════════════════════════
+#  ARGUS — hạ tầng phát triển (chạy trên laptop)
+#  Khởi động:  docker compose -f infra/compose/dev.yml --env-file .env up -d
+#  Mật khẩu mặc định chỉ dành cho máy phát triển — production dùng infra/compose/onprem.yml
+# ═══════════════════════════════════════════════════════════
+name: argus-dev
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: argus_owner
+      POSTGRES_PASSWORD: ${POSTGRES_OWNER_PASSWORD:-argus_owner_dev}
+      POSTGRES_DB: argus
+      ARGUS_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:-argus_app_dev}
+      TZ: UTC
+    ports: ["127.0.0.1:5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ../postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U argus_owner -d argus"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  valkey:
+    image: valkey/valkey:8-alpine
+    restart: unless-stopped
+    command: ["valkey-server", "--appendonly", "yes", "--requirepass", "${VALKEY_PASSWORD:-argus_valkey_dev}"]
+    ports: ["127.0.0.1:6379:6379"]
+    volumes: [valkeydata:/data]
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli -a $${VALKEY_PASSWORD:-argus_valkey_dev} ping | grep PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    environment:
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD:-argus_valkey_dev}
+
+  nats:
+    image: nats:2-alpine
+    restart: unless-stopped
+    command: ["-c", "/etc/nats/nats.conf"]
+    environment:
+      NATS_CORE_PASSWORD: ${NATS_CORE_PASSWORD:-argus_nats_dev}
+    ports: ["127.0.0.1:4222:4222", "127.0.0.1:8222:8222"]
+    volumes:
+      - ../nats/nats.conf:/etc/nats/nats.conf:ro
+      - natsdata:/data
+
+  s3:
+    image: chrislusf/seaweedfs:latest
+    restart: unless-stopped
+    command:
+      - server
+      - -dir=/data
+      - -s3
+      - -s3.config=/etc/seaweedfs/s3.json
+      - -ip.bind=0.0.0.0
+      - -master.volumeSizeLimitMB=512
+      - -volume.max=0
+    ports: ["127.0.0.1:8333:8333"]
+    volumes:
+      - s3data:/data
+      - ../seaweedfs/s3.dev.json:/etc/seaweedfs/s3.json:ro
+
+  mediamtx:
+    image: bluenviron/mediamtx:latest
+    restart: unless-stopped
+    environment:
+      # Địa chỉ ICE quảng bá cho WebRTC; thêm IP LAN của máy để điện thoại xem/phát được
+      MTX_WEBRTCADDITIONALHOSTS: ${MEDIAMTX_PUBLIC_HOSTS:-127.0.0.1}
+    ports:
+      - "8554:8554"       # RTSP (camera IP, ffmpeg đẩy luồng)
+      - "8889:8889"       # WebRTC WHIP/WHEP (trình duyệt)
+      - "8189:8189/udp"   # WebRTC media
+      - "127.0.0.1:9997:9997"  # Control API
+    volumes:
+      - ../mediamtx/mediamtx.yml:/mediamtx.yml:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports: ["127.0.0.1:8025:8025", "127.0.0.1:1025:1025"]
+
+volumes:
+  pgdata:
+  valkeydata:
+  natsdata:
+  s3data:

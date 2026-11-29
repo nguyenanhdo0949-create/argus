@@ -1,0 +1,238 @@
+# ═══════════════════════════════════════════════════════════
+#  CI — mỗi push lên main và mỗi pull request
+#  - Định dạng, lint, kiểu (mypy strict), kiểm thử Core trên PostgreSQL/Valkey/S3 thật, kiểm thử Edge,
+#    lint + kiểu + build Console, build trang tài liệu (--strict), quét bảo mật, build image.
+#  - Action ghim theo SHA commit (tag có thể bị đổi hướng); công cụ quét chạy bằng image ghim digest;
+#    quyền tối thiểu: contents: read, không job nào có token ghi.
+#  - Kiểm thử tích hợp Core dùng đúng hạ tầng dev (infra/compose/dev.yml) như trên máy phát triển.
+#  - ML (torch, ~2 GB) không chạy trong CI; chạy cục bộ: `uv run just test-ml`.
+#  Chạy tương đương trên máy: `uv run just ci`
+# ═══════════════════════════════════════════════════════════
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_VERSION: "0.13.9"
+  PYTHON_VERSION: "3.12"
+  NODE_VERSION: "24"
+  PNPM_VERSION: "12.4.1"
+  FORCE_COLOR: "1"
+
+jobs:
+  core:
+    name: Core — định dạng, lint, kiểu, kiểm thử
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Cài uv
+        run: python -m pip install "uv==$UV_VERSION"
+      - name: Hạ tầng kiểm thử (PostgreSQL có RLS, Valkey, S3)
+        run: docker compose -f infra/compose/dev.yml up -d --wait postgres valkey s3
+      - name: Môi trường Core
+        run: uv sync --frozen
+      - name: Định dạng + lint
+        run: |
+          uv run ruff format --check .
+          uv run ruff check .
+      - name: Kiểu (mypy strict — Core và Edge)
+        run: uv run just typecheck-py
+      - name: Kiểm thử (đơn vị + thuộc tính + tích hợp)
+        run: uv run pytest -q
+      - name: Nhật ký hạ tầng khi lỗi
+        if: failure()
+        run: docker compose -f infra/compose/dev.yml logs --tail 200 postgres s3
+
+  edge:
+    name: Edge — kiểm thử
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/edge-agent
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Cài uv
+        run: python -m pip install "uv==$UV_VERSION"
+      - name: Môi trường Edge (ONNX Runtime CPU trên Linux)
+        run: uv sync --frozen
+      - name: Kiểm thử
+        run: uv run pytest -q
+
+  web:
+    name: Console — lint, kiểu, build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: apps/web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm format:check
+      - run: pnpm typecheck
+      - run: pnpm build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+
+  e2e:
+    name: Console — đầu-cuối (Playwright, axe)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Cài uv
+        run: python -m pip install "uv==$UV_VERSION"
+      - name: Hạ tầng (PostgreSQL, Valkey, S3, NATS — như môi trường dev)
+        run: docker compose -f infra/compose/dev.yml up -d --wait postgres valkey s3 nats
+      - name: Môi trường Core (Core kiểm thử dựng CSDL argus_e2e từ dữ liệu trình diễn tổng hợp)
+        run: uv sync --frozen
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: apps/web/pnpm-lock.yaml
+      - name: Phụ thuộc Console
+        working-directory: apps/web
+        run: pnpm install --frozen-lockfile
+      - name: Kiểm thử e2e (Chrome có sẵn trên runner; ảnh chuẩn hình ảnh theo Windows ⇒ bỏ @visual)
+        working-directory: apps/web
+        run: pnpm test:e2e --grep-invert @visual
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: e2e-report
+          path: |
+            apps/web/e2e/.report
+            apps/web/e2e/.results
+          retention-days: 14
+
+  docs:
+    name: Tài liệu — build --strict
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - run: python -m pip install -r docs/requirements.txt
+      - run: mkdocs build --strict
+
+  security:
+    name: Bảo mật — bí mật, phụ thuộc, SAST, cấu hình
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # gitleaks quét TOÀN BỘ lịch sử
+          persist-credentials: false
+      - name: Bí mật trong toàn bộ lịch sử git (gitleaks)
+        run: >
+          docker run --rm -v "$PWD:/repo" -w /repo
+          zricethezav/gitleaks:v8.21.2@sha256:0e99e8821643ea5b235718642b93bb32486af9c8162c8b8731f7cbdc951a7f46
+          detect --source /repo --config /repo/.gitleaks.toml --redact --no-banner
+      - name: Lint workflow (actionlint)
+        run: >
+          docker run --rm -v "$PWD:/repo" -w /repo
+          rhysd/actionlint:1.7.4@sha256:82244e1db1c60d82c7792180a48dd0bcb838370bb589d53ff132503fc9485868
+          -color
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Cài uv
+        run: python -m pip install "uv==$UV_VERSION"
+      - name: Lỗ hổng phụ thuộc Python (pip-audit — Core và Edge)
+        run: |
+          uv export --frozen --no-dev --no-emit-workspace --no-emit-local --format requirements-txt -q -o "$RUNNER_TEMP/core.txt"
+          uv export --frozen --no-dev --no-emit-workspace --no-emit-local --format requirements-txt -q --project apps/edge-agent -o "$RUNNER_TEMP/edge.txt"
+          # Core và Edge là hai môi trường riêng (có thể ghim khác phiên bản) ⇒ kiểm từng tệp; --disable-pip: theo băm trong lockfile
+          for f in core edge; do
+            uvx --from "pip-audit==2.10.1" pip-audit --progress-spinner off --disable-pip -r "$RUNNER_TEMP/$f.txt"
+          done
+      - name: SAST Python (Bandit, mức Medium trở lên)
+        run: >
+          uvx --from "bandit==1.9.4" bandit -q -r apps/api/src apps/edge-agent/src apps/exam-agent/src packages
+          -x "*/tests/*" -ll
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - name: Lỗ hổng phụ thuộc web (pnpm audit, production)
+        working-directory: apps/web
+        run: pnpm audit --prod --audit-level high
+      - name: Cấu hình Dockerfile/IaC (Trivy, HIGH/CRITICAL)
+        run: >
+          docker run --rm -v "$PWD:/src:ro"
+          aquasec/trivy:0.58.1@sha256:ab70a02200597efa04748f210f793936eb647cbcdb0ea69cc30b226d6f5a22c7
+          config -q --severity HIGH,CRITICAL --exit-code 1
+          --skip-dirs "**/node_modules" --skip-dirs "**/.venv" /src
+
+  images:
+    name: Build image (không đẩy)
+    # Tốn phút chạy nhất ⇒ chỉ trên main và khi chạy tay; PR đã có build Console + kiểm thử
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Core API
+        run: docker build -f apps/api/Dockerfile -t localhost/argus/api:ci .
+      - name: Console web
+        run: docker build -t localhost/argus/web:ci apps/web
+      - name: Edge (CPU)
+        run: docker build -f apps/edge-agent/Dockerfile --target cpu -t localhost/argus/edge:ci .
+      - name: Kiểm tra image chạy với người dùng không phải root
+        run: |
+          for i in api web edge; do
+            u=$(docker image inspect "localhost/argus/$i:ci" --format '{{.Config.User}}')
+            echo "$i: User=$u"
+            if [ -z "$u" ] || [ "$u" = "root" ] || [ "$u" = "0" ]; then echo "::error::$i chạy bằng root"; exit 1; fi
+          done

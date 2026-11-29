@@ -1,0 +1,135 @@
+import { defineMessages } from "@/lib/i18n"
+
+/** Chuỗi giao diện trang thi trên máy (P3.2). Thông báo lỗi do Core trả về giữ nguyên tiếng Việt. */
+export const EXAM = defineMessages(
+  {
+    language: "Ngôn ngữ",
+    noTokenTitle: "Chưa có đường dẫn vào bài thi",
+    noTokenBody:
+      "Mở đúng đường dẫn hoặc quét mã QR do giám thị cung cấp sau khi bạn điểm danh. Mỗi đường dẫn chỉ dùng cho một thí sinh.",
+    loading: "Đang tải thông tin bài thi…",
+    openErrorTitle: "Không mở được bài thi",
+    openErrorBody:
+      "{error}. Đường dẫn có thể đã hết hạn — hãy báo giám thị để được cấp lại.",
+    submittedTitle: "Đã nộp bài",
+    submittedBody:
+      "Bài của thí sinh {code} đã được ghi nhận lúc {time} với {answered}/{total} câu đã trả lời. Bạn có thể rời khỏi máy theo hướng dẫn của giám thị.",
+    briefMeta: "Ca {session} · Phòng {room} · Ghế {seat}",
+    variant: " · Mã đề {variant}",
+    candidateNo: "SBD {code}",
+    seatLabel: "Ghế {seat}",
+    checks: "Kiểm tra trước giờ thi",
+    checkFullscreen: "Chế độ toàn màn hình",
+    fullscreenOk: "Trình duyệt hỗ trợ",
+    fullscreenNo: "Trình duyệt không hỗ trợ — báo giám thị",
+    checkScreens: "Một màn hình",
+    screensUnknown: "Trình duyệt không cho biết",
+    screensExtended: "Có màn hình phụ — hãy tháo ra",
+    screensOk: "Không có màn hình phụ",
+    checkConnection: "Kết nối hội đồng thi",
+    connectionOk: "Đã xác thực thí sinh",
+    recordedTitle: "Trong giờ thi, hệ thống ghi nhận",
+    recorded1:
+      "Thoát chế độ toàn màn hình, chuyển sang cửa sổ hoặc thẻ khác, và thời gian rời bài thi.",
+    recorded2:
+      "Dán khối văn bản lớn, phím chụp màn hình, việc cắm thêm màn hình.",
+    recorded3:
+      "Nhịp gõ phím ở dạng thống kê thời gian — không ghi lại bạn gõ phím nào.",
+    recordedNote:
+      "Hệ thống không chụp màn hình và không quyết định vi phạm; mọi ghi nhận được giám thị xem xét theo quy chế thi. Bài làm được lưu tự động sau mỗi lần chọn đáp án.",
+    start: "Bắt đầu làm bài",
+    started: "Ca thi đã bắt đầu.",
+    startsIn: "Ca thi bắt đầu sau {time} — nút sẽ mở khi giám thị bắt đầu ca.",
+    waitingStart: "Đang chờ giám thị bắt đầu ca thi…",
+    saving: "Đang lưu…",
+    saveFailed: "Chưa lưu được — đang thử lại",
+    savedAt: "Đã lưu {time}",
+    noChanges: "Chưa có thay đổi",
+    sheet: "Phiếu trả lời",
+    chosen: "{done}/{total} câu đã chọn",
+    questions: "Các câu hỏi — phím A–D chọn đáp án, mũi tên chuyển câu",
+    question: "Câu {n}",
+    shortcuts: "Phím tắt:",
+    shortcutChoose: "chọn đáp án",
+    shortcutMove: "chuyển câu",
+    shortcutClear: "bỏ chọn",
+    offline: "Mất kết nối — bài vẫn giữ trên máy, sẽ gửi khi có mạng",
+    submit: "Nộp bài",
+    confirmTitle: "Nộp bài?",
+    confirmChosen: "Bạn đã chọn {done}/{total} câu",
+    confirmBlank: ", còn {n} câu bỏ trống",
+    confirmFinal: ". Sau khi nộp sẽ không sửa được nữa.",
+    keepWorking: "Làm tiếp",
+    fullscreenLeftTitle: "Bạn đã rời chế độ toàn màn hình",
+    fullscreenLeftBody:
+      "Việc này đã được ghi nhận cùng thời gian rời bài. Quay lại để tiếp tục làm bài; bài làm của bạn vẫn được giữ nguyên.",
+    backToFullscreen: "Quay lại toàn màn hình",
+    timeLeft: "Thời gian còn lại",
+  },
+  {
+    language: "Language",
+    noTokenTitle: "No exam link yet",
+    noTokenBody:
+      "Open the exact link or scan the QR code the proctor gives you after check-in. Each link is for one candidate only.",
+    loading: "Loading exam information…",
+    openErrorTitle: "Cannot open the exam",
+    openErrorBody:
+      "{error}. The link may have expired — ask the proctor for a new one.",
+    submittedTitle: "Exam submitted",
+    submittedBody:
+      "The answers of candidate {code} were recorded at {time} with {answered}/{total} questions answered. You may leave the computer as instructed by the proctor.",
+    briefMeta: "Session {session} · Room {room} · Seat {seat}",
+    variant: " · Paper {variant}",
+    candidateNo: "Candidate no. {code}",
+    seatLabel: "Seat {seat}",
+    checks: "Pre-exam checks",
+    checkFullscreen: "Full-screen mode",
+    fullscreenOk: "Supported by this browser",
+    fullscreenNo: "Not supported by this browser — tell the proctor",
+    checkScreens: "Single screen",
+    screensUnknown: "The browser does not report this",
+    screensExtended: "An extra screen is connected — please unplug it",
+    screensOk: "No extra screen",
+    checkConnection: "Connection to the exam board",
+    connectionOk: "Candidate verified",
+    recordedTitle: "During the exam, the system records",
+    recorded1:
+      "Leaving full-screen mode, switching to another window or tab, and how long you were away.",
+    recorded2:
+      "Pasting large blocks of text, the Print Screen key, and plugging in an extra screen.",
+    recorded3:
+      "Typing rhythm as timing statistics only — the keys you press are not recorded.",
+    recordedNote:
+      "The system does not take screenshots and does not decide on violations; every record is reviewed by proctors under the exam regulations. Your answers are saved automatically after each choice.",
+    start: "Start the exam",
+    started: "The session has started.",
+    startsIn:
+      "The session starts in {time} — the button opens when the proctor starts the session.",
+    waitingStart: "Waiting for the proctor to start the session…",
+    saving: "Saving…",
+    saveFailed: "Not saved yet — retrying",
+    savedAt: "Saved at {time}",
+    noChanges: "No changes yet",
+    sheet: "Answer sheet",
+    chosen: "{done}/{total} answered",
+    questions: "Questions — keys A–D choose an answer, arrow keys move",
+    question: "Question {n}",
+    shortcuts: "Shortcuts:",
+    shortcutChoose: "choose an answer",
+    shortcutMove: "move",
+    shortcutClear: "clear",
+    offline:
+      "Connection lost — your answers stay on this computer and are sent when the network returns",
+    submit: "Submit",
+    confirmTitle: "Submit your answers?",
+    confirmChosen: "You have answered {done}/{total} questions",
+    confirmBlank: ", {n} left blank",
+    confirmFinal: ". You cannot change them after submitting.",
+    keepWorking: "Keep working",
+    fullscreenLeftTitle: "You left full-screen mode",
+    fullscreenLeftBody:
+      "This has been recorded with the time you were away. Go back to continue; your answers are kept.",
+    backToFullscreen: "Back to full screen",
+    timeLeft: "Time left",
+  }
+)

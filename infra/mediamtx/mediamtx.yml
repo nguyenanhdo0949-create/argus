@@ -1,0 +1,35 @@
+# MediaMTX — trung tâm media của phòng thi (ADR-006)
+# Camera IP/ffmpeg đẩy RTSP vào; Edge Agent đọc RTSP; trình duyệt xem bằng WebRTC (WHEP).
+# Mọi quyền đọc/ghi được Core kiểm tra qua callback HTTP (token ngắn hạn theo phạm vi).
+logLevel: info
+
+api: yes
+apiAddress: :9997
+
+rtsp: yes
+rtspAddress: :8554
+rtspTransports: [tcp]
+
+webrtc: yes
+webrtcAddress: :8889
+webrtcLocalUDPAddress: :8189
+webrtcAllowOrigins: ['*']
+
+hls: no
+rtmp: no
+srt: no
+moq: no   # MediaMTX ≥ 1.21 bật mặc định Media-over-QUIC (cổng 8892/8893) — ARGUS không dùng
+
+authMethod: http
+authHTTPAddress: http://host.docker.internal:8000/api/v1/media/auth
+authHTTPExclude:
+  - action: api
+  - action: metrics
+  - action: pprof
+
+pathDefaults:
+  # Không ghi hình ở MediaMTX — Recorder của Edge Agent chịu trách nhiệm (có băm SHA-256)
+  record: no
+
+paths:
+  all_others:

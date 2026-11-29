@@ -1,0 +1,29 @@
+# https://editorconfig.org — khớp .gitattributes (LF, trừ script Windows) và ruff/prettier
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+[*.py]
+indent_size = 4
+max_line_length = 100
+
+[*.{md,mdx}]
+trim_trailing_whitespace = false # hai dấu cách cuối dòng = xuống dòng trong Markdown
+
+[{justfile,*.just}]
+indent_size = 4
+
+[*.{ps1,psm1,bat,cmd}]
+end_of_line = crlf
+
+[*.{c,cpp,h,ino}]
+indent_size = 4
+
+[Makefile]
+indent_style = tab

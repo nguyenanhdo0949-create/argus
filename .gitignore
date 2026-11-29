@@ -59,9 +59,15 @@ secrets.py
 # ── Dữ liệu người thật & dữ liệu runtime (KHÔNG commit) ──
 violations/
 face_db/
-reports/
-recordings/
-evidence/
+# Thư mục dữ liệu runtime — NEO đúng vị trí, không dùng mẫu chung (mẫu `reports/` từng nuốt mã nguồn
+# apps/web/**/reports/ ⇒ git không commit và Tailwind v4 không quét được lớp CSS)
+/reports/
+legacy/**/reports/
+ml/reports/
+/recordings/
+legacy/**/recordings/
+/evidence/
+legacy/**/evidence/
 *.db
 *.db-shm
 *.db-wal
@@ -89,5 +95,25 @@ mlruns/
 *.ts
 !apps/web/**/*.ts
 !packages/**/*.ts
-models/
+# Thư mục trọng số ở GỐC repo (neo bằng "/" — mẫu "models/" trần từng nuốt cả mã nguồn
+# apps/api/src/argus_api/db/models). Giữ manifest.json: mã băm nguồn gốc mô hình để kiểm chứng tải về.
+/models/*
+!/models/manifest.json
 *.cache
+
+# Dữ liệu chạy cục bộ của Edge/E2E (video, bằng chứng, SQLite) — không bao giờ commit
+var/
+
+# Bộ dữ liệu công khai do ultralytics tải về (coco8/coco128) — không commit
+/datasets/
+
+# Âm thanh thô là dữ liệu nhóm C4 (giọng nói) — không bao giờ commit bản ghi
+*.wav
+*.flac
+*.opus
+
+# Bản cài on-prem: root CA nội bộ xuất ra lúc cài (riêng từng bản cài)
+/deploy/onprem/argus-root-ca.crt
+
+# Trang tài liệu MkDocs (build ra site/)
+/site/

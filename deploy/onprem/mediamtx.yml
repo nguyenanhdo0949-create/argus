@@ -1,0 +1,41 @@
+# ═══════════════════════════════════════════════════════════
+#  MediaMTX — trung tâm media của bản cài on-prem (ADR-006)
+#  Camera IP/Edge đẩy RTSP vào :8554; trình duyệt xem bằng WebRTC (WHEP) qua Caddy: https://<miền>/media/...
+#  Mọi quyền đọc/ghi do Core quyết định qua hook HTTP (token ngắn hạn theo đúng path, Edge dùng khóa API).
+#  Các giá trị phụ thuộc bản cài (địa chỉ hook kèm bí mật, host ICE, cổng UDP, origin) đặt qua biến MTX_* trong
+#  compose.yml — tệp này không chứa bí mật.
+# ═══════════════════════════════════════════════════════════
+logLevel: info
+
+# Không mở API điều khiển, metrics, pprof, playback — không dịch vụ nào của ARGUS dùng tới
+api: no
+metrics: no
+pprof: no
+playback: no
+
+rtsp: yes
+rtspAddress: :8554
+rtspTransports: [tcp]
+
+webrtc: yes
+webrtcAddress: :8889
+webrtcLocalUDPAddress: :8189
+# Chỉ quảng bá các host khai báo (MTX_WEBRTCADDITIONALHOSTS) — IP nội bộ của container vô nghĩa với máy giám thị
+webrtcIPsFromInterfaces: no
+webrtcAllowOrigins: []
+
+hls: no
+rtmp: no
+srt: no
+moq: no
+
+authMethod: http
+authHTTPAddress: http://api:8000/api/v1/media/auth
+authHTTPExclude: []
+
+pathDefaults:
+  # Không ghi hình ở MediaMTX — Recorder của Edge Agent chịu trách nhiệm (có băm SHA-256, chuỗi lưu giữ)
+  record: no
+
+paths:
+  all_others:
