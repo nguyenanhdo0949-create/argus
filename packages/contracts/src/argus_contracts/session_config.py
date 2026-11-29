@@ -9,14 +9,15 @@ from __future__ import annotations
 from typing import Annotated
 from uuid import UUID
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, ConfigDict, Field
 
+from argus_contracts.base import ApiModel
 from argus_contracts.policy import PolicyProfile
 
 Point2D = Annotated[list[float], Field(min_length=2, max_length=2)]
 
 
-class SeatConfig(BaseModel):
+class SeatConfig(ApiModel):
     model_config = ConfigDict(extra="forbid")
 
     seat_id: UUID
@@ -31,7 +32,7 @@ class SeatConfig(BaseModel):
     accommodation: dict[str, float] = Field(default_factory=dict)
 
 
-class CameraConfig(BaseModel):
+class CameraConfig(ApiModel):
     model_config = ConfigDict(extra="forbid")
 
     camera_id: str
@@ -48,7 +49,7 @@ class CameraConfig(BaseModel):
     seat_ids: list[UUID] = Field(default_factory=list)
 
 
-class EdgeSessionConfig(BaseModel):
+class EdgeSessionConfig(ApiModel):
     model_config = ConfigDict(extra="forbid")
 
     session_id: UUID

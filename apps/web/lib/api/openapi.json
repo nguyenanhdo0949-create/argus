@@ -27,6 +27,16 @@
         }
        }
       }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
      }
     }
    }
@@ -68,11 +78,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -109,11 +129,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -138,6 +168,16 @@
         }
        }
       }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
      }
     }
    }
@@ -152,6 +192,16 @@
     "responses": {
      "204": {
       "description": "Successful Response"
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
      }
     }
    }
@@ -173,6 +223,16 @@
         }
        }
       }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
      }
     }
    }
@@ -191,6 +251,16 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/MfaSetupOut"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -220,11 +290,21 @@
       "description": "Successful Response"
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -254,11 +334,21 @@
       "description": "Successful Response"
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -280,6 +370,16 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/OrgOut"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -314,11 +414,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -345,6 +455,16 @@
          },
          "type": "array",
          "title": "Response List Users Api V1 Admin Users Get"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -379,11 +499,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -432,11 +562,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -485,11 +625,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -538,11 +688,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -581,11 +741,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -624,11 +794,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -667,11 +847,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -697,6 +887,16 @@
          },
          "type": "object",
          "title": "Response Get Retention Api V1 Admin Retention Get"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -735,11 +935,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -765,6 +975,16 @@
          },
          "type": "array",
          "title": "Response List Sites Api V1 Sites Get"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -799,11 +1019,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -853,11 +1083,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -892,11 +1132,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -935,11 +1185,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -993,11 +1253,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -1040,11 +1310,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -1093,11 +1373,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -1149,11 +1439,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -1203,11 +1503,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -1242,11 +1552,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -1296,11 +1616,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -1326,6 +1656,16 @@
          },
          "type": "array",
          "title": "Response List Edges Api V1 Edge Nodes Get"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -1361,11 +1701,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -1404,11 +1754,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -1457,11 +1817,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -1567,11 +1937,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -1606,11 +1986,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -1649,11 +2039,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -1700,11 +2100,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -1755,11 +2165,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -1788,6 +2208,16 @@
          },
          "type": "object",
          "title": "Response Consent Texts Api V1 Candidates Consent Texts Current Get"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -1829,11 +2259,21 @@
       "description": "Successful Response"
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -1882,11 +2322,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -1918,11 +2368,21 @@
       "description": "Successful Response"
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -1960,11 +2420,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -1990,6 +2460,16 @@
          },
          "type": "array",
          "title": "Response List Policies Api V1 Policy Profiles Get"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -2025,11 +2505,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -2068,11 +2558,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -2098,6 +2598,16 @@
          },
          "type": "array",
          "title": "Response List Exams Api V1 Exams Get"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -2132,11 +2642,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -2179,11 +2699,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -2237,11 +2767,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -2290,11 +2830,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -2360,11 +2910,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -2403,11 +2963,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -2457,11 +3027,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -2510,11 +3090,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -2564,11 +3154,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -2609,11 +3209,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -2651,11 +3261,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -2708,11 +3328,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -2754,11 +3384,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -2810,11 +3450,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -2863,11 +3513,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -2916,11 +3576,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -2974,11 +3644,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -3020,11 +3700,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -3061,11 +3751,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -3103,11 +3803,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -3134,6 +3844,16 @@
          },
          "type": "array",
          "title": "Response Config Api V1 Edge Config Get"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -3172,11 +3892,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -3213,11 +3943,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -3251,11 +3991,21 @@
       "description": "Successful Response"
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -3285,11 +4035,21 @@
       "description": "Successful Response"
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -3326,11 +4086,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -3370,11 +4140,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -3411,11 +4191,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -3439,6 +4229,16 @@
          "additionalProperties": true,
          "type": "object",
          "title": "Response Whoami Api V1 Edge Whoami Get"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -3573,11 +4373,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -3628,11 +4438,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -3671,11 +4491,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -3724,11 +4554,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -3778,11 +4618,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -3831,11 +4681,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -3889,11 +4749,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -3952,11 +4822,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -3993,11 +4873,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -4047,11 +4937,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -4093,11 +4993,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -4141,11 +5051,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -4185,11 +5105,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -4227,11 +5157,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -4280,11 +5220,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -4334,11 +5284,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -4389,11 +5349,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -4434,11 +5404,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -4480,11 +5460,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -4526,11 +5516,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -4604,7 +5604,9 @@
       "schema": {
        "anyOf": [
         {
-         "type": "integer"
+         "type": "integer",
+         "maximum": 9223372036854775807,
+         "minimum": 1
         },
         {
          "type": "null"
@@ -4643,11 +5645,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -4674,6 +5686,16 @@
         }
        }
       }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
      }
     }
    }
@@ -4697,6 +5719,16 @@
          },
          "type": "object",
          "title": "Response Public Key Api V1 Audit Public Key Get"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -4735,11 +5767,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -4781,11 +5823,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -4836,11 +5888,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -4881,11 +5943,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -4907,6 +5979,16 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/ExamClientMe"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -4944,11 +6026,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -4986,11 +6078,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -5027,11 +6129,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -5078,11 +6190,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -5131,11 +6253,21 @@
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Dữ liệu không hợp lệ",
       "content": {
-       "application/json": {
+       "application/problem+json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Lỗi (RFC 9457 Problem Details)",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
         }
        }
       }
@@ -5575,6 +6707,8 @@
      },
      "yaw_deg": {
       "type": "number",
+      "maximum": 360.0,
+      "minimum": -360.0,
       "title": "Yaw Deg",
       "default": 90.0
      }
@@ -5632,7 +6766,9 @@
     "properties": {
      "px": {
       "items": {
-       "type": "number"
+       "type": "number",
+       "maximum": 20000.0,
+       "minimum": -20000.0
       },
       "type": "array",
       "maxItems": 2,
@@ -5642,7 +6778,9 @@
      },
      "room_m": {
       "items": {
-       "type": "number"
+       "type": "number",
+       "maximum": 1000.0,
+       "minimum": -1000.0
       },
       "type": "array",
       "maxItems": 2,
@@ -6266,14 +7404,20 @@
     "properties": {
      "x_m": {
       "type": "number",
+      "maximum": 1000.0,
+      "minimum": -1000.0,
       "title": "X M"
      },
      "y_m": {
       "type": "number",
+      "maximum": 1000.0,
+      "minimum": -1000.0,
       "title": "Y M"
      },
      "yaw_deg": {
       "type": "number",
+      "maximum": 360.0,
+      "minimum": -360.0,
       "title": "Yaw Deg",
       "default": 90.0
      },
@@ -7676,19 +8820,6 @@
      "scope_id"
     ],
     "title": "GrantOut"
-   },
-   "HTTPValidationError": {
-    "properties": {
-     "detail": {
-      "items": {
-       "$ref": "#/components/schemas/ValidationError"
-      },
-      "type": "array",
-      "title": "Detail"
-     }
-    },
-    "type": "object",
-    "title": "HTTPValidationError"
    },
    "ImportReport": {
     "properties": {
@@ -10541,46 +11672,6 @@
     "type": "object",
     "title": "UserPatch"
    },
-   "ValidationError": {
-    "properties": {
-     "loc": {
-      "items": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "integer"
-        }
-       ]
-      },
-      "type": "array",
-      "title": "Location"
-     },
-     "msg": {
-      "type": "string",
-      "title": "Message"
-     },
-     "type": {
-      "type": "string",
-      "title": "Error Type"
-     },
-     "input": {
-      "title": "Input"
-     },
-     "ctx": {
-      "type": "object",
-      "title": "Context"
-     }
-    },
-    "type": "object",
-    "required": [
-     "loc",
-     "msg",
-     "type"
-    ],
-    "title": "ValidationError"
-   },
    "VariantGenIn": {
     "properties": {
      "count": {
@@ -10741,6 +11832,70 @@
      "threshold"
     ],
     "title": "VerifyFaceOut"
+   },
+   "Problem": {
+    "title": "Problem",
+    "description": "Lỗi theo RFC 9457 (Problem Details). `errors` chỉ có ở lỗi kiểm tra dữ liệu (422).",
+    "type": "object",
+    "required": [
+     "type",
+     "title",
+     "status",
+     "detail",
+     "instance"
+    ],
+    "properties": {
+     "type": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "status": {
+      "type": "integer"
+     },
+     "detail": {
+      "type": "string"
+     },
+     "instance": {
+      "type": "string"
+     },
+     "request_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "errors": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": [
+        "loc",
+        "msg",
+        "type"
+       ],
+       "properties": {
+        "loc": {
+         "type": "array",
+         "items": {
+          "type": [
+           "string",
+           "integer"
+          ]
+         }
+        },
+        "msg": {
+         "type": "string"
+        },
+        "type": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    },
+    "additionalProperties": true
    }
   }
  }

@@ -8,8 +8,9 @@ import uuid
 from typing import Any, Literal
 
 from argus_contracts import Role
+from argus_contracts.base import ApiModel
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import EmailStr, Field
 from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
@@ -52,7 +53,7 @@ class OrgOut(Out):
     settings: dict[str, Any]
 
 
-class OrgPatch(BaseModel):
+class OrgPatch(ApiModel):
     name: str | None = Field(default=None, max_length=200)
     timezone: str | None = Field(default=None, max_length=64)
 
@@ -81,13 +82,13 @@ async def patch_org(
         return org
 
 
-class GrantIn(BaseModel):
+class GrantIn(ApiModel):
     role: Role
     scope_type: Literal["org", "site"] = "org"
     scope_id: uuid.UUID | None = None
 
 
-class UserIn(BaseModel):
+class UserIn(ApiModel):
     username: str = Field(min_length=2, max_length=64, pattern=r"^[a-z0-9._-]+$")
     full_name: str = Field(min_length=2, max_length=200)
     email: EmailStr | None = None
@@ -114,7 +115,7 @@ class UserCreated(UserOut):
     temporary_password: str | None = None
 
 
-class UserPatch(BaseModel):
+class UserPatch(ApiModel):
     full_name: str | None = Field(default=None, max_length=200)
     email: EmailStr | None = None
     is_active: bool | None = None
@@ -321,7 +322,7 @@ async def reset_mfa(
         return await _user_out(s, u)
 
 
-class RetentionIn(BaseModel):
+class RetentionIn(ApiModel):
     policies: dict[str, int] = Field(description="Số ngày lưu cho từng lớp dữ liệu")
 
 

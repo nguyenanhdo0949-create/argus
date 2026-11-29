@@ -6,6 +6,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any, TypeVar
 
+from argus_contracts.base import ApiModel
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -28,7 +29,7 @@ def found[T](obj: T | None, what: str = "Đối tượng") -> T:
     return obj
 
 
-class Out(BaseModel):
+class Out(ApiModel):
     model_config = ConfigDict(from_attributes=True)
 
 

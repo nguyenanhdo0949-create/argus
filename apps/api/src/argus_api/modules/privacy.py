@@ -19,9 +19,10 @@ from datetime import UTC, datetime
 from typing import Any
 
 from argus_contracts import IncidentStatus
+from argus_contracts.base import ApiModel
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
-from pydantic import BaseModel, Field
+from pydantic import Field
 from sqlalchemy import delete, func, or_, select, update
 
 from argus_api.container import Container
@@ -347,7 +348,7 @@ async def data_export(
     )
 
 
-class SubjectOut(BaseModel):
+class SubjectOut(ApiModel):
     id: uuid.UUID
     code: str
     is_active: bool
@@ -414,14 +415,14 @@ async def find_subject(
         return out
 
 
-class EraseIn(BaseModel):
+class EraseIn(ApiModel):
     request_ref: str = Field(
         min_length=2, max_length=64, description="Số hồ sơ yêu cầu của chủ thể dữ liệu"
     )
     reason: str = Field(min_length=5, max_length=500)
 
 
-class EraseOut(BaseModel):
+class EraseOut(ApiModel):
     certificate_id: uuid.UUID
     erased: dict[str, int]
     retained: list[str]

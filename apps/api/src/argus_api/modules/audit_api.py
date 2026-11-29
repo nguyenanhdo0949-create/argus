@@ -21,7 +21,7 @@ async def list_audit(
     action: str | None = Query(default=None, max_length=64),
     actor_id: str | None = Query(default=None, max_length=64),
     target_id: str | None = Query(default=None, max_length=64),
-    before_seq: int | None = None,
+    before_seq: int | None = Query(default=None, ge=1, le=2**63 - 1),  # seq là BIGINT
     limit: int = Query(100, ge=1, le=1000),
     p: Principal = Depends(require(Perm.AUDIT_READ)),
     c: Container = Depends(get_container),

@@ -6,6 +6,7 @@ import time
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from urllib.parse import unquote_plus
 
 import structlog
 from fastapi import FastAPI, Request, Response
@@ -13,7 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
 from argus_api.container import Container
-from argus_api.errors import install_error_handlers
+from argus_api.errors import install_error_handlers, problem_response
 from argus_api.logging import configure_logging
 from argus_api.modules import (
     admin,
@@ -74,6 +75,9 @@ async def _check_pool_budget(c: Container) -> None:
         )
 
 
+_NUL = chr(0)
+
+
 def create_app(settings: Settings | None = None, container: Container | None = None) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.env)
@@ -112,8 +116,19 @@ def create_app(settings: Settings | None = None, container: Container | None = N
         request.state.request_id = rid
         structlog.contextvars.bind_contextvars(request_id=rid)
         started = time.perf_counter()
+        response: Response
         try:
-            response = await call_next(request)
+            if _NUL in unquote_plus(request.url.path) or _NUL in unquote_plus(request.url.query):
+                # %00 trong đường dẫn/tham số: PostgreSQL không lưu được NUL ⇒ từ chối sớm (fuzz Schemathesis)
+                response = problem_response(
+                    422,
+                    "invalid_value",
+                    "Giá trị không hợp lệ",
+                    "Đường dẫn hoặc tham số chứa ký tự NUL",
+                    request,
+                )
+            else:
+                response = await call_next(request)
         finally:
             structlog.contextvars.unbind_contextvars("request_id")
         response.headers["X-Request-ID"] = rid

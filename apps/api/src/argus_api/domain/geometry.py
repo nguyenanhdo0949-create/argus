@@ -53,15 +53,20 @@ def fit_homography(src: Arr, dst: Arr) -> Arr:
 
 
 def apply_homography(h: Arr, pts: Arr) -> Arr:
+    """Chiếu điểm qua homography. Điểm nằm trên đường chân trời (w = 0) cho ±inf/NaN — bên gọi tự kiểm."""
     pts = np.asarray(pts, dtype=np.float64)
     ph = (h @ np.c_[pts, np.ones(len(pts))].T).T
-    out: Arr = ph[:, :2] / ph[:, 2:3]
+    with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+        out: Arr = ph[:, :2] / ph[:, 2:3]
     return out
 
 
 def reprojection_rmse(h: Arr, src: Arr, dst: Arr) -> float:
+    """Sai số chiếu lại (mét). Hiệu chuẩn suy biến ⇒ +inf (KHÔNG trả NaN: so sánh NaN > ngưỡng luôn sai)."""
     err = apply_homography(h, src) - np.asarray(dst, dtype=np.float64)
-    return float(np.sqrt((err**2).sum(axis=1).mean()))
+    with np.errstate(over="ignore", invalid="ignore"):
+        rmse = float(np.sqrt((err**2).sum(axis=1).mean()))
+    return rmse if math.isfinite(rmse) else math.inf
 
 
 def dori_level(ppm: float) -> str:

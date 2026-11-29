@@ -7,9 +7,10 @@ from datetime import timedelta
 from typing import Literal
 
 from argus_contracts import Role
+from argus_contracts.base import ApiModel
 from argus_contracts.ids import uuid7
 from fastapi import APIRouter, Depends, Request, Response
-from pydantic import BaseModel, Field
+from pydantic import Field
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -29,19 +30,19 @@ COOKIE_PATH = "/api/v1/auth"
 LOGIN_WINDOW_S = 900
 
 
-class LoginIn(BaseModel):
+class LoginIn(ApiModel):
     org_code: str = Field(min_length=2, max_length=32)
     username: str = Field(min_length=2, max_length=64)
     password: str = Field(min_length=1, max_length=256)
 
 
-class GrantOut(BaseModel):
+class GrantOut(ApiModel):
     role: Role
     scope_type: str
     scope_id: uuid.UUID | None
 
 
-class MeOut(BaseModel):
+class MeOut(ApiModel):
     id: uuid.UUID
     org_id: uuid.UUID
     org_code: str
@@ -57,33 +58,33 @@ class MeOut(BaseModel):
     permissions: list[str]
 
 
-class TokenOut(BaseModel):
+class TokenOut(ApiModel):
     access_token: str
     token_type: Literal["bearer"] = "bearer"  # noqa: S105 — tên loại token, không phải mật khẩu
     expires_in: int
     user: MeOut
 
 
-class MfaRequiredOut(BaseModel):
+class MfaRequiredOut(ApiModel):
     mfa_required: Literal[True] = True
     mfa_token: str
 
 
-class MfaVerifyIn(BaseModel):
+class MfaVerifyIn(ApiModel):
     mfa_token: str
     code: str = Field(min_length=6, max_length=8)
 
 
-class MfaSetupOut(BaseModel):
+class MfaSetupOut(ApiModel):
     secret: str
     otpauth_uri: str
 
 
-class CodeIn(BaseModel):
+class CodeIn(ApiModel):
     code: str = Field(min_length=6, max_length=8)
 
 
-class PasswordChangeIn(BaseModel):
+class PasswordChangeIn(ApiModel):
     current_password: str = Field(max_length=256)
     new_password: str = Field(min_length=10, max_length=256)
 

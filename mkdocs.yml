@@ -126,6 +126,7 @@ nav:
       - Báo cáo đánh giá đợt 1: evaluation/report.md
       - Hiệu năng và năng lực: evaluation/performance.md
       - Bộ tối ưu CP-SAT: evaluation/optimizer.md
+      - Chất lượng phần mềm và kiểm thử: evaluation/quality.md
       - Âm thanh: evaluation/audio.md
       - Vô tuyến: evaluation/rf.md
       - Watermark đề thi: evaluation/watermark.md

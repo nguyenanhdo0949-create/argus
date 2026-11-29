@@ -14,10 +14,11 @@ from datetime import datetime
 from typing import Any, Literal
 
 from argus_contracts import BEHAVIOR_META, Behavior, IncidentStatus, Severity
+from argus_contracts.base import ApiModel
 from argus_contracts.ids import uuid7
 from fastapi import APIRouter, Depends, File, Query, UploadFile
 from fastapi.responses import Response
-from pydantic import BaseModel, Field
+from pydantic import Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -52,7 +53,7 @@ from argus_api.services.pdf import MinutesData, render_minutes
 router = APIRouter(prefix="/api/v1/incidents", tags=["Vụ việc"])
 
 
-class ReviewOut(BaseModel):
+class ReviewOut(ApiModel):
     id: uuid.UUID
     reviewer_id: uuid.UUID
     reviewer_name: str | None
@@ -63,7 +64,7 @@ class ReviewOut(BaseModel):
     created_at: datetime
 
 
-class EvidenceBrief(BaseModel):
+class EvidenceBrief(ApiModel):
     id: uuid.UUID
     kind: str
     mime: str
@@ -76,7 +77,7 @@ class EvidenceBrief(BaseModel):
     camera_id: str | None
 
 
-class IncidentOut(BaseModel):
+class IncidentOut(ApiModel):
     id: uuid.UUID
     session_id: uuid.UUID
     room_id: uuid.UUID
@@ -334,7 +335,7 @@ async def get_incident(
         )
 
 
-class ActionIn(BaseModel):
+class ActionIn(ApiModel):
     action: Literal["acknowledge", "confirm", "dismiss", "escalate"]
     notes: str | None = Field(default=None, max_length=2000)
     reason_code: str | None = Field(default=None, max_length=64)
@@ -494,7 +495,7 @@ async def upload_photo(
         return EvidenceBrief.model_validate(ev, from_attributes=True)
 
 
-class DecisionIn(BaseModel):
+class DecisionIn(ApiModel):
     sanction: str = Field(
         min_length=3,
         max_length=500,
@@ -532,7 +533,7 @@ async def decide(
         return await _out(c, s, inc, utcnow(), {})
 
 
-class AppealIn(BaseModel):
+class AppealIn(ApiModel):
     text: str = Field(min_length=10, max_length=5000)
 
 
@@ -563,7 +564,7 @@ async def submit_appeal(
         return {"appeal_id": str(ap.id)}
 
 
-class AppealDecisionIn(BaseModel):
+class AppealDecisionIn(ApiModel):
     decision: Literal["UPHOLD", "OVERTURN"]
     notes: str = Field(min_length=5, max_length=2000)
 

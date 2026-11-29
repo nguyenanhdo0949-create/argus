@@ -59,3 +59,47 @@ def test_seat_grid_with_aisle_and_labels() -> None:
     assert row_label(0) == "A"
     assert row_label(25) == "Z"
     assert row_label(26) == "AA"
+
+
+def test_degenerate_homography_reports_infinite_error_not_nan() -> None:
+    """Điểm chiếu ra vô cực (w = 0) ⇒ sai số +inf để ngưỡng "≤ 0,3 m" từ chối; NaN sẽ lọt vì NaN > 0,3 luôn sai."""
+    import math
+
+    import numpy as np
+    from argus_api.domain.geometry import reprojection_rmse
+
+    h = np.array(
+        [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [1.0, 0.0, 0.0]]
+    )  # w = x ⇒ điểm x = 0 ra vô cực
+    src = np.array([[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]])
+    dst = np.array([[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]])
+    err = reprojection_rmse(h, src, dst)
+    assert math.isinf(err) and err > 0
+    assert not err <= 0.3  # đúng điều kiện từ chối trong API hiệu chuẩn
+
+
+def test_api_models_keep_json_types_and_reject_nul() -> None:
+    """ApiModel: số không nhận true/false, bool không nhận 0/1, chuỗi không chứa NUL, không nhận NaN/Infinity."""
+    import pytest
+    from argus_api.modules.org import CoverageCamera
+    from argus_contracts import BehaviorParams
+    from pydantic import ValidationError
+
+    assert CoverageCamera(x_m=1, y_m=2).x_m == 1.0  # số nguyên vẫn hợp lệ cho trường số thực
+    for bad in ({"x_m": False, "y_m": 0}, {"x_m": float("nan"), "y_m": 0}, {"x_m": 1e9, "y_m": 0}):
+        with pytest.raises(ValidationError):
+            CoverageCamera.model_validate(bad)
+    ok = BehaviorParams.model_validate({"enabled": True}).model_dump()
+    with pytest.raises(ValidationError):
+        BehaviorParams.model_validate({**ok, "enabled": 0})
+    from argus_api.modules.org import DeviceIn
+
+    with pytest.raises(ValidationError, match="NUL"):
+        DeviceIn.model_validate(
+            {
+                "site_id": "00000000-0000-0000-0000-000000000001",
+                "kind": "camera",
+                "name": "cam1",
+                "source_uri": "rtsp://x\x00y",
+            }
+        )

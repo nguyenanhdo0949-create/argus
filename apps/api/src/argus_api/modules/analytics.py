@@ -11,8 +11,9 @@ from typing import Any
 
 import numpy as np
 from argus_analytics import analyze_collusion, canonicalize, collusion_graph
+from argus_contracts.base import ApiModel
 from fastapi import APIRouter, Depends, File, UploadFile
-from pydantic import BaseModel, Field
+from pydantic import Field
 from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
@@ -38,7 +39,7 @@ from argus_api.security.authz import Perm, Principal
 router = APIRouter(prefix="/api/v1", tags=["Hậu kiểm & phân tích"])
 
 
-class ImportResult(BaseModel):
+class ImportResult(ApiModel):
     imported: int
     errors: list[str]
 
@@ -142,7 +143,7 @@ async def import_responses(
     return ImportResult(imported=imported, errors=errors[:200])
 
 
-class CollusionIn(BaseModel):
+class CollusionIn(ApiModel):
     alpha: float = Field(0.01, gt=0, lt=0.5)
     min_wrong_matches: int = Field(3, ge=0, le=100)
     scope: str = Field(

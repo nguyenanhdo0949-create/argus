@@ -14,9 +14,10 @@ from datetime import timedelta
 from typing import Any, Literal
 
 from argus_contracts import Behavior, DetectionEvent, EventBatch, EventState
+from argus_contracts.base import ApiModel
 from argus_contracts.ids import uuid7
 from fastapi import APIRouter, Depends, Request
-from pydantic import AwareDatetime, BaseModel, Field, field_validator
+from pydantic import AwareDatetime, Field, field_validator
 
 from argus_api.container import Container
 from argus_api.db.models import ExamSession, Room, RoomAllocation, SeatAssignment, Telemetry
@@ -57,7 +58,7 @@ TOKEN_GRACE = timedelta(minutes=30)
 MAX_DATA_BYTES = 2048
 
 
-class CandidateTokenIn(BaseModel):
+class CandidateTokenIn(ApiModel):
     seat_assignment_id: uuid.UUID
 
 
@@ -94,7 +95,7 @@ async def candidate_token(
         return {"token": token, "expires_in": ttl}
 
 
-class TelemetryEvent(BaseModel):
+class TelemetryEvent(ApiModel):
     kind: TelemetryKind
     at: AwareDatetime
     duration_ms: int | None = Field(default=None, ge=0, le=86_400_000)
@@ -118,7 +119,7 @@ class TelemetryEvent(BaseModel):
         return v
 
 
-class TelemetryBatch(BaseModel):
+class TelemetryBatch(ApiModel):
     events: list[TelemetryEvent] = Field(min_length=1, max_length=200)
 
 

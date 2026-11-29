@@ -39,6 +39,7 @@ dev = [
   "bandit>=1.7.10",
   "pip-audit>=2.7",
   "types-PyYAML",
+  "schemathesis>=4",
 ]
 
 # ── Ruff: lint + format ──

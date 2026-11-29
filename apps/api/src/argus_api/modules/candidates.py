@@ -17,10 +17,11 @@ from datetime import date
 from typing import Any, Literal, cast
 
 import numpy as np
+from argus_contracts.base import ApiModel
 from argus_contracts.ids import uuid7
 from fastapi import APIRouter, Depends, File, Query, UploadFile
 from fastapi.responses import Response
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import EmailStr, Field
 from sqlalchemy import CursorResult, delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -58,7 +59,7 @@ CONSENT_TEXTS = {
 }
 
 
-class CandidateIn(BaseModel):
+class CandidateIn(ApiModel):
     code: str = Field(min_length=2, max_length=32)
     full_name: str = Field(min_length=2, max_length=200)
     dob: date | None = None
@@ -67,7 +68,7 @@ class CandidateIn(BaseModel):
     class_group: str | None = Field(default=None, max_length=64)
 
 
-class CandidatePatch(BaseModel):
+class CandidatePatch(ApiModel):
     full_name: str | None = Field(default=None, min_length=2, max_length=200)
     class_group: str | None = Field(default=None, max_length=64)
     is_active: bool | None = None
@@ -91,13 +92,13 @@ class CandidateDetail(CandidateOut):
     template_created_at: Any = None
 
 
-class ImportRowError(BaseModel):
+class ImportRowError(ApiModel):
     row: int
     field: str
     message: str
 
 
-class ImportReport(BaseModel):
+class ImportReport(ApiModel):
     dry_run: bool
     total_rows: int
     created: int
@@ -106,13 +107,13 @@ class ImportReport(BaseModel):
     errors: list[ImportRowError]
 
 
-class ConsentIn(BaseModel):
+class ConsentIn(ApiModel):
     purpose: Literal["BIOMETRIC_VERIFICATION", "VIDEO_MONITORING", "AUDIO_MONITORING"]
     granted: bool
     text_version: str = "v1"
 
 
-class EnrollmentOut(BaseModel):
+class EnrollmentOut(ApiModel):
     candidate_id: uuid.UUID
     quality: float
     face_px: int

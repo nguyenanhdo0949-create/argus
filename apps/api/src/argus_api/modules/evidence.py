@@ -16,9 +16,9 @@ from datetime import datetime
 from typing import Any
 
 from argus_contracts import SessionStatus
+from argus_contracts.base import ApiModel
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -64,7 +64,7 @@ def seal_message(root: bytes, leaf_count: int, session_id: uuid.UUID, signed_at:
     return root + struct.pack(">Q", leaf_count) + session_id.bytes + signed_at.isoformat().encode()
 
 
-class EvidenceUrl(BaseModel):
+class EvidenceUrl(ApiModel):
     url: str
     expires_in: int
     sha256: str | None
@@ -175,7 +175,7 @@ async def list_evidence(
         ]
 
 
-class SealOut(BaseModel):
+class SealOut(ApiModel):
     session_id: uuid.UUID
     merkle_root: str
     leaf_count: int

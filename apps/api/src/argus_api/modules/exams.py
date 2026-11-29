@@ -11,6 +11,7 @@ from datetime import datetime
 from typing import Any, Literal, cast
 
 from argus_contracts import ExamMode, PolicyProfile, SessionStatus, default_policy
+from argus_contracts.base import ApiModel
 from argus_optimizer import (
     CandidateSpec,
     ProctorProblem,
@@ -25,7 +26,7 @@ from argus_optimizer import (
     solve_seating,
 )
 from fastapi import APIRouter, Depends, Response
-from pydantic import AwareDatetime, BaseModel, Field, model_validator
+from pydantic import AwareDatetime, Field, model_validator
 from sqlalchemy import Table, func, select, update
 from sqlalchemy.dialects.postgresql import Range
 from sqlalchemy.exc import IntegrityError
@@ -59,7 +60,7 @@ router = APIRouter(prefix="/api/v1", tags=["Kỳ thi & ca thi"])
 
 
 # ── Hồ sơ chính sách ──
-class PolicyIn(BaseModel):
+class PolicyIn(ApiModel):
     name: str = Field(min_length=1, max_length=100)
     rules: PolicyProfile
 
@@ -132,7 +133,7 @@ async def create_policy(
 
 
 # ── Kỳ thi & mã đề ──
-class ExamIn(BaseModel):
+class ExamIn(ApiModel):
     code: str = Field(min_length=1, max_length=32, pattern=r"^[A-Za-z0-9_.-]+$")
     name: str = Field(min_length=1, max_length=200)
     subject: str | None = Field(default=None, max_length=100)
@@ -216,7 +217,7 @@ async def create_exam(
         return _exam_out(exam)
 
 
-class VariantGenIn(BaseModel):
+class VariantGenIn(ApiModel):
     count: int = Field(4, ge=1, le=24)
     shuffle_options: bool = True
     seed: int | None = None
@@ -289,7 +290,7 @@ async def generate_variants(
 
 
 # ── Ca thi ──
-class SessionIn(BaseModel):
+class SessionIn(ApiModel):
     code: str = Field(min_length=1, max_length=32)
     starts_at: AwareDatetime
     ends_at: AwareDatetime
@@ -396,7 +397,7 @@ async def get_session(
         return await _session_out(s, found(await s.get(ExamSession, session_id), "Ca thi"))
 
 
-class TransitionIn(BaseModel):
+class TransitionIn(ApiModel):
     action: Literal[
         "schedule", "open_checkin", "start", "pause", "resume", "end", "archive", "cancel"
     ]
@@ -481,7 +482,7 @@ async def transition(
 
 
 # ── Xếp phòng & chỗ ngồi ──
-class RoomsIn(BaseModel):
+class RoomsIn(ApiModel):
     room_ids: list[uuid.UUID] = Field(min_length=1, max_length=200)
 
 
@@ -528,7 +529,7 @@ async def allocate_rooms(
         return await _session_out(s, sess)
 
 
-class SeatAllocIn(BaseModel):
+class SeatAllocIn(ApiModel):
     candidate_ids: list[uuid.UUID] | None = Field(
         default=None, description="Bỏ trống = theo class_groups"
     )
@@ -541,7 +542,7 @@ class SeatAllocIn(BaseModel):
     time_limit_s: float = Field(10.0, gt=0, le=120)
 
 
-class SeatAllocReport(BaseModel):
+class SeatAllocReport(ApiModel):
     session_id: uuid.UUID
     seed: int
     rooms: list[dict[str, Any]]
@@ -858,7 +859,7 @@ async def seat_plan_pdf(
 
 
 # ── Phân công giám thị ──
-class ProctorManualIn(BaseModel):
+class ProctorManualIn(ApiModel):
     room_id: uuid.UUID
     user_id: uuid.UUID
     duty: Literal["GT1", "GT2", "FLOOR"] = "GT1"
@@ -911,7 +912,7 @@ async def assign_proctor(
         return {"id": str(pa.id)}
 
 
-class ProctorOptimizeIn(BaseModel):
+class ProctorOptimizeIn(ApiModel):
     session_ids: list[uuid.UUID] = Field(min_length=1, max_length=100)
     proctor_user_ids: list[uuid.UUID] = Field(min_length=1, max_length=2000)
     required_per_room: int = Field(2, ge=1, le=4)

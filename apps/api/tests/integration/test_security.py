@@ -84,6 +84,8 @@ async def test_cross_tenant_access_is_invisible(
 
 
 # ── V3: nhầm loại token / token giả mạo ──
+# Kẻ tấn công cố ý ký bằng khóa yếu/khác thuật toán ⇒ cảnh báo độ dài khóa của PyJWT là chủ đích
+@pytest.mark.filterwarnings("ignore::jwt.warnings.InsecureKeyLengthWarning")
 async def test_token_type_confusion_and_forgery(
     client: httpx.AsyncClient, org: SimpleNamespace, ctx: SimpleNamespace
 ) -> None:

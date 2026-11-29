@@ -4,14 +4,15 @@ from __future__ import annotations
 
 import uuid
 from datetime import timedelta
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from urllib.parse import urlsplit
 
 import numpy as np
 from argus_contracts import ExamMode
+from argus_contracts.base import ApiModel
 from argus_contracts.ids import uuid7
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field
+from pydantic import Field
 from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 
@@ -43,7 +44,7 @@ router = APIRouter(prefix="/api/v1", tags=["Tổ chức & hạ tầng"])
 
 
 # ── Điểm thi ──
-class SiteIn(BaseModel):
+class SiteIn(ApiModel):
     code: str = Field(min_length=1, max_length=32, pattern=r"^[A-Za-z0-9_-]+$")
     name: str = Field(min_length=1, max_length=200)
     address: str | None = Field(default=None, max_length=500)
@@ -82,7 +83,7 @@ async def create_site(
 
 
 # ── Phòng & sơ đồ ghế ──
-class RoomIn(BaseModel):
+class RoomIn(ApiModel):
     site_id: uuid.UUID
     code: str = Field(min_length=1, max_length=32, pattern=r"^[A-Za-z0-9_-]+$")
     name: str = Field(min_length=1, max_length=200)
@@ -104,7 +105,7 @@ class RoomOut(Out):
     seat_count: int = 0
 
 
-class LayoutIn(BaseModel):
+class LayoutIn(ApiModel):
     rows: int = Field(ge=1, le=40)
     cols: int = Field(ge=1, le=40)
     spacing_x_m: float = Field(1.2, gt=0.3, le=5)
@@ -257,7 +258,7 @@ async def list_seats(
         ).all()
 
 
-class SeatPatch(BaseModel):
+class SeatPatch(ApiModel):
     is_accessible: bool | None = None
     is_active: bool | None = None
 
@@ -277,15 +278,15 @@ async def patch_seat(
         return seat
 
 
-class CoverageCamera(BaseModel):
-    x_m: float
-    y_m: float
-    yaw_deg: float = 90.0
+class CoverageCamera(ApiModel):
+    x_m: float = Field(ge=-1000, le=1000)  # mét trong sơ đồ phòng
+    y_m: float = Field(ge=-1000, le=1000)
+    yaw_deg: float = Field(90.0, ge=-360, le=360)
     hfov_deg: float = Field(90.0, gt=10, lt=180)
     resolution_px: int = Field(2560, ge=320, le=8192)
 
 
-class CoverageIn(BaseModel):
+class CoverageIn(ApiModel):
     cameras: list[CoverageCamera] = Field(min_length=1, max_length=8)
 
 
@@ -342,7 +343,7 @@ async def room_coverage(
 
 
 # ── Thiết bị ──
-class DeviceIn(BaseModel):
+class DeviceIn(ApiModel):
     site_id: uuid.UUID
     room_id: uuid.UUID | None = None
     kind: Literal["camera", "microphone", "rf_sensor", "kiosk"]
@@ -413,7 +414,10 @@ async def create_device(
     c: Container = Depends(get_container),
 ) -> Any:
     async with c.db.session(p.org_id) as s:
-        room = await s.get(Room, body.room_id) if body.room_id else None
+        site = found(await s.get(Site, body.site_id), "Điểm thi")
+        room = found(await s.get(Room, body.room_id), "Phòng") if body.room_id else None
+        if room is not None and room.site_id != site.id:
+            raise Unprocessable("Phòng không thuộc điểm thi đã chọn")
         dev_id = uuid7()
         enc = (
             await c.keyring.encrypt_str(
@@ -451,18 +455,20 @@ async def create_device(
         return out
 
 
-class CalibrationPoint(BaseModel):
-    px: list[float] = Field(min_length=2, max_length=2, description="Tọa độ điểm ảnh (u, v)")
-    room_m: list[float] = Field(
+class CalibrationPoint(ApiModel):
+    px: list[Annotated[float, Field(ge=-20000, le=20000)]] = Field(
+        min_length=2, max_length=2, description="Tọa độ điểm ảnh (u, v)"
+    )
+    room_m: list[Annotated[float, Field(ge=-1000, le=1000)]] = Field(
         min_length=2, max_length=2, description="Tọa độ trên sơ đồ phòng (x, y) mét"
     )
 
 
-class CalibrationIn(BaseModel):
+class CalibrationIn(ApiModel):
     image_width: int = Field(gt=0, le=10000)
     image_height: int = Field(gt=0, le=10000)
     points: list[CalibrationPoint] = Field(min_length=4, max_length=50)
-    yaw_deg: float = 90.0
+    yaw_deg: float = Field(90.0, ge=-360, le=360)
 
 
 class CalibrationOut(Out):
@@ -489,7 +495,7 @@ async def calibrate(
     except ValueError as exc:
         raise Unprocessable(str(exc)) from exc
     err = reprojection_rmse(h, src, dst)
-    if err > 0.3:
+    if not err <= 0.3:  # cũng chặn inf/NaN của hiệu chuẩn suy biến
         raise Unprocessable(f"Sai số chiếu lại {err:.2f} m quá lớn — kiểm tra lại các điểm đã chọn")
     async with c.db.session(p.org_id) as s:
         found(await s.get(Device, device_id), "Thiết bị")
@@ -533,7 +539,7 @@ async def calibrate(
 
 
 # ── Edge node ──
-class EdgeIn(BaseModel):
+class EdgeIn(ApiModel):
     site_id: uuid.UUID
     name: str = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$")
     room_ids: list[uuid.UUID] = Field(default_factory=list)
@@ -623,7 +629,7 @@ async def revoke_edge(
         return edge
 
 
-class RoomEdgeIn(BaseModel):
+class RoomEdgeIn(ApiModel):
     edge_node_id: uuid.UUID | None
 
 

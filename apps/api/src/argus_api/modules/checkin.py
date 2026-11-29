@@ -16,8 +16,9 @@ import uuid
 from typing import Any
 
 from argus_contracts import PolicyProfile, SessionStatus
+from argus_contracts.base import ApiModel
 from fastapi import APIRouter, Depends, File, Form, UploadFile
-from pydantic import BaseModel, Field
+from pydantic import Field
 from sqlalchemy import select
 
 from argus_api.container import Container
@@ -46,7 +47,7 @@ YAW_CENTER = 0.10
 DEFAULT_THRESHOLD = 0.363
 
 
-class CheckInResult(BaseModel):
+class CheckInResult(ApiModel):
     decision: str
     candidate_code: str
     candidate_name: str | None = None
@@ -192,7 +193,7 @@ async def check_in(
     return result
 
 
-class ManualCheckInIn(BaseModel):
+class ManualCheckInIn(ApiModel):
     candidate_code: str = Field(max_length=32)
     notes: str = Field(
         min_length=5, max_length=1000, description="Bắt buộc ghi rõ đã đối chiếu giấy tờ gì"
@@ -232,7 +233,7 @@ async def manual_check_in(
         )
 
 
-class AbsenceIn(BaseModel):
+class AbsenceIn(ApiModel):
     notes: str | None = Field(default=None, max_length=500)
 
 

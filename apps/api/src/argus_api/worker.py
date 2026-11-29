@@ -9,12 +9,13 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
-from collections.abc import Awaitable, Callable
-from datetime import UTC, datetime, timedelta
+import uuid
+from collections.abc import Awaitable, Callable, Collection
+from datetime import UTC, date, datetime, timedelta
 
 import structlog
 from argus_contracts import PolicyProfile, SessionStatus
-from sqlalchemy import select, text
+from sqlalchemy import Select, select, text
 
 from argus_api.container import Container
 from argus_api.db.models import (
@@ -39,8 +40,11 @@ async def relay_outbox(c: Container) -> int:
         return await relay_once(s, c.bus)
 
 
-async def escalate_overdue(c: Container) -> int:
-    """Vụ việc OPEN quá `escalate_after_s` mà chưa ai nhận → chuyển cấp Trưởng điểm (SLA, VI.8)."""
+async def escalate_overdue(c: Container, org_ids: Collection[uuid.UUID] | None = None) -> int:
+    """Vụ việc OPEN quá `escalate_after_s` mà chưa ai nhận → chuyển cấp Trưởng điểm (SLA, VI.8).
+
+    `org_ids`: chỉ xử lý các tổ chức này (mặc định: tất cả).
+    """
     now = datetime.now(UTC)
     escalated = 0
     async with c.db.session(owner=True) as s:
@@ -48,7 +52,11 @@ async def escalate_overdue(c: Container) -> int:
             await s.execute(
                 select(Incident, ExamSession)
                 .join(ExamSession, ExamSession.id == Incident.session_id)
-                .where(Incident.status == "OPEN", Incident.opened_at < now - timedelta(seconds=30))
+                .where(
+                    Incident.status == "OPEN",
+                    Incident.opened_at < now - timedelta(seconds=30),
+                    *([Incident.org_id.in_(list(org_ids))] if org_ids is not None else []),
+                )
                 .with_for_update(of=Incident, skip_locked=True)
             )
         ).all()
@@ -87,12 +95,19 @@ async def ensure_partitions(c: Container) -> int:
         return int(await s.scalar(text("SELECT argus_ensure_event_partitions(3)")) or 0)
 
 
-async def sign_audit_days(c: Container) -> int:
-    """Ký gốc Merkle nhật ký kiểm toán của ngày hôm qua cho mọi tổ chức (nếu chưa ký)."""
-    yesterday = (datetime.now(UTC) - timedelta(days=1)).date()
+def _orgs(org_ids: Collection[uuid.UUID] | None) -> Select[Organization]:
+    q = select(Organization)
+    return q.where(Organization.id.in_(list(org_ids))) if org_ids is not None else q
+
+
+async def sign_audit_days(
+    c: Container, day: date | None = None, org_ids: Collection[uuid.UUID] | None = None
+) -> int:
+    """Ký gốc Merkle nhật ký kiểm toán của một ngày (mặc định: hôm qua) cho các tổ chức chưa ký."""
+    yesterday = day or (datetime.now(UTC) - timedelta(days=1)).date()
     signed = 0
     async with c.db.session(owner=True) as s:
-        for org in (await s.scalars(select(Organization))).all():
+        for org in (await s.scalars(_orgs(org_ids))).all():
             exists = await s.scalar(
                 select(AuditDailyRoot).where(
                     AuditDailyRoot.org_id == org.id, AuditDailyRoot.day == yesterday
@@ -103,12 +118,12 @@ async def sign_audit_days(c: Container) -> int:
     return signed
 
 
-async def apply_retention(c: Container) -> int:
+async def apply_retention(c: Container, org_ids: Collection[uuid.UUID] | None = None) -> int:
     """Xóa bằng chứng hết hạn lưu giữ (vụ bị bác bỏ, ghi hình liên tục) + chứng nhận xóa (IV.7)."""
     now = datetime.now(UTC)
     removed = 0
     async with c.db.session(owner=True) as s:
-        for org in (await s.scalars(select(Organization))).all():
+        for org in (await s.scalars(_orgs(org_ids))).all():
             policy = {
                 **DEFAULT_RETENTION,
                 **{

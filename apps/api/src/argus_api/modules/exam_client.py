@@ -15,8 +15,9 @@ from typing import Any
 
 from argus_analytics.collusion import canonicalize
 from argus_contracts import SessionStatus
+from argus_contracts.base import ApiModel
 from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel, Field
+from pydantic import Field
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
@@ -48,7 +49,7 @@ def _claims(request: Request, c: Container) -> tuple[uuid.UUID, uuid.UUID, uuid.
     return uuid.UUID(claims["org"]), uuid.UUID(claims["ses"]), uuid.UUID(claims["sa"])
 
 
-class ExamClientMe(BaseModel):
+class ExamClientMe(ApiModel):
     candidate_code: str
     candidate_name: str
     exam_name: str
@@ -130,13 +131,13 @@ def _from_raw(raw: str, n: int) -> list[int]:
     return out + [-1] * (n - len(out))
 
 
-class AnswersIn(BaseModel):
+class AnswersIn(ApiModel):
     answers: list[int] = Field(
         max_length=500, description="Theo thứ tự câu của MÃ ĐỀ thí sinh; -1 = bỏ trống"
     )
 
 
-class SaveOut(BaseModel):
+class SaveOut(ApiModel):
     saved_at: datetime
     answered: int
     submitted_at: datetime | None = None

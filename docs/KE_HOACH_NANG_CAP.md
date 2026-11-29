@@ -1376,7 +1376,7 @@ Next.js App Router · TypeScript strict · client API sinh tự động từ Ope
 - [x] P1.9 Module Vụ việc & Bằng chứng: máy trạng thái vụ việc, S3 + URL ký + SHA-256, xem xét, khiếu nại, niêm phong Merkle + Ed25519. — ✅
 - [x] P1.10 Contracts & ingestion: lược đồ sự kiện dùng chung (Phụ lục C), consumer NATS idempotent, transactional outbox. — ✅ ingest HTTPS idempotent (event_id) + transactional outbox → NATS; thêm vụ việc cấp phòng (V16) và ngưỡng P_c cho hành vi mềm
 - [x] P1.11 Realtime Gateway: WebSocket có xác thực, đăng ký kênh theo ABAC, back-pressure. — ✅
-- [ ] P1.12 Kiểm thử: unit + integration (Testcontainers) + contract (Schemathesis); coverage domain ≥ 80%. — ⏳ 79 test unit+integration đều qua trên PostgreSQL thật; còn Schemathesis, đo coverage
+- [x] P1.12 Kiểm thử: unit + integration (Testcontainers) + contract (Schemathesis); coverage domain ≥ 80%. — ✅ 161 test Core (113 đơn vị + 48 tích hợp trên PostgreSQL/S3 thật, dùng hạ tầng compose thay Testcontainers) + **kiểm thử hợp đồng Schemathesis 113/113 thao tác** (tìm và sửa 6 lỗi: 3 loại lỗi 500, đặc tả lỗi sai, ép kiểu lỏng, hiệu chuẩn suy biến lọt ngưỡng); độ phủ domain 97,7%, contracts 98,1%, analytics 97,5%, optimizer 91,3% (`docs/evaluation/quality.md`)
 
 **Bàn giao**: API v1 có tài liệu OpenAPI; kịch bản "tạo kỳ thi → xếp chỗ → phân công → mở ca → nhận sự kiện giả lập → tạo vụ việc → xem xét → niêm phong" chạy được qua API. **DoD**: test xanh; 0 lỗi mức cao từ Bandit/Semgrep; mọi route có test 401/403.
 

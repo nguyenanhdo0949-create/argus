@@ -21,9 +21,10 @@ from argus_contracts import (
     SessionStatus,
     SignalMinute,
 )
+from argus_contracts.base import ApiModel
 from argus_contracts.ids import uuid7
 from fastapi import APIRouter, Depends, Request
-from pydantic import AwareDatetime, BaseModel, Field, field_validator
+from pydantic import AwareDatetime, Field, field_validator
 from sqlalchemy import and_, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
@@ -67,14 +68,14 @@ ACTIVE_STATUSES = [
 ]
 
 
-class ActivateIn(BaseModel):
+class ActivateIn(ApiModel):
     activation_code: str = Field(min_length=14, max_length=14)
     version: str = Field("0.0.0", max_length=32)
     #: CSR (PEM) của khóa riêng EC do Edge tự sinh — bắt buộc khi Core chạy edge_mtls="required"
     csr_pem: str | None = Field(default=None, max_length=8192)
 
 
-class ActivateOut(BaseModel):
+class ActivateOut(ApiModel):
     edge_id: uuid.UUID
     org_id: uuid.UUID
     name: str
@@ -84,11 +85,11 @@ class ActivateOut(BaseModel):
     cert_not_after: datetime | None = None
 
 
-class CertRenewIn(BaseModel):
+class CertRenewIn(ApiModel):
     csr_pem: str = Field(max_length=8192)
 
 
-class CertOut(BaseModel):
+class CertOut(ApiModel):
     client_cert_pem: str
     ca_cert_pem: str
     cert_not_after: datetime
@@ -315,7 +316,7 @@ def _uuids(values: Any) -> list[uuid.UUID]:
     return out
 
 
-class SessionState(BaseModel):
+class SessionState(ApiModel):
     session_id: uuid.UUID
     status: str
     permitted_absences: list[uuid.UUID]
@@ -350,7 +351,7 @@ async def session_state(
         )
 
 
-class IngestOut(BaseModel):
+class IngestOut(ApiModel):
     accepted: int
     duplicates: int
     rejected: int
@@ -432,7 +433,7 @@ async def heartbeat(
     )
 
 
-class PresignIn(BaseModel):
+class PresignIn(ApiModel):
     session_id: uuid.UUID
     kind: Literal["clip", "frame", "audio", "rf_log"]
     content_type: str = Field(
@@ -458,7 +459,7 @@ class PresignIn(BaseModel):
         return v
 
 
-class PresignOut(BaseModel):
+class PresignOut(ApiModel):
     evidence_id: uuid.UUID
     storage_key: str
     upload_url: str
@@ -515,7 +516,7 @@ async def presign(
     )
 
 
-class CompleteOut(BaseModel):
+class CompleteOut(ApiModel):
     evidence_id: uuid.UUID
     status: str
 
@@ -553,14 +554,14 @@ async def complete_upload(
         return CompleteOut(evidence_id=ev.id, status=ev.status)
 
 
-class VerifyFaceIn(BaseModel):
+class VerifyFaceIn(ApiModel):
     session_id: uuid.UUID
     seat_assignment_id: uuid.UUID
     embedding: list[float] = Field(min_length=EMBEDDING_DIM, max_length=EMBEDDING_DIM)
     quality: float = Field(ge=0, le=1)
 
 
-class VerifyFaceOut(BaseModel):
+class VerifyFaceOut(ApiModel):
     match: bool | None
     score: float | None
     threshold: float

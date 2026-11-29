@@ -12,15 +12,16 @@ from datetime import datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import AwareDatetime, ConfigDict, Field, field_validator, model_validator
 
+from argus_contracts.base import ApiModel
 from argus_contracts.enums import Behavior, EventState
 
 Probability = Annotated[float, Field(ge=0.0, le=1.0)]
 Sha256Hex = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 
 
-class _Strict(BaseModel):
+class _Strict(ApiModel):
     model_config = ConfigDict(extra="forbid", frozen=True, populate_by_name=True)
 
 

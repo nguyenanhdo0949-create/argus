@@ -74,20 +74,22 @@ async def test_refresh_rotation_and_reuse_detection(
     )
     rt1 = r.cookies["argus_rt"]
     client.cookies.clear()
-    r2 = await client.post("/api/v1/auth/refresh", cookies={"argus_rt": rt1})
+    r2 = await client.post("/api/v1/auth/refresh", headers={"Cookie": f"argus_rt={rt1}"})
     ok(r2)
     rt2 = r2.cookies["argus_rt"]
     assert rt2 != rt1
     client.cookies.clear()
     # Kẻ gian dùng lại token cũ từ trình duyệt khác ⇒ phát hiện dùng lại, thu hồi cả họ
     reuse = await client.post(
-        "/api/v1/auth/refresh", cookies={"argus_rt": rt1}, headers={"User-Agent": "attacker/1.0"}
+        "/api/v1/auth/refresh", headers={"Cookie": f"argus_rt={rt1}", "User-Agent": "attacker/1.0"}
     )
     assert reuse.status_code == 401
     assert "thu hồi" in reuse.json()["detail"]
     client.cookies.clear()
     # Toàn bộ "họ" token đã bị thu hồi ⇒ token mới nhất cũng vô hiệu
-    assert (await client.post("/api/v1/auth/refresh", cookies={"argus_rt": rt2})).status_code == 401
+    assert (
+        await client.post("/api/v1/auth/refresh", headers={"Cookie": f"argus_rt={rt2}"})
+    ).status_code == 401
 
 
 async def test_refresh_lost_response_race_is_recovered(
@@ -100,17 +102,19 @@ async def test_refresh_lost_response_race_is_recovered(
     )
     rt1 = r.cookies["argus_rt"]
     client.cookies.clear()
-    lost = ok(await client.post("/api/v1/auth/refresh", cookies={"argus_rt": rt1}))
+    lost = ok(await client.post("/api/v1/auth/refresh", headers={"Cookie": f"argus_rt={rt1}"}))
     assert lost["access_token"]
     client.cookies.clear()
-    again = await client.post("/api/v1/auth/refresh", cookies={"argus_rt": rt1})
+    again = await client.post("/api/v1/auth/refresh", headers={"Cookie": f"argus_rt={rt1}"})
     ok(again)
     rt3 = again.cookies["argus_rt"]
     client.cookies.clear()
-    ok(await client.post("/api/v1/auth/refresh", cookies={"argus_rt": rt3}))
+    ok(await client.post("/api/v1/auth/refresh", headers={"Cookie": f"argus_rt={rt3}"}))
     client.cookies.clear()
     # Token cũ giờ có kế nhiệm đã được dùng ⇒ không còn là tranh chấp vô hại ⇒ thu hồi cả họ
-    assert (await client.post("/api/v1/auth/refresh", cookies={"argus_rt": rt1})).status_code == 401
+    assert (
+        await client.post("/api/v1/auth/refresh", headers={"Cookie": f"argus_rt={rt1}"})
+    ).status_code == 401
 
 
 async def test_mfa_setup_enable_and_login(client: httpx.AsyncClient, org: SimpleNamespace) -> None:

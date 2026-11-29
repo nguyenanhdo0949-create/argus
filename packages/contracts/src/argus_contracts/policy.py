@@ -7,8 +7,9 @@ from __future__ import annotations
 
 from enum import StrEnum
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import ConfigDict, Field, model_validator
 
+from argus_contracts.base import ApiModel
 from argus_contracts.enums import Behavior, ExamMode
 
 
@@ -19,7 +20,7 @@ class SessionPhase(StrEnum):
     COLLECTION = "COLLECTION"  # thu bài
 
 
-class BehaviorParams(BaseModel):
+class BehaviorParams(ApiModel):
     """Tham số máy trạng thái + fusion cho một hành vi.
 
     theta_on/theta_off: ngưỡng hysteresis trên tín hiệu đã làm mượt (0..1).
@@ -46,7 +47,7 @@ class BehaviorParams(BaseModel):
         return self
 
 
-class PolicyProfile(BaseModel):
+class PolicyProfile(ApiModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str = "Mặc định"

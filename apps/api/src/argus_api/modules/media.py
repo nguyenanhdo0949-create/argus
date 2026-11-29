@@ -12,8 +12,8 @@ import uuid
 from typing import Any
 from urllib.parse import parse_qs
 
+from argus_contracts.base import ApiModel
 from fastapi import APIRouter, Depends, Request, Response
-from pydantic import BaseModel
 from sqlalchemy import select
 
 from argus_api.container import Container
@@ -28,7 +28,7 @@ from argus_api.services.access import require_room
 router = APIRouter(prefix="/api/v1", tags=["Xem trực tiếp"])
 
 
-class LiveTokenOut(BaseModel):
+class LiveTokenOut(ApiModel):
     token: str
     expires_in: int
     streams: list[dict[str, Any]]
