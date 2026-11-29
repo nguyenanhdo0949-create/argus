@@ -59,8 +59,18 @@ class CheckInResult(ApiModel):
 
 
 async def _locate(
-    s: Any, session_id: uuid.UUID, candidate_code: str
+    s: Any,
+    session_id: uuid.UUID,
+    candidate_code: str | None = None,
+    *,
+    national_id_bidx: bytes | None = None,
 ) -> tuple[SeatAssignment, Candidate, Seat, Room]:
+    """Tìm chỗ ngồi theo số báo danh, hoặc theo số CCCD qua blind index (không giải mã dữ liệu, P3.10)."""
+    who = (
+        Candidate.national_id_bidx == national_id_bidx
+        if national_id_bidx is not None
+        else Candidate.code == (candidate_code or "").strip().upper()
+    )
     row = (
         await s.execute(
             select(SeatAssignment, Candidate, Seat, Room)
@@ -69,7 +79,7 @@ async def _locate(
             .join(Room, Room.id == Seat.room_id)
             .where(
                 SeatAssignment.session_id == session_id,
-                Candidate.code == candidate_code.strip().upper(),
+                who,
                 SeatAssignment.status != "CANCELLED",
             )
         )
@@ -82,7 +92,8 @@ async def _locate(
 @router.post("/sessions/{session_id}/check-in", response_model=CheckInResult)
 async def check_in(
     session_id: uuid.UUID,
-    candidate_code: str = Form(..., max_length=32),
+    candidate_code: str | None = Form(None, max_length=32),
+    national_id: str | None = Form(None, pattern=r"^\d{12}$"),
     frame_center: UploadFile = File(...),
     frame_left: UploadFile | None = File(None),
     frame_right: UploadFile | None = File(None),
@@ -102,7 +113,14 @@ async def check_in(
             SessionStatus.IN_PROGRESS.value,
         ):
             raise Unprocessable("Ca thi không ở trạng thái cho phép check-in")
-        sa, cand, seat, room = await _locate(s, session_id, candidate_code)
+        if (candidate_code is None) == (national_id is None):
+            raise Unprocessable("Cần đúng một trong hai: số báo danh hoặc số CCCD")
+        sa, cand, seat, room = await _locate(
+            s,
+            session_id,
+            candidate_code,
+            national_id_bidx=c.keyring.blind_index(p.org_id, national_id) if national_id else None,
+        )
         await require_room(s, p, Perm.CHECKIN_OPERATE, room.id, utcnow())
         name = await candidate_name(c, s, cand)
         template = await load_template(c, s, p.org_id, cand.id)

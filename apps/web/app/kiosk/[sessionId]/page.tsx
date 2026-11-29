@@ -1,14 +1,15 @@
 "use client"
 
 /**
- * Kiosk điểm danh tại cửa phòng thi: số báo danh → 3 ảnh (thẳng, trái, phải) → Core xác thực 1:1
- * (SFace) + kiểm tra sống chủ động (hướng mặt thay đổi đúng chiều) → hiện phòng và ghế.
- * Camera chỉ bật ở bước chụp và tắt ngay sau đó. Ảnh không lưu lại trên thiết bị.
+ * Kiosk điểm danh tại cửa phòng thi: số báo danh (hoặc quét mã QR trên CCCD) → 3 ảnh (thẳng, trái, phải) → Core
+ * xác thực 1:1 (SFace) + kiểm tra sống chủ động (hướng mặt thay đổi đúng chiều) → hiện phòng và ghế.
+ * Camera chỉ bật ở bước quét/chụp và tắt ngay sau đó. Ảnh không lưu lại trên thiết bị. Mã QR CCCD: chỉ giữ số CCCD.
  */
 import {
   ArrowLeftIcon,
   BackspaceIcon,
   CheckCircleIcon,
+  QrCodeIcon,
   UserFocusIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react"
@@ -20,10 +21,11 @@ import { Wordmark } from "@/components/brand/wordmark"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { api, errorMessage, postForm, unwrap } from "@/lib/api/client"
+import { maskNationalId, parseCccdQr } from "@/lib/cccd"
 import { useAuth } from "@/lib/auth"
 import { cn } from "@/lib/utils"
 
-type Step = "code" | "capture" | "sending" | "result"
+type Step = "code" | "scan" | "capture" | "sending" | "result"
 type Result = {
   decision: string
   candidate_name: string | null
@@ -76,12 +78,14 @@ function Kiosk() {
   })
   const [step, setStep] = React.useState<Step>("code")
   const [code, setCode] = React.useState("")
+  const [nationalId, setNationalId] = React.useState<string | null>(null)
   const [result, setResult] = React.useState<Result | null>(null)
   const [error, setError] = React.useState<string | null>(null)
 
   const reset = React.useCallback(() => {
     setStep("code")
     setCode("")
+    setNationalId(null)
     setResult(null)
     setError(null)
   }, [])
@@ -95,7 +99,8 @@ function Kiosk() {
   async function submit(frames: Record<string, Blob>) {
     setStep("sending")
     const f = new FormData()
-    f.append("candidate_code", code.trim().toUpperCase())
+    if (nationalId) f.append("national_id", nationalId)
+    else f.append("candidate_code", code.trim().toUpperCase())
     for (const [k, b] of Object.entries(frames)) f.append(k, b, `${k}.jpg`)
     try {
       setResult(
@@ -123,9 +128,31 @@ function Kiosk() {
             code={code}
             setCode={setCode}
             onNext={() => code.trim().length >= 2 && setStep("capture")}
+            onScan={() => setStep("scan")}
           />
         )}
-        {step === "capture" && <CaptureStep onBack={reset} onDone={submit} />}
+        {step === "scan" && (
+          <ScanStep
+            onBack={reset}
+            onFound={(id) => {
+              setNationalId(id)
+              setStep("capture")
+            }}
+          />
+        )}
+        {step === "capture" && (
+          <div className="flex flex-col items-center gap-4">
+            {nationalId && (
+              <p className="text-lg text-muted-foreground">
+                CCCD{" "}
+                <span className="font-mono text-foreground">
+                  {maskNationalId(nationalId)}
+                </span>
+              </p>
+            )}
+            <CaptureStep onBack={reset} onDone={submit} />
+          </div>
+        )}
         {step === "sending" && (
           <div className="flex flex-col items-center gap-4 text-xl">
             <Spinner className="size-10" />
@@ -148,10 +175,12 @@ function CodeStep({
   code,
   setCode,
   onNext,
+  onScan,
 }: {
   code: string
   setCode: (v: string) => void
   onNext: () => void
+  onScan: () => void
 }) {
   const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9"]
   return (
@@ -196,6 +225,146 @@ function CodeStep({
           Tiếp
         </KeyButton>
       </div>
+      <Button
+        variant="outline"
+        size="lg"
+        className="h-16 text-lg"
+        onClick={onScan}
+      >
+        <QrCodeIcon weight="bold" data-icon="inline-start" />
+        Quét mã QR trên CCCD
+      </Button>
+    </div>
+  )
+}
+
+type Detector = {
+  detect: (src: CanvasImageSource) => Promise<{ rawValue: string }[]>
+}
+
+/** Quét mã QR trên CCCD: BarcodeDetector (nếu trình duyệt có) hoặc jsQR; chỉ giữ số CCCD. */
+function ScanStep({
+  onBack,
+  onFound,
+}: {
+  onBack: () => void
+  onFound: (nationalId: string) => void
+}) {
+  const video = React.useRef<HTMLVideoElement>(null)
+  const [hint, setHint] = React.useState<string | null>(null)
+  const done = React.useRef(false)
+  // Hàm gọi lại có thể đổi mỗi lần cha render ⇒ sự kiện hiệu ứng, không mở lại camera
+  const found = React.useEffectEvent((id: string) => onFound(id))
+
+  React.useEffect(() => {
+    let stream: MediaStream | null = null
+    let timer: ReturnType<typeof setTimeout> | null = null
+    let stopped = false
+    const canvas = document.createElement("canvas")
+    const ctx = canvas.getContext("2d", { willReadFrequently: true })
+    const Native = (
+      globalThis as {
+        BarcodeDetector?: new (o: { formats: string[] }) => Detector
+      }
+    ).BarcodeDetector
+    const native = Native ? new Native({ formats: ["qr_code"] }) : null
+    let jsqr:
+      | ((
+          d: Uint8ClampedArray,
+          w: number,
+          h: number
+        ) => { data: string } | null)
+      | null = null
+
+    const read = async (): Promise<string | null> => {
+      const v = video.current
+      if (!v || v.readyState < 2) return null
+      if (native) {
+        try {
+          const codes = await native.detect(v)
+          return codes[0]?.rawValue ?? null
+        } catch {
+          /* trình duyệt có API nhưng không hỗ trợ định dạng ⇒ dùng jsQR */
+        }
+      }
+      if (!ctx) return null
+      const scale = Math.min(1, 800 / (v.videoWidth || 800))
+      canvas.width = Math.round((v.videoWidth || 800) * scale)
+      canvas.height = Math.round((v.videoHeight || 600) * scale)
+      ctx.drawImage(v, 0, 0, canvas.width, canvas.height)
+      jsqr ??= (await import("jsqr")).default
+      const img = ctx.getImageData(0, 0, canvas.width, canvas.height)
+      return jsqr(img.data, img.width, img.height)?.data ?? null
+    }
+
+    const tick = async () => {
+      if (stopped || done.current) return
+      const text = await read()
+      if (text) {
+        const scan = parseCccdQr(text)
+        if (scan) {
+          done.current = true
+          found(scan.nationalId) // họ tên/ngày sinh/địa chỉ trong mã bị bỏ tại đây
+          return
+        }
+        setHint("Mã QR này không phải mã trên CCCD gắn chip.")
+      }
+      timer = setTimeout(tick, 250)
+    }
+
+    navigator.mediaDevices
+      ?.getUserMedia({
+        video: { facingMode: "environment", width: 1280, height: 720 },
+        audio: false,
+      })
+      .then((s) => {
+        if (stopped) return s.getTracks().forEach((t) => t.stop())
+        stream = s
+        if (video.current) video.current.srcObject = s
+        void tick()
+      })
+      .catch(() =>
+        setHint("Không mở được camera — dùng bàn phím nhập số báo danh.")
+      )
+    return () => {
+      stopped = true
+      if (timer) clearTimeout(timer)
+      stream?.getTracks().forEach((t) => t.stop()) // tắt camera ngay khi rời bước quét
+    }
+  }, [])
+
+  return (
+    <div className="flex w-full max-w-2xl flex-col items-center gap-5">
+      <h1 className="font-heading text-4xl font-semibold tracking-tight">
+        Đưa mã QR trên CCCD vào khung
+      </h1>
+      <div className="relative aspect-video w-full overflow-hidden rounded-lg border bg-black">
+        <video
+          ref={video}
+          autoPlay
+          muted
+          playsInline
+          className="size-full object-cover"
+          aria-label="Hình từ camera để quét mã QR"
+        />
+        <div
+          className="pointer-events-none absolute inset-[18%] rounded-lg border-4 border-white/80"
+          aria-hidden
+        />
+      </div>
+      <p className="text-center text-base text-muted-foreground" role="status">
+        {hint ??
+          "Chỉ đọc số CCCD; họ tên, ngày sinh, địa chỉ trong mã được bỏ ngay trên máy này."}
+      </p>
+      <Button
+        variant="ghost"
+        size="lg"
+        className="h-14 text-lg"
+        onClick={onBack}
+      >
+        <ArrowLeftIcon data-icon="inline-start" />
+        Quay lại nhập số báo danh
+      </Button>
     </div>
   )
 }

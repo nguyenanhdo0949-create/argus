@@ -44,3 +44,4 @@ pnpm-debug.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+/e2e/.results-fixtures/

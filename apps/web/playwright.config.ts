@@ -13,6 +13,8 @@ import path from "node:path"
 
 import { defineConfig, devices } from "@playwright/test"
 
+import { ensureQrVideo } from "./e2e/qr-fixture"
+
 const ROOT = path.resolve(import.meta.dirname, "../..")
 // Mặc định 8030 (tách khỏi Core dev :8000). Kiểm thử media đặt 8000 vì MediaMTX dev gọi hook xác thực về cổng đó.
 const API_PORT = Number(process.env.ARGUS_E2E_API_PORT ?? 8030)
@@ -29,6 +31,10 @@ if (!process.env.ARGUS_E2E_PASSWORD) {
 }
 
 const CORE = `http://127.0.0.1:${API_PORT}`
+// Video giả chứa mã QR CCCD tổng hợp cho kiosk (e2e/kiosk-qr.spec.ts)
+const QR_VIDEO = ensureQrVideo(
+  path.join(import.meta.dirname, "e2e/.results-fixtures/cccd-qr.y4m")
+)
 
 export default defineConfig({
   testDir: "./e2e",
@@ -72,7 +78,21 @@ export default defineConfig({
     {
       name: "desktop",
       use: { viewport: { width: 1440, height: 900 } },
-      testIgnore: /mobile\.spec\.ts$/,
+      testIgnore: [/mobile\.spec\.ts$/, /kiosk-qr\.spec\.ts$/],
+    },
+    {
+      name: "kiosk-qr",
+      use: {
+        viewport: { width: 1280, height: 800 },
+        launchOptions: {
+          args: [
+            "--use-fake-ui-for-media-stream",
+            "--use-fake-device-for-media-stream",
+            `--use-file-for-fake-video-capture=${QR_VIDEO}`,
+          ],
+        },
+      },
+      testMatch: /kiosk-qr\.spec\.ts$/,
     },
     {
       name: "mobile",

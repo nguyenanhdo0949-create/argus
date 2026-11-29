@@ -214,6 +214,8 @@ async def seed_demo(settings: Settings, *, quiet: bool = False) -> dict[str, Any
                             "code": f"TS{i + 1:04d}",
                             "full_name": name,
                             "class_group": groups[i % 3],
+                            # Số CCCD tổng hợp: mã tỉnh 000 không tồn tại ⇒ không trùng số của người thật
+                            "national_id": f"000203{i + 1:06d}",
                         },
                     )
                 )
