@@ -49,6 +49,12 @@
   --color-sev-medium: var(--sev-medium);
   --color-sev-high: var(--sev-high);
   --color-sev-critical: var(--sev-critical);
+  /* Chữ mức độ trên nền tô màu (huy hiệu, hàng đợi): đạt WCAG AA ≥ 4,5:1 — đo bằng axe trong e2e */
+  --color-sev-low-text: var(--sev-low-text);
+  --color-sev-medium-text: var(--sev-medium-text);
+  --color-sev-high-text: var(--sev-high-text);
+  --color-sev-critical-text: var(--sev-critical-text);
+  --color-primary-hover: var(--primary-hover);
   --color-ok: var(--ok);
   --color-info: var(--info);
   --color-surface-raised: var(--surface-raised);
@@ -71,13 +77,14 @@
   --popover-foreground: #0f1729;
   --primary: #5b4bdb;
   --primary-foreground: #ffffff;
+  --primary-hover: #4f3fcf;
   --secondary: #eceef6;
   --secondary-foreground: #1e2940;
   --muted: #eceff6;
   --muted-foreground: #56627e;
   --accent: #e6e8f5;
   --accent-foreground: #0f1729;
-  --destructive: #c42830;
+  --destructive: #a72229;
   --border: #d6dbe8;
   --input: #c8cfdf;
   --ring: #5b4bdb;
@@ -100,6 +107,10 @@
   --sev-medium: #8f5c00;
   --sev-high: #c2410c;
   --sev-critical: #c42830;
+  --sev-low-text: #56627e;
+  --sev-medium-text: #885700;
+  --sev-high-text: #af3a0b;
+  --sev-critical-text: #b0242b;
   --ok: #157a3d;
   --info: #2459c7;
   --surface-raised: #ffffff;
@@ -116,13 +127,14 @@
   --popover-foreground: #e6eaf2;
   --primary: #8b7cf6;
   --primary-foreground: #0c1222;
+  --primary-hover: #a397f8;
   --secondary: #1a2440;
   --secondary-foreground: #d5dbe8;
   --muted: #172038;
   --muted-foreground: #8d99b3;
   --accent: #1c2746;
   --accent-foreground: #e6eaf2;
-  --destructive: #f0525a;
+  --destructive: #f79a9f;
   --border: #233052;
   --input: #2b3961;
   --ring: #8b7cf6;
@@ -142,7 +154,11 @@
   --sev-low: #8d9bb8;
   --sev-medium: #f0b429;
   --sev-high: #f97341;
-  --sev-critical: #f0525a;
+  --sev-critical: #f2636b;
+  --sev-low-text: #a4afc6;
+  --sev-medium-text: #f0b429;
+  --sev-high-text: #fa8559;
+  --sev-critical-text: #f4868c;
   --ok: #3dd68c;
   --info: #5aa9f0;
   --surface-raised: #16203a;
@@ -159,6 +175,7 @@
   --popover-foreground: #1f2328;
   --primary: #1f2328;
   --primary-foreground: #ffffff;
+  --primary-hover: #3a4048;
   --secondary: #efede8;
   --secondary-foreground: #1f2328;
   --muted: #efede8;
@@ -171,6 +188,8 @@
   --ok: #346538;
   --sev-critical: #9f2f2d;
   --sev-medium: #956400;
+  --sev-critical-text: #9f2f2d;
+  --sev-medium-text: #7f5500;
   --info: #1f6c9f;
   color-scheme: light;
 }

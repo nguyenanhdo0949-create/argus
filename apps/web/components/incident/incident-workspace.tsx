@@ -333,6 +333,8 @@ function PhotoUpload({ incidentId }: { incidentId: string }) {
         accept="image/jpeg,image/png,image/webp"
         capture="environment"
         className="sr-only"
+        tabIndex={-1}
+        aria-label="Chọn ảnh hiện trường"
         onChange={(e) => {
           const file = e.target.files?.[0]
           if (file) up.mutate(file)

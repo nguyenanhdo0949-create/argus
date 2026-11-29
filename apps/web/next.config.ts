@@ -13,10 +13,14 @@ const securityHeaders = [
   { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
 ]
 
+/** Kiểm thử e2e (playwright.config.ts): bản build riêng `.next-e2e` chạy bằng `next start`, không đụng bản dev. */
+const E2E = process.env.ARGUS_E2E === "1"
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Image Docker gọn: .next/standalone/server.js + chỉ các tệp node_modules thực sự dùng (apps/web/Dockerfile)
-  output: "standalone",
+  output: E2E ? undefined : "standalone",
+  distDir: E2E ? ".next-e2e" : ".next",
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${CORE_URL}/api/:path*` }]
   },

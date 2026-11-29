@@ -13,7 +13,7 @@
 | Core — hợp đồng API | 1 test × **113 thao tác** | Schemathesis sinh yêu cầu đúng/sai lược đồ từ OpenAPI cho mọi thao tác | `uv run just test -k contract` |
 | Edge | 119 | pipeline thị giác, tín hiệu, fusion, ghi clip, hàng đợi gửi bù, âm thanh, vô tuyến | `uv run just test-edge` |
 | ML | 13 | bộ đánh giá, hiệu chỉnh, gán nhãn | `uv run just test-ml` |
-| Console | lint + kiểu + build; e2e Playwright (axe, hồi quy hình ảnh) | `uv run just e2e` |
+| Console — đầu-cuối (Playwright) | 13 | đăng nhập/đăng xuất, Trung tâm chỉ huy, hàng đợi phím tắt, biên bản PDF, lập kế hoạch + phân công giám thị, báo cáo, quản trị, kiểm toán; PWA giám thị và kiosk trên điện thoại (Pixel 7); **axe WCAG 2.1 AA ở 9 màn hình**; 2 ảnh chuẩn hồi quy hình ảnh | `uv run just e2e` |
 | Hỗn loạn / tải / sao lưu | script | mất mạng Edge↔Core, 480 người dùng, diễn tập khôi phục | `tests/chaos`, `tests/load`, `scripts/backup_restore_drill.py` |
 
 ## 2. Kiểm thử hợp đồng API (Schemathesis)
@@ -39,6 +39,25 @@ Lưới an toàn thêm: lỗi CSDL do dữ liệu đầu vào được phân lo�
 — driver asyncpg chỉ được SQLAlchemy gói thành `DBAPIError` chung cho nhiều lỗi dữ liệu.
 
 Kết quả sau sửa: **113/113 thao tác đạt** ở cả mức 6 và 50 ví dụ/thao tác.
+
+## 2b. Kiểm thử đầu-cuối Console và trợ năng
+
+`apps/web/e2e` (Playwright) tự dựng Core (cổng 8030) trên CSDL `argus_e2e` từ kịch bản trình diễn tổng hợp và Console
+bản production (cổng 3030), dùng Chrome có sẵn. Mỗi màn hình chính được quét bằng axe-core theo WCAG 2.1 A/AA; vi phạm
+mức serious/critical làm test thất bại.
+
+Lần quét đầu tìm thấy và đã sửa:
+
+| Phát hiện | Ảnh hưởng | Sửa |
+|---|---|---|
+| Nút chính khi rê chuột: tương phản 4,02:1 (cả hai giao diện) | mọi nút chính của Console | token `--primary-hover` (7,1–7,4:1) thay cho làm mờ nền |
+| Huy hiệu mức độ: chữ đỏ trên nền đỏ mờ 3,64:1 (tối), 4,17:1 (sáng); "Thấp" 4,48:1 | huy hiệu, hàng đợi, PWA | token chữ riêng `--sev-*-text` cho nền tô màu (≥ 4,6:1), đỏ cơ bản nền tối sáng hơn |
+| Nhãn không chứa chữ hiển thị (WCAG 2.5.3): logo, đồng hồ ca thi, nút tài khoản | mọi trang | tên truy cập chứa đúng chữ hiển thị (người dùng điều khiển bằng giọng nói gọi được) |
+| Ô chọn tệp ẩn không có tên; ô chọn "Phạm vi so sánh" không có tên | báo cáo, vụ việc, PWA, thí sinh | thêm tên, bỏ khỏi thứ tự Tab (đã có nút có chữ mở hộp chọn tệp) |
+| Chấm trạng thái của PWA dùng `aria-label` trên phần tử không có vai trò | PWA giám thị | `role="img"` |
+| Nhãn "Realtime đang kết nối" hiển thị khi **đã** kết nối | thanh trên cùng | "Realtime đã kết nối" / "Đang kết nối realtime" / "Mất kết nối realtime" |
+
+Kết quả: 13/13 test đạt; 0 vi phạm serious/critical ở 9 màn hình được quét.
 
 ## 3. Độ phủ kiểm thử
 

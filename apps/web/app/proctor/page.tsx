@@ -95,7 +95,7 @@ function Proctor() {
       <header className="sticky top-0 z-10 flex items-center gap-3 border-b bg-background/95 px-4 py-3 backdrop-blur">
         <Wordmark compact />
         <h1 className="text-base font-semibold">Giám thị</h1>
-        <span className={cn("size-2", state === "live" ? "bg-ok" : state === "connecting" ? "animate-pulse bg-sev-medium" : "bg-sev-critical")} aria-label={state === "live" ? "Đang kết nối" : "Mất kết nối"} />
+        <span className={cn("size-2", state === "live" ? "bg-ok" : state === "connecting" ? "animate-pulse bg-sev-medium" : "bg-sev-critical")} role="img" aria-label={state === "live" ? "Đã kết nối" : state === "connecting" ? "Đang kết nối" : "Mất kết nối"} />
         <Button variant={alarm.on ? "secondary" : "default"} size="sm" className="ml-auto h-10" onClick={alarm.on ? alarm.disable : alarm.enable}>
           {alarm.on ? <BellRingingIcon weight="bold" data-icon="inline-start" /> : <BellSlashIcon weight="bold" data-icon="inline-start" />}
           {alarm.on ? "Âm báo bật" : "Bật âm báo"}
@@ -218,7 +218,7 @@ function AlertSheet({ incident, onClose }: { incident: Incident | null; onClose:
                     <XIcon weight="bold" data-icon="inline-start" />
                     Bỏ qua
                   </Button>
-                  <input ref={fileRef} type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => {
+                  <input ref={fileRef} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} aria-label="Chụp ảnh hiện trường" onChange={(e) => {
                     const f = e.target.files?.[0]
                     if (f) photo.mutate(f)
                     e.target.value = ""

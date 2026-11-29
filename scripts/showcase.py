@@ -2,6 +2,7 @@
 
     py -3.12 -m uv run python scripts/showcase.py            # dựng lại CSDL argus_show + kịch bản (xóa bản cũ)
     py -3.12 -m uv run python scripts/showcase.py --serve    # chạy Core cổng 8000 trên CSDL argus_show (Console :3000 dùng)
+    uv run python scripts/showcase.py --rebuild --serve --db argus_e2e --port 8030   # kiểm thử e2e (apps/web/e2e)
 
 Kịch bản: tổ chức DEMO (seed.py — tên thí sinh tổng hợp ngẫu nhiên), 2 phòng × 2 camera, 60 thí sinh, ca CA1 bắt đầu 5
 phút trước; Edge trực tuyến (CUDA); 57/60 thí sinh đã điểm danh; sự kiện do kịch bản sinh (KHÔNG có video/ảnh người
@@ -22,16 +23,26 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 DB = "argus_show"
-OWNER = f"postgresql+asyncpg://argus_owner:argus_owner_dev@127.0.0.1:5432/{DB}"
-APP = f"postgresql+asyncpg://argus_app:argus_app_dev@127.0.0.1:5432/{DB}"
-ENV = {
-    "ARGUS_ENV": "dev",
-    "ARGUS_DATABASE_URL": OWNER,
-    "ARGUS_DATABASE_APP_URL": APP,
-    "ARGUS_S3_BUCKET": "argus-show",
-    "ARGUS_VALKEY_URL": "redis://:argus_valkey_dev@127.0.0.1:6379/2",
-    "ARGUS_MODELS_DIR": str(ROOT / "models"),
-}
+OWNER = APP = ""
+ENV: dict[str, str] = {}
+
+
+def configure(db: str) -> None:
+    """Chọn CSDL (và bucket S3 cùng tên) — trình diễn: argus_show; kiểm thử e2e: argus_e2e. Không bao giờ là `argus`."""
+    global DB, OWNER, APP, ENV
+    if db in ("argus", "argus_test") or not db.replace("_", "").isalnum():
+        raise SystemExit(f"Không dùng CSDL {db!r} cho dữ liệu trình diễn")
+    DB = db
+    OWNER = f"postgresql+asyncpg://argus_owner:argus_owner_dev@127.0.0.1:5432/{DB}"
+    APP = f"postgresql+asyncpg://argus_app:argus_app_dev@127.0.0.1:5432/{DB}"
+    ENV = {
+        "ARGUS_ENV": "dev",
+        "ARGUS_DATABASE_URL": OWNER,
+        "ARGUS_DATABASE_APP_URL": APP,
+        "ARGUS_S3_BUCKET": DB.replace("_", "-"),
+        "ARGUS_VALKEY_URL": "redis://:argus_valkey_dev@127.0.0.1:6379/2",
+        "ARGUS_MODELS_DIR": str(ROOT / "models"),
+    }
 
 
 async def recreate_db() -> None:
@@ -383,20 +394,26 @@ def main() -> None:
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    ap.add_argument("--serve", action="store_true", help="Chạy Core cổng 8000 trên CSDL trình diễn")
+    ap.add_argument("--serve", action="store_true", help="Chạy Core trên CSDL trình diễn")
+    ap.add_argument(
+        "--rebuild", action="store_true", help="Cùng --serve: dựng lại dữ liệu rồi mới chạy"
+    )
+    ap.add_argument("--db", default="argus_show", help="Tên CSDL (mặc định argus_show)")
+    ap.add_argument("--port", type=int, default=8000, help="Cổng Core khi --serve (mặc định 8000)")
     a = ap.parse_args()
+    configure(a.db)
     os.environ.update(ENV)
+    if not a.serve or a.rebuild:
+        from argus_api.db.migrate import upgrade
+
+        asyncio.run(recreate_db())
+        upgrade(OWNER)
+        asyncio.run(scenario())
     if a.serve:
         from argus_api.cli import app
 
-        sys.argv = ["argus", "serve", "--port", "8000"]
+        sys.argv = ["argus", "serve", "--port", str(a.port)]
         app()
-        return
-    from argus_api.db.migrate import upgrade
-
-    asyncio.run(recreate_db())
-    upgrade(OWNER)
-    asyncio.run(scenario())
 
 
 if __name__ == "__main__":

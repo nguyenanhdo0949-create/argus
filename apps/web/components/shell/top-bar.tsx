@@ -73,6 +73,7 @@ function MissionClock() {
   const next = [...data].sort((a, b) => +new Date(a.ends_at) - +new Date(b.ends_at))[0]
   const left = (new Date(next.ends_at).getTime() - now) / 1000
   const warn = left < 15 * 60
+  const shown = data.length > 1 ? `${data.length} ca đang thi` : `${next.exam_code ?? ""} ${next.code}`.trim()
   return (
     <Tooltip>
       <TooltipTrigger
@@ -80,14 +81,12 @@ function MissionClock() {
           <Link
             href={`/sessions/${next.id}`}
             className="hidden items-center gap-2 border px-2 py-1 text-xs hover:bg-accent sm:flex"
-            aria-label={left < 0 ? `Ca ${next.code} quá giờ ${fmtClock(-left)}` : `Ca ${next.code} còn ${fmtClock(left)}`}
+            aria-label={`${shown} ${left < 0 ? `+${fmtClock(-left)}, đã quá giờ` : `${fmtClock(left)}, thời gian còn lại của ca`}`}
           />
         }
       >
         <span className="size-1.5 animate-pulse bg-ok" aria-hidden />
-        <span className="text-muted-foreground">
-          {data.length > 1 ? `${data.length} ca đang thi` : `${next.exam_code ?? ""} ${next.code}`}
-        </span>
+        <span className="text-muted-foreground">{shown}</span>{" "}
         <span className={cn("font-mono tabular-nums", warn ? "text-sev-medium" : "text-foreground")}>{left < 0 ? `+${fmtClock(-left)}` : fmtClock(left)}</span>
       </TooltipTrigger>
       <TooltipContent>Thời gian còn lại của ca kết thúc sớm nhất</TooltipContent>
@@ -97,7 +96,7 @@ function MissionClock() {
 
 function LinkStatus() {
   const { state } = useRealtime()
-  const label = state === "live" ? "Realtime đang kết nối" : state === "connecting" ? "Đang kết nối realtime" : "Mất kết nối realtime"
+  const label = state === "live" ? "Realtime đã kết nối" : state === "connecting" ? "Đang kết nối realtime" : "Mất kết nối realtime"
   return (
     <Tooltip>
       <TooltipTrigger render={<span role="status" aria-label={label} className="flex size-8 items-center justify-center" />}>
@@ -132,7 +131,7 @@ function UserMenu() {
   const roles = [...new Set(user.grants.map((g) => ROLE[g.role] ?? g.role))]
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" size="sm" className="gap-2" aria-label="Tài khoản" />}>
+      <DropdownMenuTrigger render={<Button variant="ghost" size="sm" className="gap-2" aria-label={`Tài khoản: ${user.full_name}`} />}>
         <UserCircleIcon data-icon="inline-start" />
         <span className="hidden max-w-32 truncate lg:inline">{user.full_name}</span>
       </DropdownMenuTrigger>

@@ -3,10 +3,10 @@
 export type Severity = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL"
 
 export const SEVERITY: Record<Severity, { label: string; rank: number; tone: string; dot: string }> = {
-  LOW: { label: "Thấp", rank: 0, tone: "text-sev-low border-sev-low/40 bg-sev-low/10", dot: "bg-sev-low" },
-  MEDIUM: { label: "Trung bình", rank: 1, tone: "text-sev-medium border-sev-medium/40 bg-sev-medium/10", dot: "bg-sev-medium" },
-  HIGH: { label: "Cao", rank: 2, tone: "text-sev-high border-sev-high/40 bg-sev-high/10", dot: "bg-sev-high" },
-  CRITICAL: { label: "Nghiêm trọng", rank: 3, tone: "text-sev-critical border-sev-critical/50 bg-sev-critical/12", dot: "bg-sev-critical" },
+  LOW: { label: "Thấp", rank: 0, tone: "text-sev-low-text border-sev-low/40 bg-sev-low/10", dot: "bg-sev-low" },
+  MEDIUM: { label: "Trung bình", rank: 1, tone: "text-sev-medium-text border-sev-medium/40 bg-sev-medium/10", dot: "bg-sev-medium" },
+  HIGH: { label: "Cao", rank: 2, tone: "text-sev-high-text border-sev-high/40 bg-sev-high/10", dot: "bg-sev-high" },
+  CRITICAL: { label: "Nghiêm trọng", rank: 3, tone: "text-sev-critical-text border-sev-critical/50 bg-sev-critical/12", dot: "bg-sev-critical" },
 }
 
 export function severityOf(s: string): Severity {

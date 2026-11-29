@@ -366,6 +366,8 @@ function CandidateSheet({ candidate, onClose }: { candidate: Candidate | null; o
                       type="file"
                       accept="image/jpeg,image/png"
                       className="sr-only"
+                      tabIndex={-1}
+                      aria-label="Chọn ảnh khuôn mặt để đăng ký"
                       onChange={(e) => {
                         const f = e.target.files?.[0]
                         if (f) enroll.mutate(f)

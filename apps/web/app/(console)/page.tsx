@@ -164,7 +164,7 @@ function SessionRooms({ session, incidents, flash }: { session: Session; inciden
                   </LinkButton>
                 </header>
                 {roomLevel.length > 0 && (
-                  <Link href={`/incidents/${roomLevel[0].id}`} className="flex items-center gap-2 border-b bg-sev-critical/10 px-3 py-1.5 text-xs text-sev-critical hover:bg-sev-critical/15">
+                  <Link href={`/incidents/${roomLevel[0].id}`} className="flex items-center gap-2 border-b bg-sev-critical/10 px-3 py-1.5 text-xs text-sev-critical-text hover:bg-sev-critical/15">
                     Cảnh báo toàn phòng: {roomLevel.map((i) => i.behaviors_vi.join(", ")).join("; ")}
                   </Link>
                 )}

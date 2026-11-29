@@ -180,6 +180,8 @@ function CollusionPanel({ examId }: { examId: string }) {
               type="file"
               accept=".csv,.xlsx"
               className="sr-only"
+              tabIndex={-1}
+              aria-label="Chọn tệp bài làm (CSV hoặc XLSX)"
               onChange={(e) => {
                 const f = e.target.files?.[0]
                 if (f) imp.mutate(f)
@@ -200,9 +202,9 @@ function CollusionPanel({ examId }: { examId: string }) {
       {can("analytics.run") && (
         <FieldGroup className="flex-row flex-wrap items-end gap-3">
           <Field className="w-56">
-            <FieldLabel>Phạm vi so sánh</FieldLabel>
+            <FieldLabel htmlFor="collusion-scope">Phạm vi so sánh</FieldLabel>
             <Select items={{ neighbors: "Ngồi cạnh nhau (≤ 1,6 m)", same_room: "Cùng phòng", all: "Mọi cặp trong kỳ thi" }} value={scope} onValueChange={(v) => setScope(String(v))}>
-              <SelectTrigger>
+              <SelectTrigger id="collusion-scope" aria-label="Phạm vi so sánh">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

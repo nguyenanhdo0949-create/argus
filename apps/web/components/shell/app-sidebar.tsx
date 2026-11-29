@@ -38,10 +38,10 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="h-12 justify-center border-b px-3">
-        <Link href="/" aria-label="Về trung tâm chỉ huy" className="group-data-[collapsible=icon]:hidden">
+        <Link href="/" title="Về Trung tâm chỉ huy" className="group-data-[collapsible=icon]:hidden">
           <Wordmark />
         </Link>
-        <Link href="/" aria-label="Về trung tâm chỉ huy" className="hidden group-data-[collapsible=icon]:block">
+        <Link href="/" aria-label="ARGUS — về Trung tâm chỉ huy" className="hidden group-data-[collapsible=icon]:block">
           <Wordmark compact />
         </Link>
       </SidebarHeader>
