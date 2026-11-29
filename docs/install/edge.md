@@ -76,6 +76,28 @@ Container chạy người dùng không đặc quyền (uid 10002), hệ thống 
 Đo cùng GPU RTX 4050 (`argus-edge bench`): pose 6,9 ms, detect 7,4 ms, ROI 4,2 ms (trung vị, FP16, CUDA) — nhanh hơn
 DirectML ~1,8×. Jetson (aarch64/JetPack) cần bản onnxruntime của NVIDIA — chưa đóng gói.
 
+## Ghi liên tục tại phòng thi (tùy chọn)
+
+Mặc định Edge chỉ giữ bộ đệm vòng vài chục giây trong RAM để cắt clip quanh vụ việc. Khi chính sách lưu giữ của
+trường cho phép giữ video cả ca (mục *Video ghi liên tục (tại Edge)* trong **Quản trị → Lưu giữ**, mặc định 30 ngày),
+bật ghi liên tục trong `.env.edge`:
+
+```ini
+ARGUS_EDGE_CONTINUOUS_RECORDING=true
+ARGUS_EDGE_SEGMENT_SECONDS=2          # độ dài đoạn (cắt ở khung khóa gần nhất)
+ARGUS_EDGE_SEGMENT_RETAIN_HOURS=720   # khớp chính sách lưu giữ
+ARGUS_EDGE_SEGMENT_QUOTA_GB=50        # hạn mức đĩa — đầy thì xóa đoạn cũ nhất trước
+ARGUS_EDGE_EVIDENCE_FROM_SEGMENTS=true
+```
+
+- ffmpeg **sao chép nguyên luồng H.264** của camera (`-c copy`) thành đoạn MPEG-TS ~2 giây trong
+  `data/segments/<camera>/` — không giải mã, không nén lại, gần như không tốn CPU, giữ đúng chất lượng gốc.
+- Clip bằng chứng được **ghép từ các đoạn gốc** (cũng `-c copy`, MP4 faststart, SHA-256 như cũ); ranh giới rơi vào khung
+  khóa nên clip có thể dài hơn khoảng yêu cầu vài giây. Thiếu đoạn (vừa khởi động, camera USB) ⇒ tự dùng bộ đệm vòng.
+- Chỉ áp dụng nguồn có luồng nén sẵn (`rtsp://`, tệp); camera USB không có luồng H.264 để sao chép.
+- Video liên tục **không rời máy Edge** — chỉ clip của vụ việc được tải lên Core. Mỗi phút Edge xóa đoạn quá hạn hoặc
+  vượt hạn mức; đặt camera IP GOP ≈ 1–2 giây để đoạn và clip sát mốc yêu cầu.
+
 ## Kiểm tra sau cài
 
 `argus-edge doctor` phải đạt mọi mục:

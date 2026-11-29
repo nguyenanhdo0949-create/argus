@@ -38,6 +38,7 @@ from argus_edge.camera import LiveSource
 from argus_edge.client import CoreClient, CoreRejected, CoreUnavailable
 from argus_edge.events import to_event
 from argus_edge.recorder import RingBuffer, write_clip, write_still
+from argus_edge.segments import SegmentRecorder
 from argus_edge.settings import EdgeSettings
 from argus_edge.store import Store
 from argus_edge.uplink import Uplink
@@ -68,6 +69,7 @@ class CameraWorker:
     latency_ms: float = 0.0
     status: str = "OK"
     boxes: dict[str, tuple[float, float, float, float]] = field(default_factory=dict)
+    segments: SegmentRecorder | None = None
 
 
 class RoomRuntime:
@@ -100,7 +102,27 @@ class RoomRuntime:
                     agent.settings.clip_fps,
                     retain_s=agent.settings.clip_pre_s + agent.settings.clip_post_s + 15,
                 ),
+                segments=self._segments(cam.camera_id),
             )
+
+    def _segments(self, camera_id: str) -> SegmentRecorder | None:
+        st = self.agent.settings
+        source = st.source_overrides.get(camera_id) or next(
+            c.source for c in self.config.cameras if c.camera_id == camera_id
+        )
+        if not st.continuous_recording or not (
+            source.startswith("rtsp://") or source.startswith("file:")
+        ):
+            return None
+        return SegmentRecorder(
+            camera_id,
+            source[5:] if source.startswith("file:") else source,
+            st.data_dir / "segments" / camera_id,
+            segment_s=st.segment_seconds,
+            retain_s=st.segment_retain_hours * 3600,
+            quota_mb=st.segment_quota_gb * 1000,
+            realtime_input=source.startswith("file:"),
+        )
 
     def _audio_worker(self) -> Any:
         from argus_audio import HallAudioMonitor
@@ -147,6 +169,8 @@ class RoomRuntime:
         for w in self.workers.values():
             self.agent.rates.register(w.camera.camera_id, hi=self.agent.settings.target_fps)
             w.source.start()
+            if w.segments is not None:
+                w.segments.start()
             w.thread = threading.Thread(
                 target=self._loop, args=(w,), name=f"proc-{w.camera.camera_id[:8]}", daemon=True
             )
@@ -166,6 +190,8 @@ class RoomRuntime:
             self.rf.close()
         for w in self.workers.values():
             w.source.stop()
+            if w.segments is not None:
+                w.segments.stop()
             if w.thread:
                 w.thread.join(timeout=5)
             self.agent.rates.unregister(w.camera.camera_id)
@@ -298,11 +324,17 @@ class EdgeAgent:
             state=EventState.UPDATED,
         ).model_dump(mode="json", by_alias=True)
         caption = f"{rt.config.room_code} | {em.seat_label or 'ROOM'} | {em.behavior.value[:3]} | cam {cam_id[:8]}"
+        # Cắt từ đoạn gốc ⇒ đợi thêm một đoạn để đoạn chứa mốc cuối kịp đóng (ffmpeg chỉ liệt kê đoạn đã ghi xong)
+        wait_segment = (
+            self.settings.segment_seconds + 1.5
+            if w.segments is not None and self.settings.evidence_from_segments
+            else 0.0
+        )
         job = ClipJob(
             uuid.uuid4().hex,
             cam_id,
             em.ts_start,
-            em.ts_start + self.settings.clip_post_s,
+            em.ts_start + self.settings.clip_post_s + wait_segment,
             caption,
             w.boxes.get(em.seat_label or ""),
             followup,
@@ -350,8 +382,18 @@ class EdgeAgent:
 
     def _evidence_loop(self) -> None:
         out_dir = self.settings.data_dir / "evidence"
+        last_prune = 0.0
         while not self.stop.is_set():
             now = time.time()
+            if now - last_prune >= 60:  # vòng lưu đoạn ghi liên tục (tuổi + hạn mức đĩa)
+                last_prune = now
+                for r in list(self.rooms.values()):
+                    for w in r.workers.values():
+                        if w.segments is not None:
+                            try:
+                                w.segments.prune(now)
+                            except OSError:
+                                log.warning("Không dọn được đoạn ghi của %s", w.camera.camera_id)
             with self._clips_lock:
                 ready = [j for j in self._clips if j.due <= now]
                 self._clips = [j for j in self._clips if j.due > now]
@@ -373,12 +415,16 @@ class EdgeAgent:
                         )
                     continue
                 w = rt.workers[job.camera_id]
-                frames = w.ring.window(
-                    job.ts_start - self.settings.clip_pre_s,
-                    job.ts_start + self.settings.clip_post_s,
-                )
+                t0 = job.ts_start - self.settings.clip_pre_s
+                t1 = job.ts_start + self.settings.clip_post_s
+                frames = w.ring.window(t0, t1)
                 try:
-                    clip = write_clip(
+                    # Ưu tiên đoạn gốc (không mã hóa lại); thiếu đoạn ⇒ clip có chú thích từ bộ đệm vòng
+                    clip = (
+                        w.segments.extract(t0, t1, out_dir)
+                        if w.segments is not None and self.settings.evidence_from_segments
+                        else None
+                    ) or write_clip(
                         frames, out_dir, job.caption, job.box, w.ring.scale, self.settings.clip_fps
                     )
                     onset = min(frames, key=lambda f: abs(f[0] - job.ts_start)) if frames else None

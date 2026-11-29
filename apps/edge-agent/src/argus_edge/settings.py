@@ -57,6 +57,16 @@ class EdgeSettings(BaseSettings):
     clip_width: int = 960
     evidence: bool = True
 
+    #: Ghi liên tục theo đoạn ~2 s KHÔNG mã hóa lại (P2.7) — mặc định TẮT; trường bật khi chính sách lưu giữ cho phép.
+    #: Chỉ nguồn có luồng nén sẵn (rtsp://, file:); camera USB không có luồng H.264 để sao chép.
+    continuous_recording: bool = False
+    segment_seconds: float = 2.0
+    #: Khớp chính sách "Video ghi liên tục (tại Edge)" mặc định 30 ngày; hạn mức đĩa chặn trước nếu đầy
+    segment_retain_hours: float = 720.0
+    segment_quota_gb: float = 50.0
+    #: Khi có đoạn phủ khoảng cần: clip bằng chứng = ghép đoạn gốc (đúng chất lượng camera, không mã hóa lại)
+    evidence_from_segments: bool = True
+
     #: Âm thanh (Lớp L3) — mặc định TẮT; bật khi phòng có mảng mic và người phụ trách đã đồng ý
     audio_enabled: bool = False
     audio_device: str | None = None
