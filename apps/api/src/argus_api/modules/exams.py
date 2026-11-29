@@ -913,10 +913,11 @@ async def assign_proctor(
 
 class ProctorOptimizeIn(BaseModel):
     session_ids: list[uuid.UUID] = Field(min_length=1, max_length=100)
-    proctor_user_ids: list[uuid.UUID] = Field(min_length=1, max_length=500)
+    proctor_user_ids: list[uuid.UUID] = Field(min_length=1, max_length=2000)
     required_per_room: int = Field(2, ge=1, le=4)
     max_pair_repeats: int = Field(2, ge=1, le=20)
     building_gap_min: int = Field(30, ge=0, le=240)
+    time_limit_s: float = Field(10.0, ge=1.0, le=120.0)
     seed: int | None = None
     apply: bool = True
 
@@ -1003,6 +1004,7 @@ async def optimize_proctors(
             slot_rooms,
             max_pair_repeats=body.max_pair_repeats,
             building_gap_min=body.building_gap_min,
+            time_limit_s=body.time_limit_s,
             seed=seed,
         )
         sol = await asyncio.to_thread(solve_proctors, problem)
@@ -1058,7 +1060,12 @@ async def optimize_proctors(
             "exam.proctors_assigned",
             "exam",
             exam_id,
-            {"seed": seed, "assignments": len(sol.assignments), "load_spread": sol.load_spread},
+            {
+                "seed": seed,
+                "assignments": len(sol.assignments),
+                "load_spread": sol.load_spread,
+                "status": sol.status,
+            },
         )
         names = {str(u.id): u.full_name for u in users}
         grouped: dict[str, list[dict[str, str]]] = defaultdict(list)
@@ -1073,6 +1080,7 @@ async def optimize_proctors(
             "loads": sol.loads,
             "assignments": grouped,
             "solve_time_s": round(sol.solve_time_s, 3),
+            "notes": sol.notes,
         }
 
 

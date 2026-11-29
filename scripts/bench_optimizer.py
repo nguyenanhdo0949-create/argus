@@ -88,6 +88,18 @@ def main() -> None:
         default=60.0,
         help="Giới hạn thời gian CP-SAT phân công giám thị",
     )
+    ap.add_argument(
+        "--proctor-slack",
+        type=float,
+        default=1.6,
+        help="Số giám thị so với mức tối thiểu (1,6 = dư 60%%; 1,1 = kịch bản chặt)",
+    )
+    ap.add_argument(
+        "--proctor-workers",
+        type=int,
+        default=0,
+        help="Số luồng CP-SAT phân công giám thị (0 = tự chọn như Console)",
+    )
     ap.add_argument("--out", type=Path)
     a = ap.parse_args()
     rng = random.Random(a.seed)  # noqa: S311 — dữ liệu thử tái lập được, không phải mật mã
@@ -147,7 +159,9 @@ def main() -> None:
         for room in used_rooms
     ]
     need = len(slot_rooms) * 2
-    n_proctors = int(need / 6 * 1.6) + 4  # tối đa 3 buổi/ngày, dư 60%
+    n_proctors = (
+        int(need / 6 * a.proctor_slack) + 4
+    )  # tối đa 2 buổi/ngày × 3 ngày; dư theo --proctor-slack
     proctors = []
     for k in range(n_proctors):
         proctors.append(
@@ -165,7 +179,13 @@ def main() -> None:
         )
     t0 = time.perf_counter()
     psol = solve_proctors(
-        ProctorProblem(proctors, slot_rooms, time_limit_s=a.proctor_limit_s, seed=a.seed)
+        ProctorProblem(
+            proctors,
+            slot_rooms,
+            time_limit_s=a.proctor_limit_s,
+            seed=a.seed,
+            num_workers=a.proctor_workers,
+        )
     )
     t_proc = time.perf_counter() - t0
     # Kiểm tra ràng buộc cứng độc lập: đủ người, không trùng buổi, không xung đột lợi ích, không quá tải/ngày
@@ -218,12 +238,15 @@ def main() -> None:
         "proctor_status": psol.status,
         "proctor_slot_rooms": len(slot_rooms),
         "proctors": n_proctors,
+        "proctor_slack": a.proctor_slack,
+        "proctor_workers": a.proctor_workers,
         "proctor_assignments": len(psol.assignments),
         "proctor_limit_s": a.proctor_limit_s,
         "proctor_solve_s": round(t_proc, 2),
         "proctor_load_spread": psol.load_spread,
         "proctor_hard_violations": hard,
         "proctor_reasons": psol.reasons[:5],
+        "proctor_notes": psol.notes,
         "machine": "i7-13620H (10C/16T), Windows 11, Python 3.12, OR-Tools CP-SAT",
     }
     print(json.dumps(result, ensure_ascii=False, indent=1))

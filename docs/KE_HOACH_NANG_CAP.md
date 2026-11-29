@@ -1700,7 +1700,7 @@ P0 + P1 + P2 + P3 (các mục 3.1–3.5, 3.7) + P4 rút gọn (5 giờ video, 3 
   FP16 **giữ nguyên mAP50-95 (0,5052)** và INT8 nhanh hơn **28–37%** trên CPU. *Chưa có: detector chuyên biệt (điện
   thoại, đồng hồ, tai nghe, phao) trên dữ liệu tự xây — chờ dữ liệu thí điểm.*
 - Xây dựng bộ tối ưu xếp chỗ/phân bổ mã đề và phân công giám thị bằng **CP-SAT**: xếp **1.000 thí sinh / 43 phòng trong
-  1,9 giây** (43/43 tối ưu, 0 vi phạm), phân công **141 giám thị cho 258 phòng-buổi trong 13 giây**, có giải thích khi vô
+  1,9 giây** (43/43 tối ưu, 0 vi phạm), phân công **407 giám thị cho 756 phòng-buổi (3.000 thí sinh) tối ưu trong 0,3 giây** (trước đó: không ra lời giải sau 145 giây), có giải thích khi vô
   nghiệm (`docs/evaluation/optimizer.md`).
 - Thiết kế kiến trúc bảo mật: mã hóa trường dữ liệu (envelope AES-256-GCM), audit log chuỗi băm + Merkle ký Ed25519,
   mTLS bằng CA nội bộ, RBAC/ABAC theo khung giờ, Row-Level Security 44 bảng; đối chiếu OWASP ASVS L2, kiểm thử xâm nhập

@@ -99,10 +99,13 @@ giải song song được. Đo với 1.000 thí sinh tổng hợp: chia 43 phòn
 với 4 tiến trình, 43/43 lời giải tối ưu, 0 vi phạm theo một bộ kiểm độc lập với bộ giải.
 
 Phân công giám thị khó hơn vì ràng buộc nối mọi buổi với nhau: đủ người mỗi phòng-buổi, không coi môn mình dạy, không
-coi lớp chủ nhiệm hay người thân, giới hạn buổi/ngày, thời gian đổi tòa nhà, hạn chế lặp cặp, cân bằng tải. 258
-phòng-buổi với 141 giám thị có lời giải hợp lệ sau **13 giây**. Gộp 3.000 thí sinh (756 phòng-buổi) vào một mô hình thì
-CP-SAT không tìm được lời giải trong 60 giây — giới hạn này được ghi rõ, và hướng xử lý là phân rã theo điểm thi, đúng
-như cách các kỳ thi thật tổ chức. Khi vô nghiệm, hệ thống nói ràng buộc nào vướng thay vì trả về một lời giải sai.
+coi lớp chủ nhiệm hay người thân, giới hạn buổi/ngày, thời gian đổi tòa nhà, hạn chế lặp cặp, cân bằng tải. Bản đầu
+viết ràng buộc "không ở hai nơi cùng lúc" cho từng cặp phòng × từng người, nên 3.000 thí sinh thành ~19 triệu mệnh đề và
+CP-SAT không ra lời giải sau 145 giây. Lịch ca là đồ thị khoảng — hai ca chồng lấn luôn cùng chứa thời điểm bắt đầu của
+ca muộn hơn — nên một ràng buộc AtMostOne cho mỗi thời điểm là đủ. Thêm một bước tham lam có cân bằng cục bộ: khi lời
+giải đó qua bộ kiểm độc lập và đạt cận dưới số học của độ chênh tải thì đã tối ưu, khỏi gọi CP-SAT. Kết quả: 3.000 thí
+sinh (756 phòng-buổi, 407 giám thị) tối ưu trong **0,3 giây**, 10.000 thí sinh trong 3,7 giây; kịch bản chỉ dư 10% giám
+thị thì CP-SAT 8 luồng mất ~30 giây. Khi vô nghiệm, hệ thống nói ràng buộc nào vướng thay vì trả về một lời giải sai.
 
 ## Hậu kiểm thông đồng
 
