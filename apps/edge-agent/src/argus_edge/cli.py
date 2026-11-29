@@ -16,8 +16,15 @@ from argus_edge.settings import EdgeSettings
 app = typer.Typer(help="ARGUS Edge Agent — giám sát thi tại chỗ", no_args_is_help=True)
 
 
-def _log(verbose: bool) -> None:
-    logging.basicConfig(level=logging.DEBUG if verbose else logging.INFO, format="%(asctime)s %(levelname)-7s %(threadName)-10s %(message)s")
+def _log(verbose: bool, log_file: Path | None = None) -> None:
+    """Nhật ký ra stderr; thêm tệp xoay vòng hằng ngày (giữ 14 ngày) khi chạy nền — Task Scheduler/systemd không giữ stdout."""
+    handlers: list[logging.Handler] = [logging.StreamHandler()]
+    if log_file is not None:
+        from logging.handlers import TimedRotatingFileHandler
+
+        log_file.parent.mkdir(parents=True, exist_ok=True)
+        handlers.append(TimedRotatingFileHandler(log_file, when="midnight", backupCount=14, encoding="utf-8"))
+    logging.basicConfig(level=logging.DEBUG if verbose else logging.INFO, format="%(asctime)s %(levelname)-7s %(threadName)-10s %(message)s", handlers=handlers, force=True)
 
 
 @app.command()
@@ -38,14 +45,18 @@ def activate(code: str = typer.Argument(..., help="Mã kích hoạt 1 lần (XXX
 
 
 @app.command()
-def run(duration: float | None = typer.Option(None, help="Dừng sau N giây (kiểm thử)"), verbose: bool = False) -> None:
+def run(
+    duration: float | None = typer.Option(None, help="Dừng sau N giây (kiểm thử)"),
+    verbose: bool = False,
+    log_file: Path | None = typer.Option(None, help="Ghi thêm nhật ký vào tệp (xoay vòng hằng ngày, giữ 14 ngày)"),
+) -> None:
     """Chạy Edge Agent: nhận ca thi, giám sát camera, gửi sự kiện & bằng chứng lên Core."""
     from argus_edge.agent import EdgeAgent
     from argus_edge.client import CoreClient
     from argus_edge.models import load_models
     from argus_edge.store import Store
 
-    _log(verbose)
+    _log(verbose, log_file)
     s = EdgeSettings()
     key = s.load_key()
     if not key:

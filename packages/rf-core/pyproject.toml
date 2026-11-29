@@ -1,6 +1,6 @@
 [project]
 name = "argus-rf"
-version = "0.1.0"
+version = "2.0.0"
 description = "ARGUS — cảm biến vô tuyến (Lớp L4): giao thức cảm biến ESP32, mô hình suy hao, định vị RSSI + Kalman, phát hiện thiết bị lạ"
 requires-python = ">=3.12,<3.13"
 dependencies = [

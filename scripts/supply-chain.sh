@@ -12,7 +12,8 @@ set -euo pipefail
 export MSYS_NO_PATHCONV=1 # Git Bash trên Windows: không đổi đường dẫn trong tham số docker
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-VERSION="${ARGUS_VERSION:-0.1.0}"
+VERSION="${ARGUS_VERSION:-2.0.0}"
+IMG_PREFIX="${ARGUS_IMAGE_PREFIX:-localhost/argus}"  # tên image cục bộ (deploy/onprem/compose.yml)
 OUT="$ROOT/var/supply-chain"
 KEYS="$ROOT/var/signing"
 IMAGES=(api web)
@@ -31,8 +32,8 @@ log() { printf '\n\033[1m▶ %s\033[0m\n' "$*"; }
 
 sbom() {
   for name in "${IMAGES[@]}"; do
-    log "SBOM image argus/$name:$VERSION"
-    docker run --rm "${SOCK[@]}" -v "$OUT:/out" "$SYFT" "docker:argus/$name:$VERSION" -q \
+    log "SBOM image $IMG_PREFIX/$name:$VERSION"
+    docker run --rm "${SOCK[@]}" -v "$OUT:/out" "$SYFT" "docker:$IMG_PREFIX/$name:$VERSION" -q \
       -o "cyclonedx-json=/out/$name.cdx.json" -o "spdx-json=/out/$name.spdx.json"
   done
   log "SBOM Edge Agent (gói Python đã cài trong môi trường Edge)"
@@ -53,11 +54,11 @@ scan() {
     -v "$ROOT/infra/security:/cfg:ro" "$TRIVY")
   local gate=(-q --skip-db-update --severity "HIGH,CRITICAL" --ignore-unfixed --exit-code 1 --format table)
   for name in "${IMAGES[@]}"; do
-    log "Trivy image argus/$name:$VERSION (lỗ hổng + bí mật)"
+    log "Trivy image $IMG_PREFIX/$name:$VERSION (lỗ hổng + bí mật)"
     "${trivy[@]}" image -q --scanners vuln,secret --secret-config /cfg/trivy-secret.yaml \
-      --format json -o "/out/trivy-$name.json" "argus/$name:$VERSION"
+      --format json -o "/out/trivy-$name.json" "$IMG_PREFIX/$name:$VERSION"
     if "${trivy[@]}" image "${gate[@]}" --scanners vuln,secret --secret-config /cfg/trivy-secret.yaml \
-      "argus/$name:$VERSION" >"$OUT/trivy-$name-gate.txt"; then
+      "$IMG_PREFIX/$name:$VERSION" >"$OUT/trivy-$name-gate.txt"; then
       echo "  ✓ không có CRITICAL/HIGH đã có bản sửa, không có bí mật"
     else
       echo "  ✗ KHÔNG ĐẠT cổng chặn:"; tail -n 30 "$OUT/trivy-$name-gate.txt"; fails=$((fails + 1))
@@ -111,8 +112,8 @@ sign() {
   export COSIGN_PASSWORD
   COSIGN_PASSWORD="$(cat "$KEYS/cosign.pass")"
   for name in "${IMAGES[@]}"; do
-    log "Đẩy + ký argus/$name:$VERSION"
-    docker tag "argus/$name:$VERSION" "$REG_LOCAL/argus/$name:$VERSION"
+    log "Đẩy + ký $IMG_PREFIX/$name:$VERSION"
+    docker tag "$IMG_PREFIX/$name:$VERSION" "$REG_LOCAL/argus/$name:$VERSION"
     docker push -q "$REG_LOCAL/argus/$name:$VERSION" >/dev/null
     local digest ref
     digest="$(digest_of "$name")"

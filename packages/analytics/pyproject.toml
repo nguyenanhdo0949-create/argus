@@ -1,6 +1,6 @@
 [project]
 name = "argus-analytics"
-version = "0.1.0"
+version = "2.0.0"
 description = "ARGUS — phân tích thông đồng hậu kiểm (ω-index + Benjamini–Hochberg) và thống kê"
 requires-python = ">=3.12,<3.13"
 dependencies = ["numpy>=1.26", "scipy>=1.13", "networkx>=3.3"]

@@ -1,6 +1,6 @@
 [project]
 name = "argus-audio"
-version = "0.1.0"
+version = "2.0.0"
 description = "ARGUS — thư viện âm thanh tại biên: VAD, giọng thứ hai, đồng bộ môi, hướng nguồn âm (GCC/SRP-PHAT), thì thầm"
 requires-python = ">=3.12,<3.13"
 dependencies = [

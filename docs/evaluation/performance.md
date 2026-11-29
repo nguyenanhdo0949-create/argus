@@ -62,6 +62,20 @@ CPU, sau khi thẩm định tại hiện trường (đánh đổi 1–3 điểm 
 về FP32. **TensorRT chưa đo**: môi trường Edge dùng DirectML (đa hãng GPU trên Windows); máy NVIDIA dùng được
 `--provider tensorrt` của ONNX Runtime (đã hỗ trợ trong `argus_vision.runtime`) — cần đo riêng khi có máy đích.
 
+**Edge Linux trong container (P7.1, đo 29/11/2026)** — image `apps/edge-agent/Dockerfile`: bản `cuda` (onnxruntime-gpu
+1.32, CUDA 13 + cuDNN 9 từ wheel NVIDIA) chạy `--gpus all` trên cùng RTX 4050 qua Docker Desktop/WSL2; bản `cpu`
+(onnxruntime 1.32). `argus-edge bench --n 30`, trung vị / p95 ms, cùng ảnh, mô hình FP16 trên GPU và FP32 trên CPU:
+
+| Môi trường | Provider | pose@640 | detect@640 | roi@320 |
+|---|---|---:|---:|---:|
+| Windows (gốc), DirectML, FP16 | DmlExecutionProvider | 12,4 / 15,7 | 14,5 / 16,8 | 4,8 / 5,9 |
+| **Linux container, CUDA, FP16** | CUDAExecutionProvider | **6,9 / 7,4** | **7,4 / 10,4** | **4,2 / 7,3** |
+| Linux container, CPU, FP32 | CPUExecutionProvider | 37,3 / 45,6 | 36,8 / 48,1 | 22,2 / 27,5 |
+
+CUDA nhanh hơn DirectML ~1,8× ở pose/detect trên cùng GPU ⇒ máy Edge NVIDIA nên chạy bản Linux/CUDA (hoặc onnxruntime-gpu
+trên Windows). Sức chứa nhiều camera với CUDA **chưa đo lại** — nút thắt GIL ở mục 4 không đổi nên lợi ích thực tế
+nhỏ hơn tỷ lệ trên cho tới khi chạy nhiều tiến trình. TensorRT vẫn chưa đo.
+
 ## 3. Bộ lập lịch khung hình "đổ nước" + phản hồi
 
 Trước P6.3 mỗi camera một luồng chạy cố định 8 khung/s và tự tranh bộ suy luận. `argus_vision/scheduler.py`:

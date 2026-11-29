@@ -1,0 +1,126 @@
+# Trang tài liệu ARGUS (MkDocs + Material). Xây và xem thử:
+#   uvx --with-requirements docs/requirements.txt mkdocs serve        → http://127.0.0.1:8000
+#   uvx --with-requirements docs/requirements.txt mkdocs build --strict   (CI: lỗi liên kết = thất bại)
+site_name: ARGUS — Tài liệu
+site_description: Nền tảng liêm chính thi cử — cài đặt, vận hành, bảo mật, tuân thủ, đánh giá khoa học
+copyright: ARGUS 2.0.0 · mã nguồn AGPL-3.0 · tài liệu CC BY 4.0
+docs_dir: docs
+site_dir: site
+exclude_docs: |
+  requirements.txt
+
+theme:
+  name: material
+  language: vi
+  # Không tải phông từ Google Fonts: tài liệu đọc được trong mạng nội bộ không có Internet
+  font: false
+  icon:
+    logo: material/shield-check-outline
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: blue grey
+      accent: teal
+      toggle:
+        icon: material/weather-night
+        name: Giao diện tối
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: blue grey
+      accent: teal
+      toggle:
+        icon: material/weather-sunny
+        name: Giao diện sáng
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - navigation.indexes
+    - toc.follow
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.tabs.link
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - footnotes
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.snippets:
+      base_path: ["."]
+      check_paths: true
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+validation:
+  omitted_files: warn
+  absolute_links: info
+  unrecognized_links: warn
+  anchors: warn
+
+nav:
+  - Giới thiệu: index.md
+  - Cài đặt:
+      - Yêu cầu hệ thống và mạng: install/requirements.md
+      - Máy chủ on-prem: install/onprem.md
+      - Edge Agent: install/edge.md
+  - Hướng dẫn sử dụng:
+      - Quản trị, điều phối, hội đồng: guides/admin.md
+      - Giám thị: guides/proctor.md
+  - Vận hành:
+      - Sao lưu và khôi phục: ops/backup-restore.md
+      - Độ tin cậy: ops/reliability.md
+  - Bảo mật:
+      - Mô hình mối đe dọa: security/threat-model.md
+      - OWASP ASVS L2: security/asvs-l2.md
+      - Kiểm thử xâm nhập: security/pentest-report.md
+      - mTLS Edge ↔ Core: security/mtls.md
+      - Chuỗi cung ứng phần mềm: security/supply-chain.md
+  - Tuân thủ dữ liệu cá nhân:
+      - Tổng quan: compliance/README.md
+      - Đánh giá tác động (DPIA): compliance/dpia.md
+      - Thông báo xử lý dữ liệu: compliance/privacy-notice.md
+      - Mẫu đồng ý: compliance/consent-forms.md
+      - Quyền chủ thể dữ liệu: compliance/dsr-process.md
+      - Ứng phó sự cố lộ dữ liệu: compliance/breach-response.md
+  - Đánh giá khoa học:
+      - Tổng quan: evaluation/README.md
+      - Báo cáo đánh giá đợt 1: evaluation/report.md
+      - Hiệu năng và năng lực: evaluation/performance.md
+      - Bộ tối ưu CP-SAT: evaluation/optimizer.md
+      - Âm thanh: evaluation/audio.md
+      - Vô tuyến: evaluation/rf.md
+      - Watermark đề thi: evaluation/watermark.md
+  - Mô hình và dữ liệu:
+      - Pipeline hành vi: model-cards/argus-behavior-pipeline.md
+      - YOLO11 detect/pose: model-cards/yolo11-detect-pose.md
+      - Khuôn mặt YuNet + SFace: model-cards/face-yunet-sface.md
+      - Pipeline âm thanh: model-cards/audio-pipeline.md
+      - Giao thức thu thập dữ liệu: data/protocol.md
+      - Hướng dẫn gán nhãn: data/labeling-guide.md
+      - Datasheet ARGUS-EXAM v1: data/datasheet-argus-exam-v1.md
+  - Thí điểm (UAT):
+      - Kế hoạch thí điểm: pilot/plan.md
+      - Đơn đề nghị cho phép: pilot/permission-request.md
+      - Thư mời và phiếu đồng ý: pilot/consent.md
+      - Kịch bản nghiệm thu: pilot/uat-scenarios.md
+      - Bảng hỏi SUS: pilot/sus.md
+      - Mẫu báo cáo thí điểm: pilot/report-template.md
+  - Dự án:
+      - Kế hoạch nâng cấp ARGUS: KE_HOACH_NANG_CAP.md
+      - Kịch bản video demo: product/demo-video.md
+      - Bài viết kỹ thuật: articles/argus-ky-thuat.md
+      - Nhật ký thay đổi: changelog.md

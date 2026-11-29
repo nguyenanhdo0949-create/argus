@@ -1,6 +1,6 @@
 [project]
 name = "argus-watermark"
-version = "0.1.0"
+version = "2.0.0"
 description = "ARGUS — watermark ẩn cho từng bản đề thi (DCT trải phổ, đồng bộ theo ô) và công cụ truy vết lộ đề"
 requires-python = ">=3.12,<3.13"
 dependencies = [

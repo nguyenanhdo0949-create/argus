@@ -1,0 +1,4 @@
+# Bản CUDA của image Edge (apps/edge-agent/Dockerfile, target cuda): thay onnxruntime (CPU) bằng onnxruntime-gpu
+# và thư viện CUDA/cuDNN dạng wheel của NVIDIA. Cùng phiên bản ORT với uv.lock (onnxruntime 1.32.0).
+# Sinh lại: xem đầu tệp requirements-cuda.txt
+onnxruntime-gpu[cuda,cudnn]==1.32.0

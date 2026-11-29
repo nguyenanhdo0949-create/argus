@@ -132,7 +132,7 @@ wheels = [
 
 [[package]]
 name = "argus-analytics"
-version = "0.1.0"
+version = "2.0.0"
 source = { editable = "packages/analytics" }
 dependencies = [
     { name = "networkx" },
@@ -149,7 +149,7 @@ requires-dist = [
 
 [[package]]
 name = "argus-api"
-version = "0.1.0"
+version = "2.0.0"
 source = { editable = "apps/api" }
 dependencies = [
     { name = "alembic" },
@@ -216,7 +216,7 @@ requires-dist = [
 
 [[package]]
 name = "argus-contracts"
-version = "0.1.0"
+version = "2.0.0"
 source = { editable = "packages/contracts" }
 dependencies = [
     { name = "pydantic" },
@@ -227,7 +227,7 @@ requires-dist = [{ name = "pydantic", specifier = ">=2.9" }]
 
 [[package]]
 name = "argus-exam-agent"
-version = "0.1.0"
+version = "2.0.0"
 source = { editable = "apps/exam-agent" }
 dependencies = [
     { name = "httpx" },
@@ -238,7 +238,7 @@ requires-dist = [{ name = "httpx", specifier = ">=0.27" }]
 
 [[package]]
 name = "argus-optimizer"
-version = "0.1.0"
+version = "2.0.0"
 source = { editable = "packages/optimizer" }
 dependencies = [
     { name = "numpy" },
@@ -253,7 +253,7 @@ requires-dist = [
 
 [[package]]
 name = "argus-watermark"
-version = "0.1.0"
+version = "2.0.0"
 source = { editable = "packages/watermark" }
 dependencies = [
     { name = "numpy" },

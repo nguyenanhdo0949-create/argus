@@ -44,7 +44,7 @@ wheels = [
 
 [[package]]
 name = "argus-audio"
-version = "0.1.0"
+version = "2.0.0"
 source = { editable = "../../packages/audio-core" }
 dependencies = [
     { name = "numpy" },
@@ -62,7 +62,7 @@ provides-extras = ["onnx"]
 
 [[package]]
 name = "argus-contracts"
-version = "0.1.0"
+version = "2.0.0"
 source = { editable = "../../packages/contracts" }
 dependencies = [
     { name = "pydantic" },
@@ -73,7 +73,7 @@ requires-dist = [{ name = "pydantic", specifier = ">=2.9" }]
 
 [[package]]
 name = "argus-edge"
-version = "0.1.0"
+version = "2.0.0"
 source = { editable = "." }
 dependencies = [
     { name = "argus-audio" },
@@ -116,7 +116,7 @@ dev = [
 
 [[package]]
 name = "argus-rf"
-version = "0.1.0"
+version = "2.0.0"
 source = { editable = "../../packages/rf-core" }
 dependencies = [
     { name = "numpy" },
@@ -131,7 +131,7 @@ requires-dist = [
 
 [[package]]
 name = "argus-vision"
-version = "0.1.0"
+version = "2.0.0"
 source = { editable = "../../packages/vision-core" }
 dependencies = [
     { name = "argus-contracts" },

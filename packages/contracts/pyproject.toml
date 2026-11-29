@@ -1,6 +1,6 @@
 [project]
 name = "argus-contracts"
-version = "0.1.0"
+version = "2.0.0"
 description = "ARGUS — lược đồ dữ liệu dùng chung giữa Edge và Core (sự kiện, chính sách, cấu hình)"
 requires-python = ">=3.12,<3.13"
 dependencies = ["pydantic>=2.9"]

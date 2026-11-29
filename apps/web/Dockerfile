@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # ═══════════════════════════════════════════════════════════
 #  ARGUS Web Console — image production (Next.js standalone). Ngữ cảnh build: apps/web
-#    docker build -t argus/web:0.1.0 --build-arg ARGUS_CORE_URL=http://api:8000 apps/web
+#    docker build -t localhost/argus/web:2.0.0 --build-arg ARGUS_CORE_URL=http://api:8000 apps/web
 #  ARGUS_CORE_URL được "đóng băng" vào bảng rewrite /api/* lúc build (Next.js).
 #  Lúc chạy: ARGUS_CSP_MEDIA / ARGUS_CSP_CONNECT bổ sung nguồn media/WebSocket cho CSP (proxy.ts).
 # ═══════════════════════════════════════════════════════════
@@ -22,7 +22,7 @@ COPY . .
 RUN pnpm build
 
 FROM ${NODE_IMAGE} AS runtime
-ARG VERSION=0.1.0
+ARG VERSION=2.0.0
 LABEL org.opencontainers.image.title="ARGUS Web Console" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.vendor="ARGUS"

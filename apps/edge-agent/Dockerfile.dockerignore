@@ -1,0 +1,24 @@
+# Ngữ cảnh build của image Edge (apps/edge-agent/Dockerfile, build từ thư mục gốc) — ưu tiên hơn .dockerignore gốc.
+# DANH SÁCH CHO PHÉP: mô hình, dữ liệu, bằng chứng, khóa, .venv không bao giờ lọt vào ngữ cảnh build hay image.
+**
+
+!packages/contracts/
+!packages/vision-core/
+!packages/audio-core/
+!packages/rf-core/
+!apps/edge-agent/pyproject.toml
+!apps/edge-agent/uv.lock
+!apps/edge-agent/requirements-cuda.txt
+!apps/edge-agent/src/
+
+**/__pycache__
+**/*.py[cod]
+**/.venv
+**/tests
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+**/.env
+**/.env.*
+**/*.onnx
+**/*.task

@@ -51,6 +51,56 @@
         "tests/load/serve_load.py"
       ],
       "port": 8020
+    },
+    {
+      "name": "docs",
+      "runtimeExecutable": "py",
+      "runtimeArgs": [
+        "-3.12",
+        "-m",
+        "uv",
+        "tool",
+        "run",
+        "--with-requirements",
+        "docs/requirements.txt",
+        "--from",
+        "mkdocs",
+        "mkdocs",
+        "serve",
+        "-a",
+        "127.0.0.1:8077",
+        "--no-livereload"
+      ],
+      "port": 8077
+    },
+    {
+      "name": "api-showcase",
+      "runtimeExecutable": "py",
+      "runtimeArgs": [
+        "-3.12",
+        "-m",
+        "uv",
+        "run",
+        "python",
+        "scripts/showcase.py",
+        "--serve"
+      ],
+      "port": 8000
+    },
+    {
+      "name": "landing",
+      "runtimeExecutable": "py",
+      "runtimeArgs": [
+        "-3.12",
+        "-m",
+        "http.server",
+        "8090",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "apps/landing"
+      ],
+      "port": 8090
     }
   ]
 }

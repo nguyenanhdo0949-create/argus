@@ -6,7 +6,7 @@ import contextlib
 import os
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -71,6 +71,12 @@ class EdgeSettings(BaseSettings):
     rf_p0_dbm: float = -59.0
     rf_path_loss_n: float = 2.2
     rf_ignore_zones: list[str] = Field(default_factory=list, description="'x0,y0,x1,y1' — bàn nộp điện thoại, bàn giám thị")
+
+    @field_validator("server_ca_file", mode="before")
+    @classmethod
+    def _empty_ca_is_none(cls, v: object) -> object:
+        """ARGUS_EDGE_SERVER_CA_FILE= (rỗng) ⇒ dùng kho CA hệ thống — không hiểu nhầm thành thư mục hiện hành."""
+        return None if v in ("", None) else v
 
     @property
     def key_file(self) -> Path:

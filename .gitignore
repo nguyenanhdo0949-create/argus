@@ -111,3 +111,9 @@ var/
 *.wav
 *.flac
 *.opus
+
+# Bản cài on-prem: root CA nội bộ xuất ra lúc cài (riêng từng bản cài)
+/deploy/onprem/argus-root-ca.crt
+
+# Trang tài liệu MkDocs (build ra site/)
+/site/

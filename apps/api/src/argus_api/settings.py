@@ -31,7 +31,7 @@ class Settings(BaseSettings):
 
     env: Literal["dev", "test", "prod"] = "dev"
     app_name: str = "ARGUS Exam Integrity Platform"
-    version: str = "2.0.0-dev"
+    version: str = "2.0.0"
 
     # ── CSDL: owner (migration, tra cứu hệ thống) và app (RLS áp dụng) ──
     database_url: str = "postgresql+asyncpg://argus_owner:argus_owner_dev@127.0.0.1:5432/argus"

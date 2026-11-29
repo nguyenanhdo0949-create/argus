@@ -1,0 +1,125 @@
+# ═══════════════════════════════════════════════════════════
+#  ARGUS on-prem — cổng vào duy nhất, mọi kết nối đều TLS (P7.1)
+#
+#  ARGUS_DOMAIN  tên miền/IP người dùng truy cập
+#  ARGUS_TLS     internal                               CA nội bộ của Caddy (mặc định) — phát root CA
+#                                                       (argus-root-ca.crt) cho máy giám thị và Edge
+#                quantri@truong.edu.vn                  chứng chỉ công khai qua ACME (tên miền phải trỏ về
+#                                                       máy chủ và mở cổng 80/443 từ Internet)
+#                "/certs/fullchain.pem /certs/privkey.pem"  chứng chỉ do CA của đơn vị cấp (thư mục ./certs)
+#
+#  :443   Console, API, WebSocket thời gian thực, WHEP xem trực tiếp (/media)
+#  :8443  API của Edge — xác minh chứng chỉ client (mTLS) ở tầng TLS
+#  :9443  kho bằng chứng — CHỈ nhận URL ký sẵn (GET/HEAD/PUT có X-Amz-Signature) do Core cấp
+# ═══════════════════════════════════════════════════════════
+{
+	admin off
+	servers {
+		protocols h1 h2
+	}
+}
+
+(hardening) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		-Server
+	}
+}
+
+# Nhật ký truy cập JSON ra stdout. Caddy tự ẩn Authorization/Cookie; xóa thêm khóa API của Edge, header dấu vân
+# tay và chữ ký trong URL ký sẵn (URL ký còn hạn = quyền tải tệp)
+(access_log) {
+	log {
+		output stdout
+		format filter {
+			wrap json
+			request>headers>X-Edge-Key delete
+			request>headers>X-Client-Cert-Sha256 delete
+			request>uri query {
+				replace X-Amz-Signature REDACTED
+				replace X-Amz-Credential REDACTED
+				replace token REDACTED
+			}
+		}
+	}
+}
+
+{$ARGUS_DOMAIN} {
+	tls {$ARGUS_TLS:internal}
+	import hardening
+	import access_log
+	encode zstd gzip
+
+	# API của Edge chỉ đi cổng mTLS :8443. Chặn ở đây ⇒ không thể gửi header dấu vân tay tự đặt qua cổng này.
+	handle /api/v1/edge/* {
+		respond "Không tìm thấy" 404
+	}
+	handle /api/* {
+		request_body {
+			max_size 64MB
+		}
+		reverse_proxy api:8000 {
+			header_up -X-Client-Cert-SHA256
+		}
+	}
+	handle /healthz {
+		reverse_proxy api:8000
+	}
+	# WHEP (WebRTC) của MediaMTX cùng nguồn gốc với Console ⇒ không cần CORS; token media do Core cấp
+	handle_path /media/* {
+		reverse_proxy mediamtx:8889
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+}
+
+{$ARGUS_DOMAIN}:8443 {
+	tls {$ARGUS_TLS:internal} {
+		protocols tls1.2 tls1.3
+		client_auth {
+			# Edge chưa có chứng chỉ vẫn kích hoạt được (POST /edge/activate gửi CSR); mọi API khác bị Core
+			# từ chối nếu thiếu dấu vân tay (ARGUS_EDGE_MTLS=required). Chứng chỉ không do CA Edge ký ⇒ cắt bắt tay.
+			mode verify_if_given
+			trust_pool file /pki/edge-ca.crt
+		}
+	}
+	import hardening
+	import access_log
+
+	handle /api/v1/edge/* {
+		request_body {
+			max_size 16MB
+		}
+		reverse_proxy api:8000 {
+			# GHI ĐÈ header máy khách tự gửi. Không có chứng chỉ ⇒ placeholder rỗng/không phải 64 hex ⇒ Core coi là THIẾU.
+			header_up X-Client-Cert-SHA256 {http.request.tls.client.fingerprint}
+		}
+	}
+	handle {
+		respond "Không tìm thấy" 404
+	}
+}
+
+{$ARGUS_DOMAIN}:9443 {
+	tls {$ARGUS_TLS:internal}
+	import hardening
+	import access_log
+
+	@presigned {
+		method GET HEAD PUT
+		path /argus-evidence/*
+		query X-Amz-Signature=*
+	}
+	handle @presigned {
+		request_body {
+			max_size 2GB
+		}
+		# Giữ NGUYÊN Host (mặc định của Caddy): chữ ký SigV4 tính trên Host mà trình duyệt/Edge gửi tới
+		reverse_proxy s3:8333
+	}
+	handle {
+		respond "Không tìm thấy" 404
+	}
+}

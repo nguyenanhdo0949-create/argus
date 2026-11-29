@@ -1450,10 +1450,10 @@ Next.js App Router · TypeScript strict · client API sinh tự động từ Ope
 
 #### P7 — Đóng gói, thử nghiệm thực tế & hồ sơ · Tuần 22–24 (19/04 – 09/05/2027)
 
-- [ ] P7.1 Bộ cài on-prem (Docker Compose + image Edge), trình thiết lập ban đầu, trang tài liệu (MkDocs Material): hướng dẫn quản trị, giám thị, lắp đặt.
-- [ ] P7.2 Landing page bán sản phẩm (`design-taste-frontend`), video demo, pitch deck.
-- [ ] P7.3 Pilot (UAT) tại một phòng học/phòng máy của trường — **chỉ khi có văn bản cho phép và đồng ý của người tham gia**; đo SUS với giám thị; thu số liệu vận hành thật.
-- [ ] P7.4 GitHub: README chuyên nghiệp (kiến trúc, ảnh chụp, benchmark, license), release `v2.0.0`, CHANGELOG, bài viết kỹ thuật; cập nhật CV (Phụ lục F).
+- [x] P7.1 Bộ cài on-prem (Docker Compose + image Edge), trình thiết lập ban đầu, trang tài liệu (MkDocs Material): hướng dẫn quản trị, giám thị, lắp đặt. — ✅ `deploy/onprem` (compose production: Caddy TLS + cổng mTLS Edge + cổng URL ký, mạng nội bộ, container chỉ đọc, image ghim digest; trình cài `install.sh`/`install.ps1`), `argus setup env|models|init|admin|check` (21 test đơn vị + 2 tích hợp), image Edge CPU/CUDA (CUDA FP16 pose 6,9 ms), bộ cài Edge Windows (Task Scheduler, ACL, log xoay vòng), nghiệm thu tự động 30 bước; trang tài liệu `mkdocs build --strict` sạch. **DoD đo được**: bản sao mã nguồn mới, BuildKit không bộ đệm — build 142 s + cài 34 s + nghiệm thu 30/30 trong 34 s; Edge Windows 26 s (chưa đo thời gian cài Docker trên máy sạch thật).
+- [x] P7.2 Landing page bán sản phẩm (`design-taste-frontend`), video demo, pitch deck. — ✅ `apps/landing` (tĩnh, không tài nguyên ngoài; phần tương tác "Sửa một chữ, niêm phong vỡ" tính SHA-256/Merkle RFC 9162 trên trình duyệt, đối chiếu khớp Core), ảnh Console thật với dữ liệu mô phỏng (`scripts/showcase.py`, `scripts/capture_screens.mjs`), pitch deck 13 slide (Artifact Slides), kịch bản video 3 phút (`docs/product/demo-video.md`). Video chưa quay.
+- [ ] P7.3 Pilot (UAT) tại một phòng học/phòng máy của trường — **chỉ khi có văn bản cho phép và đồng ý của người tham gia**; đo SUS với giám thị; thu số liệu vận hành thật. — ⏳ **Bộ thí điểm đã sẵn** (`docs/pilot`: kế hoạch chế độ bóng, đơn đề nghị, phiếu đồng ý, 36 kịch bản UAT, bảng hỏi SUS + `scripts/sus_score.py`, mẫu báo cáo). Chưa thí điểm: cần văn bản cho phép và đồng ý của người tham gia.
+- [x] P7.4 GitHub: README chuyên nghiệp (kiến trúc, ảnh chụp, benchmark, license), release `v2.0.0`, CHANGELOG, bài viết kỹ thuật; cập nhật CV (Phụ lục F). — ✅ README, `CHANGELOG.md`, `LICENSE` (AGPL-3.0), `THIRD_PARTY_NOTICES.md`, `docs/articles/argus-ky-thuat.md`, Phụ lục F điền số đã đo; thẻ `v2.0.0` chỉ tạo cục bộ (chưa đẩy lên GitHub — cần chủ dự án duyệt).
 
 **DoD**: cài mới trên máy sạch ≤ 30 phút theo tài liệu; có báo cáo pilot.
 
@@ -1687,13 +1687,29 @@ P0 + P1 + P2 + P3 (các mục 3.1–3.5, 3.7) + P4 rút gọn (5 giờ video, 3 
 
 ## Phụ lục F — Gợi ý mô tả trên CV
 
-> Chỉ điền số sau khi có báo cáo đánh giá ở P4/P6 — không dùng số ước đoán.
+> Chỉ điền số sau khi có báo cáo đánh giá ở P4/P6 — không dùng số ước đoán. **Cập nhật 29/11/2026 (P7.4):** các số
+> dưới đây đã đo, kèm nguồn; mục detector chuyên biệt **chưa có số** (chưa có dữ liệu phòng thi thật — cần thí điểm P7.3)
+> nên được viết lại theo đúng những gì đã làm. Không thêm số nào chưa có trong báo cáo.
 
-- Thiết kế và xây dựng **ARGUS**, nền tảng giám sát liêm chính thi cử đa lớp (edge-AI + core), xử lý **[N] luồng camera/phòng** với độ trễ cảnh báo p95 **[X] giây** trên GPU laptop.
-- Huấn luyện detector chuyên biệt (điện thoại, đồng hồ thông minh, tai nghe, phao) trên bộ dữ liệu tự xây dựng **[Y] ảnh / [Z] giờ video**, đạt mAP50 **[A]%**; giảm báo động giả **[B]%** so với phiên bản đầu nhờ mô hình hợp nhất bằng chứng log-odds có hiệu chuẩn.
-- Xây dựng bộ tối ưu xếp chỗ/phân bổ mã đề và phân công giám thị bằng **CP-SAT**, giải kỳ thi **[n] thí sinh** trong **[t] giây**, có giải thích khi vô nghiệm.
-- Thiết kế kiến trúc bảo mật: mã hóa trường dữ liệu (envelope AES-256-GCM), audit log chuỗi băm + Merkle, mTLS, RBAC/ABAC theo khung giờ; tuân thủ Luật Bảo vệ dữ liệu cá nhân 2025.
-- Xây dựng phân tích thông đồng hậu kiểm (ω-index + Benjamini–Hochberg) và chuỗi lưu giữ bằng chứng kiểm chứng độc lập được.
+- Thiết kế và xây dựng **ARGUS**, nền tảng giám sát liêm chính thi cử đa lớp (edge-AI + core on-prem, con người quyết
+  định): một máy Edge xử lý **6 luồng camera × 7,3 khung/giây** trên GPU laptop RTX 4050 (suy luận tư thế **6,9 ms**/khung
+  với CUDA FP16); độ trễ cảnh báo p95 **8,0 giây** trên bộ kiểm chứng tổng hợp ARGUS-SYNTH
+  (`docs/evaluation/performance.md`, `docs/evaluation/report.md`).
+- Xây dựng quy trình dữ liệu và đánh giá khoa học (giao thức thu thập, hướng dẫn gán nhãn, đánh giá mức sự kiện với
+  khoảng tin cậy Wilson/bootstrap, hiệu chỉnh Platt/isotonic) và hợp nhất bằng chứng log-odds có bán rã; tối ưu mô hình
+  FP16 **giữ nguyên mAP50-95 (0,5052)** và INT8 nhanh hơn **28–37%** trên CPU. *Chưa có: detector chuyên biệt (điện
+  thoại, đồng hồ, tai nghe, phao) trên dữ liệu tự xây — chờ dữ liệu thí điểm.*
+- Xây dựng bộ tối ưu xếp chỗ/phân bổ mã đề và phân công giám thị bằng **CP-SAT**: xếp **1.000 thí sinh / 43 phòng trong
+  1,9 giây** (43/43 tối ưu, 0 vi phạm), phân công **141 giám thị cho 258 phòng-buổi trong 13 giây**, có giải thích khi vô
+  nghiệm (`docs/evaluation/optimizer.md`).
+- Thiết kế kiến trúc bảo mật: mã hóa trường dữ liệu (envelope AES-256-GCM), audit log chuỗi băm + Merkle ký Ed25519,
+  mTLS bằng CA nội bộ, RBAC/ABAC theo khung giờ, Row-Level Security 44 bảng; đối chiếu OWASP ASVS L2, kiểm thử xâm nhập
+  25 phát hiện, 0 mức nghiêm trọng/cao còn mở; hồ sơ tuân thủ Luật Bảo vệ dữ liệu cá nhân 2025 (mẫu, cần pháp chế rà soát).
+- Xây dựng phân tích thông đồng hậu kiểm (ω-index + Benjamini–Hochberg) và chuỗi lưu giữ bằng chứng kiểm chứng độc lập
+  được; độ tin cậy đã thử bằng chaos test: **0 sự kiện mất, 0 trùng** khi mất mạng/tắt máy chủ giữa ca; Core **480 người
+  dùng, 182 yêu cầu/giây, 0 lỗi**.
+- Đóng gói bản cài on-prem một lệnh (Docker Compose, trình thiết lập sinh khóa, không tài khoản mặc định): từ mã nguồn
+  tới khi **nghiệm thu tự động 30/30** trong khoảng 6 phút trên máy phát triển (`docs/install/onprem.md`).
 
 ## Phụ lục G — Tài liệu tham khảo
 

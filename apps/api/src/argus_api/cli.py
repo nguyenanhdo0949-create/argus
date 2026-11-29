@@ -8,6 +8,7 @@ uv run argus edge create --org DEMO --name edge-a101 --room A101
 uv run argus seed demo                     # dữ liệu mẫu (chỉ môi trường dev)
 uv run argus serve                         # chạy API
 uv run argus worker                        # chạy worker nền
+argus setup env|models|init|admin|check    # bản cài on-prem (deploy/onprem) — xem setup_cmd.py
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ from argus_contracts import Role
 
 from argus_api.container import Container
 from argus_api.settings import get_settings
+from argus_api.setup_cmd import setup_app
 
 app = typer.Typer(help="ARGUS — công cụ quản trị Core", no_args_is_help=True)
 keys_app = typer.Typer(help="Khóa bí mật")
@@ -31,6 +33,7 @@ user_app = typer.Typer(help="Người dùng")
 edge_app = typer.Typer(help="Thiết bị biên")
 seed_app = typer.Typer(help="Dữ liệu mẫu")
 for sub, name in (
+    (setup_app, "setup"),
     (keys_app, "keys"),
     (db_app, "db"),
     (org_app, "org"),

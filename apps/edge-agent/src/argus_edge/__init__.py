@@ -6,4 +6,4 @@ Nguyên tắc (Phần V.2 của kế hoạch):
 - Mẫu sinh trắc không bao giờ xuống Edge: Edge gửi embedding thăm dò để Core so 1:1.
 """
 
-__version__ = "0.1.0"
+__version__ = "2.0.0"

@@ -2,10 +2,11 @@
 # ═══════════════════════════════════════════════════════════
 #  ARGUS Core API — image production (P6.2; dùng lại ở bộ cài P7.1)
 #  Build từ THƯ MỤC GỐC repo (cần uv workspace + uv.lock):
-#    docker build -f apps/api/Dockerfile -t argus/api:0.1.0 .
+#    docker build -f apps/api/Dockerfile -t localhost/argus/api:2.0.0 .
 #  - Phụ thuộc cài từ uv.lock (--frozen): build tái lập được, khớp SBOM.
 #  - Chạy bằng người dùng không đặc quyền (uid 10001); mã ứng dụng thuộc root, chỉ đọc.
-#  - Mô hình khuôn mặt gắn ở /models, PKI Edge ở /var/lib/argus/pki (volume), cấu hình qua biến ARGUS_*.
+#  - Mô hình khuôn mặt ở /models (volume; `argus setup models` ghi được vì thư mục thuộc uid 10001),
+#    PKI Edge ở /var/lib/argus/pki (volume), cấu hình qua biến ARGUS_*.
 #  - ARGUS_ENV=prod: thiếu bí mật/khóa ⇒ từ chối khởi động (xem settings.py).
 # ═══════════════════════════════════════════════════════════
 ARG PYTHON_IMAGE=python:3.12-slim-trixie@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b
@@ -39,7 +40,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev --no-editable --package argus-api
 
 FROM ${PYTHON_IMAGE} AS runtime
-ARG VERSION=0.1.0
+ARG VERSION=2.0.0
 LABEL org.opencontainers.image.title="ARGUS Core API" \
       org.opencontainers.image.description="Nền tảng liêm chính thi cử ARGUS — API, cổng thời gian thực, worker" \
       org.opencontainers.image.version="${VERSION}" \
@@ -54,7 +55,7 @@ RUN apt-get update \
  && groupadd --system --gid 10001 argus \
  && useradd --system --uid 10001 --gid argus --home-dir /var/lib/argus --shell /usr/sbin/nologin argus \
  && install -d -o argus -g argus -m 0750 /var/lib/argus /var/lib/argus/pki \
- && install -d -m 0755 /models
+ && install -d -o argus -g argus -m 0755 /models
 COPY --from=build /opt/argus /opt/argus
 ENV PATH=/opt/argus/bin:$PATH \
     PYTHONUNBUFFERED=1 \

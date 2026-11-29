@@ -1,0 +1,4 @@
+# Công cụ xây trang tài liệu (mkdocs.yml) — ghim phiên bản để bản dựng tái lập được
+mkdocs==1.6.1
+mkdocs-material==9.8.2
+pymdown-extensions==13.1.2

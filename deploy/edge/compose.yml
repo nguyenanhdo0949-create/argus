@@ -1,0 +1,54 @@
+# ═══════════════════════════════════════════════════════════
+#  ARGUS Edge Agent trên Linux (P7.1) — máy tại điểm thi, GPU NVIDIA + NVIDIA Container Toolkit
+#
+#  1. Chép thư mục này lên máy Edge; đặt mô hình vào ./models (gói phát hành), root CA của máy chủ vào
+#     ./trust/server-ca.crt (bản cài dùng CA nội bộ — tệp argus-root-ca.crt in ra lúc cài máy chủ)
+#  2. Tạo .env:   ARGUS_EDGE_CORE_URL=https://argus.truong.edu.vn:8443
+#                 ARGUS_EDGE_NAME=edge-a101
+#  3. Kích hoạt:  docker compose run --rm edge activate XXXX-XXXX-XXXX     (mã một lần từ Console)
+#  4. Kiểm tra:   docker compose run --rm edge doctor
+#  5. Chạy:       docker compose up -d        ·  nhật ký: docker compose logs -f edge
+#  Không có GPU: ARGUS_EDGE_IMAGE_TAG=2.0.0 (bản CPU) và xóa khối `deploy:` bên dưới.
+#  Tài liệu: docs/install/edge.md
+# ═══════════════════════════════════════════════════════════
+services:
+  edge:
+    image: ${ARGUS_IMAGE_PREFIX:-localhost/argus}/edge:${ARGUS_EDGE_IMAGE_TAG:-2.0.0-cuda}
+    build:
+      context: ../..
+      dockerfile: apps/edge-agent/Dockerfile
+      target: cuda
+    restart: unless-stopped
+    environment:
+      ARGUS_EDGE_CORE_URL: ${ARGUS_EDGE_CORE_URL:?Đặt ARGUS_EDGE_CORE_URL trong .env}
+      ARGUS_EDGE_NAME: ${ARGUS_EDGE_NAME:-edge-01}
+      # Để trống nếu Core dùng chứng chỉ công khai (kho CA hệ thống)
+      ARGUS_EDGE_SERVER_CA_FILE: ${ARGUS_EDGE_SERVER_CA_FILE-/etc/argus/trust/server-ca.crt}
+      ARGUS_EDGE_PROVIDER: ${ARGUS_EDGE_PROVIDER:-auto}
+      TZ: ${TZ:-Asia/Ho_Chi_Minh}
+    volumes:
+      - edge-data:/var/lib/argus-edge
+      - ${ARGUS_EDGE_MODELS:-./models}:/models:ro
+      - ./trust:/etc/argus/trust:ro
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # Camera USB / mảng micro / cảm biến RF (ESP32 qua USB) — bỏ chú thích theo phần cứng của phòng:
+    # devices:
+    #   - /dev/video0:/dev/video0
+    #   - /dev/snd:/dev/snd
+    #   - /dev/ttyUSB0:/dev/ttyUSB0
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    logging:
+      driver: json-file
+      options: { max-size: "20m", max-file: "5" }
+
+volumes:
+  edge-data:

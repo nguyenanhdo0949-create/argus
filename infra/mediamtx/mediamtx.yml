@@ -18,6 +18,7 @@ webrtcAllowOrigins: ['*']
 hls: no
 rtmp: no
 srt: no
+moq: no   # MediaMTX ≥ 1.21 bật mặc định Media-over-QUIC (cổng 8892/8893) — ARGUS không dùng
 
 authMethod: http
 authHTTPAddress: http://host.docker.internal:8000/api/v1/media/auth

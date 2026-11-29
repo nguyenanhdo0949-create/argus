@@ -35,8 +35,8 @@ mục tạm, `cap_drop: [ALL]`.
 ## 3. Quy trình — `scripts/supply-chain.sh`
 
 ```powershell
-docker build -f apps/api/Dockerfile -t argus/api:0.1.0 .
-docker build -t argus/web:0.1.0 --build-arg ARGUS_CORE_URL=http://api:8000 apps/web
+docker build -f apps/api/Dockerfile -t localhost/argus/api:2.0.0 .
+docker build -t localhost/argus/web:2.0.0 --build-arg ARGUS_CORE_URL=http://api:8000 apps/web
 bash scripts/supply-chain.sh all      # hoặc từng bước: sbom | scan | sign | verify
 ```
 

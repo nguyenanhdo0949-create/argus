@@ -41,8 +41,8 @@ jobs:
 
       - name: Build image
         run: |
-          docker build -f apps/api/Dockerfile -t "argus/api:$ARGUS_VERSION" --build-arg "VERSION=$ARGUS_VERSION" .
-          docker build -t "argus/web:$ARGUS_VERSION" --build-arg "VERSION=$ARGUS_VERSION" apps/web
+          docker build -f apps/api/Dockerfile -t "localhost/argus/api:$ARGUS_VERSION" --build-arg "VERSION=$ARGUS_VERSION" .
+          docker build -t "localhost/argus/web:$ARGUS_VERSION" --build-arg "VERSION=$ARGUS_VERSION" apps/web
 
       - name: Môi trường Edge (nguồn SBOM của Edge Agent)
         run: |
@@ -68,7 +68,7 @@ jobs:
         run: |
           for name in api web; do
             img="$REGISTRY/argus-$name"
-            docker tag "argus/$name:$ARGUS_VERSION" "$img:$ARGUS_VERSION"
+            docker tag "localhost/argus/$name:$ARGUS_VERSION" "$img:$ARGUS_VERSION"
             docker push "$img:$ARGUS_VERSION"
             ref=$(docker image inspect "$img:$ARGUS_VERSION" --format '{{range .RepoDigests}}{{println .}}{{end}}' | grep "^$img@" | head -1)
             echo "### $name: \`$ref\`" >> "$GITHUB_STEP_SUMMARY"

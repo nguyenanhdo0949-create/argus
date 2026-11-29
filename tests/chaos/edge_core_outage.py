@@ -12,6 +12,7 @@ Kiểm chứng trực tiếp trong PostgreSQL: số sự kiện của lượt ch
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import select
 import socket
@@ -57,10 +58,8 @@ class Proxy:
                 self._srv.close()
                 self._srv = None
             for c in self._conns:
-                try:
+                with contextlib.suppress(OSError):
                     c.close()
-                except OSError:
-                    pass
             self._conns.clear()
 
     def _accept(self, srv: socket.socket) -> None:
@@ -91,20 +90,18 @@ class Proxy:
             return
         finally:
             for s in (a, b):
-                try:
+                with contextlib.suppress(OSError):
                     s.close()
-                except OSError:
-                    pass
 
 
 def psql(sql: str) -> str:
     cmd = ["docker", "exec", "argus-dev-postgres-1", "sh", "-c", f'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At -c "{sql}"']
-    return subprocess.run(cmd, capture_output=True, text=True, check=True).stdout.strip()  # noqa: S603
+    return subprocess.run(cmd, capture_output=True, text=True, check=True).stdout.strip()
 
 
 def healthy(port: int) -> bool:
     try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{port}/healthz", timeout=2) as r:  # noqa: S310 — cổng cục bộ
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/healthz", timeout=2) as r:
             return r.status == 200
     except OSError:
         return False
@@ -170,10 +167,10 @@ def main() -> int:
     drain_net = wait_drain("đã gửi bù sau mất mạng")
     time.sleep(max(0.0, 80 - (time.monotonic() - t0)))
     mark("CORE NGỪNG (docker stop)")
-    subprocess.run(["docker", "stop", "-t", "5", a.container], capture_output=True, check=True)  # noqa: S603, S607
+    subprocess.run(["docker", "stop", "-t", "5", a.container], capture_output=True, check=True)
     time.sleep(25)
     peak_core = store.pending("event")
-    subprocess.run(["docker", "start", a.container], capture_output=True, check=True)  # noqa: S603, S607
+    subprocess.run(["docker", "start", a.container], capture_output=True, check=True)
     while not healthy(a.api_port):
         time.sleep(1)
     mark("Core chạy lại")

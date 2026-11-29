@@ -13,7 +13,7 @@ os.environ.setdefault("ARGUS_EDGE_MTLS", "required")
 # Production: chỉ khai báo IP của Caddy, KHÔNG thêm dải mạng của Edge.
 os.environ.setdefault("ARGUS_TRUSTED_PROXIES", '["127.0.0.1/32","::1/128"]')
 
-from argus_api.cli import app  # noqa: E402 — phải đặt biến môi trường trước khi nạp cấu hình
+from argus_api.cli import app
 
 sys.argv = ["argus", "serve", "--port", "8010"]
 app()
